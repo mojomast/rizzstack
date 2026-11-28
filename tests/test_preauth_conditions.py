@@ -38,6 +38,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
+import test_merge_lane_v5 as ml
 import test_preauth_wiring as w
 
 REVIEWER = "rizzstack-reviewer[bot]"
@@ -76,6 +77,11 @@ def provenance_facts(**overrides):
     for key in [key for key, value in overrides.items() if value is w.MISSING]:
         del facts["verify"]["provenance"][key]
     return facts
+
+
+class RaisingDict(dict):
+    def get(self, key, default=None):
+        raise RuntimeError("boom")
 
 
 class C1Case(w.LaneTestCase):
@@ -142,6 +148,29 @@ class VocabularyTest(C1Case):
     def test_an_empty_conditions_list_still_reaches_check_and_authorizes(self):
         self.assert_ok(env(conditions=[]))
 
+    def test_other_p_names_are_unevaluated_even_with_a_valid_p2_fact_and_value(self):
+        # C1-B1 (GROKCHAT C1-1, C6): only the name P2 is evaluated; P1/P3/P4/P5 and unknown names
+        # stay refused even when their fact and value are a valid P2 pair.
+        for name in ("P1", "P3", "P4", "P5", "P6", "P0"):
+            for fact, value in (("head", w.HEAD), ("pr", 50), ("verify_exact", True), ("review_exact", True)):
+                with self.subTest(name=name, fact=fact):
+                    self.assert_refused(env(conditions=[cond(fact, value, name=name)]),
+                                        "preauth_conditions_unevaluated", checked=False)
+
+    def test_a_valid_p2_condition_next_to_another_p_name_is_still_refused(self):
+        for name in ("P1", "P3", "P4", "P5"):
+            with self.subTest(name=name):
+                self.assert_refused(env(conditions=[cond("head", w.HEAD), cond("pr", 50, name=name)]),
+                                    "preauth_conditions_unevaluated", checked=False)
+
+    def test_near_miss_fact_names_are_unevaluated(self):
+        # C1-B1 (C4): the fact must equal one of the four names exactly, not by prefix, case or padding.
+        for fact in ("review_exact ", "verify_exact_", "verify_exactly", "review_exact2", "head2", "pr_", "heads",
+                     "Review_exact", "review-exact", "review_exact\n", "review_exac"):
+            with self.subTest(fact=fact):
+                self.assert_refused(env(conditions=[cond(fact, True)]), "preauth_conditions_unevaluated",
+                                    checked=False)
+
 
 # --------------------------------------------------------------- AC-002 P2 evaluated on measured facts
 class P2EvaluationTest(C1Case):
@@ -191,8 +220,8 @@ class P2EvaluationTest(C1Case):
     def test_the_review_exact_condition(self):
         data = env(conditions=[cond("review_exact", True)])
         self.assert_ok(data)
-        self.assert_refused(data, "preauth_condition_failed", verdict=dict(w.slice_verdict(), review="older"))
-        for value in (None, "", "Exact", 1, w.MISSING):
+        self.assert_refused(data, "preauth_condition_failed", verdict=dict(w.slice_verdict(), review="carried"))
+        for value in (None, "", "Exact", 1, "older", "other", w.MISSING):
             with self.subTest(review=repr(value)):
                 verdict = w.slice_verdict()
                 if value is w.MISSING:
@@ -200,6 +229,40 @@ class P2EvaluationTest(C1Case):
                 else:
                     verdict["review"] = value
                 self.assert_refused(data, "preauth_condition_unproven", verdict=verdict)
+
+    def test_a_missing_or_empty_pr_fact_leaves_head_and_pr_conditions_unproven(self):
+        # C1-B1 (B5) and advisory A4: the reason is preauth_condition_unproven, never an exception, never ok.
+        for fact, value in (("head", w.HEAD), ("pr", 50)):
+            for pr in (None, {}, [], "x"):
+                with self.subTest(fact=fact, pr=repr(pr)):
+                    facts = w.slice_facts()
+                    if pr is None:
+                        del facts["pr"]
+                    else:
+                        facts["pr"] = pr
+                    self.assert_refused(env(conditions=[cond(fact, value)]), "preauth_condition_unproven",
+                                        facts=facts)
+
+    def test_a_fault_while_evaluating_never_authorizes(self):
+        # C1-B1 (B2/B3/B6): a fault must raise (preauthorize() turns it into preauth_internal_error) or
+        # refuse. It must never read as a satisfied condition.
+        facts = facts_with()
+        facts["pr"] = RaisingDict(facts["pr"])
+        for conditions in ([cond("pr", 50)], [cond("head", w.HEAD)]):
+            with self.subTest(conditions=repr(conditions)):
+                try:
+                    stub, decision = self.run_one(env(conditions=conditions), facts=facts)
+                except RuntimeError:
+                    continue
+                self.assertFalse(decision.get("ok"), decision)
+
+    def test_review_exact_is_not_proven_by_owner_review(self):
+        # C1-B1 (A7): review_exact reads the reviewer verdict field only.
+        verdict = w.slice_verdict()
+        verdict["review"] = None
+        verdict["owner_review"] = "exact"
+        self.assert_refused(env(conditions=[cond("review_exact", True)]), "preauth_condition_unproven",
+                            verdict=verdict)
 
     def test_every_condition_must_hold(self):
         good = [cond("head", w.HEAD), cond("pr", 50), cond("verify_exact", True), cond("review_exact", True)]
@@ -229,6 +292,52 @@ class P2EvaluationTest(C1Case):
                             outcomes=[("refuse", "envelope_expired")])
 
 
+class DecideDriftTest(C1Case):
+    """Advisory A3: the strings _measured_condition reads are the ones the real decide() writes.
+
+    main() tests stub decide(); here the verdict comes from the real decide(), so a renamed
+    "exact"/"blob"/"carried" string breaks this test instead of silently turning every condition
+    into "unproven".
+    """
+
+    def real_verdict(self, verify, review):
+        value = ml.facts(**review)
+        value["class"] = ml.lane.SLICE
+        value["verify"] = verify
+        verdict = ml.lane.decide(value)
+        self.assertTrue(verdict["merge"], verdict)
+        return verdict
+
+    EXACT_VERIFY = {"provenance": dict(ml.PROVENANCE), "records": [ml.verify()], "compare": {}}
+    BLOB_VERIFY = {"provenance": dict(ml.PROVENANCE), "records": [ml.verify(ml.OLDER)],
+                   "compare": {ml.OLDER: {"status": "ahead", "files": ["CHANGELOG.md"]}}}
+
+    def verdicts(self):
+        return {
+            "exact": self.real_verdict(self.EXACT_VERIFY, {}),
+            "blob": self.real_verdict(self.BLOB_VERIFY, {}),
+            "carried": self.real_verdict(self.EXACT_VERIFY, {"reviews": [ml.approve(ml.OLDER)],
+                                                              "review_carry": ml.carry(ml.OLDER)}),
+        }
+
+    def test_the_real_decide_strings_are_what_the_conditions_expect(self):
+        verdicts = self.verdicts()
+        self.assertEqual((verdicts["exact"]["verify"], verdicts["exact"]["review"]), ("exact", "exact"))
+        self.assertEqual(verdicts["blob"]["verify"], "blob")
+        self.assertEqual(verdicts["carried"]["review"], "carried")
+        exact_both = env(conditions=[cond("head", w.HEAD), cond("verify_exact", True), cond("review_exact", True)])
+        self.assert_ok(exact_both, verdict=verdicts["exact"])
+
+    def test_a_blob_verify_fails_verify_exact_and_a_carried_review_fails_review_exact(self):
+        verdicts = self.verdicts()
+        self.assert_refused(env(conditions=[cond("verify_exact", True)]), "preauth_condition_failed",
+                            verdict=verdicts["blob"])
+        self.assert_refused(env(conditions=[cond("review_exact", True)]), "preauth_condition_failed",
+                            verdict=verdicts["carried"])
+        self.assert_ok(env(conditions=[cond("verify_exact", True)]), verdict=verdicts["carried"])
+        self.assert_ok(env(conditions=[cond("review_exact", True)]), verdict=verdicts["blob"])
+
+
 # --------------------------------------------------------------- AC-003 the envelope review block
 class ReviewBlockTest(C1Case):
     def test_the_lane_reviewer_login_is_accepted(self):
@@ -247,6 +356,16 @@ class ReviewBlockTest(C1Case):
                        {"T3_reviewer_login": REVIEWER}, {"t3_reviewer_login": None},
                        {"t3_reviewer_login": [REVIEWER]}, {"t3_reviewer_login": 1}):
             with self.subTest(review=review):
+                self.assert_refused(env(review=review), "preauth_review_unproven")
+
+
+    def test_an_absent_or_non_object_review_block_is_unproven(self):
+        # C1-B1 (E11): the stub checker does not demand a review object, so the lane must.
+        value = document()
+        del value["review"]
+        self.assert_refused(encode(value), "preauth_review_unproven")
+        for review in (None, [], "", REVIEWER, 0):
+            with self.subTest(review=repr(review)):
                 self.assert_refused(env(review=review), "preauth_review_unproven")
 
 
@@ -289,6 +408,46 @@ class EntryBindingTest(C1Case):
                             "preauth_slice_mismatch")
         self.assert_refused(env(review=bad_review, conditions=bad_conditions), "preauth_review_mismatch")
         self.assert_refused(env(contracts=[self.entry(source_rev="e" * 40)], review={}), "preauth_source_rev_mismatch")
+
+    def two_envelopes(self, first, second):
+        stub = w.StubPreauth([("ok", w.ok_result()), ("ok", w.ok_result())])
+        return self.authorize(stub, envelopes=(("e0.json", first), ("e1.json", second)))
+
+    def test_binding_is_evaluated_for_every_envelope_not_only_the_first(self):
+        # C1-B1 (H4): a refused first envelope must not switch off the binding for a later one.
+        bad_review = env(review={"t3_reviewer_login": "reviewer[bot]"})
+        bad_condition = env(conditions=[cond("head", "e" * 40)])
+        unknown_condition = env(conditions=[cond("never_true_fact", True)])
+        for label, first in (("bad_review", bad_review), ("bad_condition", bad_condition),
+                             ("unknown_condition", unknown_condition)):
+            for second, reason in ((bad_review, "preauth_review_mismatch"),
+                                   (bad_condition, "preauth_condition_failed")):
+                with self.subTest(first=label, reason=reason):
+                    decision = self.two_envelopes(first, second)
+                    self.assertFalse(decision.get("ok"), decision)
+                    self.assertEqual(decision["refusals"][-1], {"envelope": "e1.json", "reason": reason})
+
+    def test_zero_or_three_matching_entries_are_ambiguous(self):
+        # C1-B1 (F1/F4): exactly one entry, not none and not more than two.
+        for label, contracts in (
+                ("none", []),
+                ("another_repo_only", [self.entry(repo="x/y")]),
+                ("three_identical", [self.entry(), self.entry(), self.entry()]),
+                ("three_different", [self.entry(), self.entry(slice="t"), self.entry(slice="u")])):
+            with self.subTest(case=label):
+                self.assert_refused(env(contracts=contracts), "preauth_entry_ambiguous")
+
+    def test_entry_matching_is_exact_not_prefix_case_or_substring(self):
+        # C1-B1 (F5-F8): near-miss repo or contract values are other entries and are ignored.
+        for label, decoy in (
+                ("contract_prefix", self.entry(contract_sha256=w.CONTRACT[:8] + "0" * 56)),
+                ("contract_upper", self.entry(contract_sha256=w.CONTRACT.upper())),
+                ("repo_upper", self.entry(repo=w.REPO.upper())),
+                ("repo_suffix", self.entry(repo=w.REPO + "-evil")),
+                ("repo_prefix", self.entry(repo="evil-" + w.REPO))):
+            with self.subTest(decoy=label):
+                self.assert_ok(env(contracts=[decoy, self.entry()]))
+                self.assert_ok(env(contracts=[self.entry(), decoy]))
 
     def test_entries_for_another_repo_or_contract_are_ignored(self):
         others = [self.entry(repo="mojomast/other", slice="x", source_rev="e" * 40),
@@ -338,6 +497,15 @@ class LeaseSourceRevTest(unittest.TestCase):
                 self.assertIn("source_rev", provenance)
                 self.assertIsNone(provenance["source_rev"])
 
+    def test_the_lease_source_rev_ignores_other_lease_fields(self):
+        # C1-B1 (G5): only the lease's own source_rev counts, never another sha-looking field.
+        other = {"head": w.HEAD, "contract_source_rev": w.HEAD, "base": w.HEAD, "rev": w.HEAD}
+        for value in (w.MISSING, None, "bad"):
+            with self.subTest(source_rev=repr(value)):
+                provenance = self.provenance(self.lease(source_rev=value, **other))
+                self.assertIn("source_rev", provenance)
+                self.assertIsNone(provenance["source_rev"])
+
     def test_an_uppercase_lease_source_rev_is_normalised(self):
         self.assertEqual(self.provenance(self.lease(source_rev=w.BASE_TIP.upper()))["source_rev"], w.BASE_TIP)
 
@@ -381,6 +549,25 @@ class MainConditionTest(w.MainHarness):
         self.assertEqual(code, 0, verdict)
         self.assertEqual(seen, [True], "the ledger lock must stay held until verify_merge returns")
         self.assertFalse(w.lock_is_held(self.root), "and be released afterwards")
+
+    def test_a_fault_in_each_c1_helper_is_an_internal_error_and_merges_nothing(self):
+        # C1-B1 (B2/B3/B6) at main(): a fault in the evaluation never merges, records nothing and
+        # releases the lock; the output carries only the named reason.
+        def boom(*args, **kwargs):
+            raise RuntimeError("boom")
+
+        for name in ("_conditions_reason", "_review_reason", "_entry_reason", "_measured_condition"):
+            with self.subTest(helper=name):
+                stub = w.StubPreauth([("ok", w.ok_result())])
+                code, verdict, merges, ledger, text = self.run_main(
+                    stub, merge=True, envelopes=(("e1.json", env(conditions=[cond("pr", 50)])),),
+                    patches={name: boom})
+                self.assertEqual(code, 1, verdict)
+                self.assertEqual(merges, [])
+                self.assertEqual(ledger, w.LEDGER)
+                self.assertEqual(verdict["preauth"], {"ok": False, "reason": "preauth_internal_error"})
+                self.assertNotIn("boom", text)
+                self.assertFalse(w.lock_is_held(self.root))
 
     def test_every_new_reason_is_a_named_lane_reason(self):
         lane = w.load_lane(w.StubPreauth())
