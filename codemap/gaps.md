@@ -17,3 +17,12 @@ Observed at the pinned SHAs. Each is a candidate task, not a decision.
 13. **hyvv restart time grows quadratically** with the attempt count (about 414 s at about 1,300 attempts; [hyvv #106](https://github.com/mojomast/hyvv/issues/106)). The 1200 s health wait in `hyvv/scripts/start.ps1` is a margin, not a fix.
 14. **Merge lane v5 is in dry run**, and pre-authorization envelopes (planned `policy/preauth.md`) don't exist yet, so every merge and deploy still waits on a review or a typed yes.
 15. **Held gate change.** [rizzstack #40](https://github.com/mojomast/rizzstack/pull/40) (always-T3 for `.jsx`/`.cjs`/`.mts`) is held, to be batched with the next substantive gate change so the six vendored copies are re-vendored once.
+16. **Host-only app-identity patches are lost on the next agent update.** The fail-closed `gh` work touched
+    four files outside this repo: `~/.local/bin/gh`, `~/.local/bin/gh-app`, `hermes_cli/web_git.py` and
+    `hermes_cli/doctor_state.py`. Backup directory: `appfix-backup-20261128T190155Z`. sha256:
+    `gh` `bc116bdca8a152bdc2c509279d944c623f2d0eb5309ac2a8ec3139f9329d5e56`,
+    `gh-app` `39ef2c29bf834de43650b78f1b2d8c5110f8ce51477ec871a62a562ecaa9831c`,
+    `web_git.py` `6daec0b2b42a701ec6e3416f790f2309caac29d071fa0b7a8e05fac6e8c7d2f9`,
+    `doctor_state.py` `197969c219759f954d6e9fbe4e3a89100995f697a0ff1d84067d9d6d3f621333`.
+    Re-apply or upstream before the next agent update: the wrapper's app-only behaviour (auth status,
+    graphql mapping, review refusal) and the ship-flow `--repo`/`repo_unresolved` handling depend on them.
