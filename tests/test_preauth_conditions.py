@@ -162,6 +162,10 @@ class P2EvaluationTest(C1Case):
         facts = w.slice_facts()
         del facts["pr"]["head"]
         self.assert_refused(data, "preauth_condition_unproven", facts=facts)
+        for head in (w.HEAD.upper(), "xyz", w.HEAD[:39], w.HEAD + "a", ""):
+            with self.subTest(both_heads=head):
+                self.assert_refused(data, "preauth_condition_unproven", facts=facts_with(head=head),
+                                    verdict=dict(w.slice_verdict(), head=head))
 
     def test_the_pr_number_condition(self):
         self.assert_ok(env(conditions=[cond("pr", 50)]))
@@ -276,6 +280,15 @@ class EntryBindingTest(C1Case):
         for second in (self.entry(), self.entry(slice="t"), self.entry(source_rev="e" * 40)):
             with self.subTest(second=second):
                 self.assert_refused(env(contracts=[self.entry(), second]), "preauth_entry_ambiguous")
+
+    def test_the_first_unmet_binding_is_reported_entry_then_review_then_conditions(self):
+        bad_entry = [self.entry(slice="t")]
+        bad_review = {"t3_reviewer_login": "reviewer[bot]"}
+        bad_conditions = [cond("head", "e" * 40)]
+        self.assert_refused(env(contracts=bad_entry, review=bad_review, conditions=bad_conditions),
+                            "preauth_slice_mismatch")
+        self.assert_refused(env(review=bad_review, conditions=bad_conditions), "preauth_review_mismatch")
+        self.assert_refused(env(contracts=[self.entry(source_rev="e" * 40)], review={}), "preauth_source_rev_mismatch")
 
     def test_entries_for_another_repo_or_contract_are_ignored(self):
         others = [self.entry(repo="mojomast/other", slice="x", source_rev="e" * 40),
