@@ -61,8 +61,9 @@ The identity split is only as strong as who can read each private key.
   4. The reviewer bot posts only verdicts authored by the outside reviewer or review bees, each
      relayed on the owner's yes, and never the coordinator's own judgement.
 
-  A posted verdict is still tied to a real review-bee attempt in the launcher's records (attempt id,
-  routed model family, packet hash).
+  A review-bee verdict will be tied to a real review-bee attempt in the launcher's records (attempt
+  id, routed model family, packet hash). Outside-reviewer verdicts are relayed by the coordinator on
+  the owner's yes and are not tied to a bee attempt.
 - The coordinator key sits in the coordinator's secret store.
 - Keys never appear in repos, logs, chat, PRs or issues. Rotating a key means generating a new one on
   the app page and deleting the old one.
@@ -74,13 +75,14 @@ The identity split is only as strong as who can read each private key.
   The owner's text review and the outside reviewer's comment do not satisfy a non-slice PR there.
 - **The six product repos (until `gate-authority` is vendored):** the gate still parses the review
   **text**; the reviewer's login is not checked.
-- `approve_owner`, and the owner's typed yes relayed by an agent, count only from the owner's login.
-  Owner-always / sensitive paths need the owner's own `APPROVE (owner) at <sha>`.
+- A plain GitHub **APPROVED** review state is classified `approve_independent`; it counts only from
+  `rizzstack-reviewer[bot]`. An identical plain APPROVED from the owner login counts for nothing.
+- The owner rule needs the exact first line `APPROVE (owner) at <sha>` as a **COMMENT** review from
+  the owner login. A plain GitHub **Approve** from the owner does not satisfy it.
 - Reviews by the coordinator's bot count for nothing.
 
 Because PRs are now authored by the coordinator's bot, the reviewer bot can submit real APPROVED /
-CHANGES REQUESTED states, and the owner submits ordinary GitHub **Approve** reviews where the owner
-rule applies.
+CHANGES REQUESTED states, and the owner's approval must use the canonical owner text above.
 
 ## Migration
 
