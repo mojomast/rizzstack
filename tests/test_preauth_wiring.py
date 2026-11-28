@@ -25,6 +25,10 @@ signed pre-authorization is consulted on that path. This suite freezes the wirin
   the ledger; a malformed lease contract hash is refused before check(); a raising
   merge_pull_request is a named refusal that keeps the recorded use and releases the lock;
   bees_in_flight is passed through verbatim, including a nonzero value.
+* (C1 amendment, fixtures only) the shared fixtures carry what the C1 lane now proves: the
+  envelope review block names the lane's reviewer login, the lease provenance records its
+  source_rev, and the real-checker envelope's contract entry uses that source_rev. No
+  assertion changed; tests/test_preauth_conditions.py holds the C1 behaviour.
 
 Production trust is empty (policy/allowed_signers has no keys, OWNER_FINGERPRINTS is ()), so
 after this slice the lane authorizes nothing until the owner enrols a key in a later,
@@ -174,7 +178,7 @@ def envelope_bytes(envelope_id="env-1", action="merge_slice", nonce="nonce-1", c
         "nonce": nonce, "action_class": action, "repos": [REPO], "bases": {REPO: BASE_TIP},
         "contracts": [{"repo": REPO, "slice": "s", "contract_sha256": contract,
                        "source_rev": BASE_TIP, "max_tier": "T3"}],
-        "review": {"packet_sha256": "0" * 64}, "budget": {"max_merges": 1, "max_bees": 1,
+        "review": {"t3_reviewer_login": "rizzstack-reviewer[bot]"}, "budget": {"max_merges": 1, "max_bees": 1,
                                                           "max_attempts_per_contract": 1},
         "conditions": [], "max_uses": 1, "created_from": "owner",
     }
@@ -215,7 +219,8 @@ def slice_facts(contract=CONTRACT, pull_class="slice"):
                "files": ["scripts/x.py"]},
         "verify": {"records": [], "compare": {},
                    "provenance": ({"repo": REPO, "pr": 50, "slice": "s", "contract_sha256": contract,
-                                   "lease": ".rizzstack/leases/s.json"} if contract else None),
+                                   "lease": ".rizzstack/leases/s.json", "source_rev": BASE_TIP}
+                                  if contract else None),
                    "provenance_reason": "lease_provenance_ok" if contract else "lease_provenance_missing"},
         "lease_tamper": {"ran": True, "ok": True, "class": pull_class, "tier": "T3"},
     }
@@ -1329,8 +1334,8 @@ class RealCheckerTest(MainHarness):
                  "issued_at": stamp(now - timedelta(hours=1)), "expires_at": stamp(now + timedelta(days=2)),
                  "nonce": "n" * 32, "action_class": "merge_slice", "repos": [REPO], "bases": {REPO: self.repo.c1},
                  "contracts": [{"repo": REPO, "slice": "s", "contract_sha256": CONTRACT,
-                                "source_rev": self.repo.c1, "max_tier": "T3"}],
-                 "review": {"t3_reviewer_login": "reviewer[bot]"},
+                                "source_rev": BASE_TIP, "max_tier": "T3"}],
+                 "review": {"t3_reviewer_login": "rizzstack-reviewer[bot]"},
                  "budget": {"max_merges": 1, "max_bees": 1, "max_attempts_per_contract": 3},
                  "conditions": [], "max_uses": 1, "created_from": "owner-chat:test"}
         value.update(overrides)
