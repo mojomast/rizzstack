@@ -614,6 +614,54 @@ class RealConditionTest(w.MainHarness):
                 self.assertEqual(ledger, w.LEDGER)
                 self.assertEqual(verdict["preauth"]["refusals"], [{"envelope": "e0.json", "reason": reason}])
 
+    # ----------------------------------------------- narrow-only: conditions never widen decide()
+    def decide_main(self, root, facts):
+        """main() with the REAL decide(): only the network, the gate run and the review carry are replaced."""
+        return self.run_main(self.checker, merge=True, store=root, repo=self.repo.path, facts=facts,
+                             patches=lambda lane: {"measure_base_rev": self.need(lane, "measure_base_rev"),
+                                                   "decide": lane.decide})
+
+    def decide_facts(self, records=True, reviews=None, files=("scripts/x.py",)):
+        value = ml.facts(reviews=reviews if reviews is not None else [ml.approve()])
+        value["class"] = ml.lane.SLICE
+        base = w.slice_facts()
+        value["pr"].update(base["pr"], files=list(files))
+        value["verify"] = {
+            "provenance": base["verify"]["provenance"], "compare": {},
+            "records": [ml.verify(w.HEAD, repo=w.REPO, slice="s", contract_sha256=w.CONTRACT)] if records else [],
+        }
+        return value
+
+    SATISFIED = [cond("head", w.HEAD), cond("pr", 50), cond("verify_exact", True), cond("review_exact", True)]
+
+    def test_the_real_decide_verdict_plus_a_satisfied_signed_envelope_merges_once(self):
+        # control for the narrow-only test below: these facts do pass decide()
+        root = self.signed_store(self.envelope(conditions=self.SATISFIED))
+        code, verdict, merges, ledger, _ = self.decide_main(root, self.decide_facts())
+        self.assertEqual((code, len(merges), verdict.get("reason")), (0, 1, "reviewed"), verdict)
+        self.assertEqual([entry["envelope_id"] for entry in ledger["consumed"]], ["pa-1"])
+
+    def test_a_satisfied_signed_envelope_never_widens_what_decide_refuses(self):
+        # Conditions only narrow: a correctly signed, fully satisfied envelope cannot merge a PR that
+        # decide() refuses, and nothing is recorded.
+        rejection = dict(ml.approve(), state="CHANGES_REQUESTED", body="no", submitted_at="2026-11-26T01:00:00Z")
+        approval = dict(ml.approve(), submitted_at="2026-11-26T00:00:00Z")
+        cases = (
+            ("verify_evidence_missing", self.decide_facts(records=False)),
+            ("review_changes_requested", self.decide_facts(reviews=[approval, rejection])),
+            ("owner_review_missing", self.decide_facts(files=(".github/workflows/ci.yml",))),
+        )
+        for conditions in (self.SATISFIED, []):
+            for reason, facts in cases:
+                with self.subTest(refused_by=reason, conditions=len(conditions)):
+                    root = self.signed_store(self.envelope(conditions=conditions))
+                    code, verdict, merges, ledger, _ = self.decide_main(root, facts)
+                    self.assertEqual((code, merges), (1, []), verdict)
+                    self.assertEqual(verdict["reason"], reason)
+                    self.assertFalse(verdict["merge"])
+                    self.assertEqual(ledger, w.LEDGER, "no use may be recorded")
+                    self.assertFalse((verdict.get("preauth") or {}).get("ok"), verdict)
+
 
 if __name__ == "__main__":
     unittest.main()
