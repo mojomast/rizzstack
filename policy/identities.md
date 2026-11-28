@@ -7,6 +7,13 @@ per-repository change that needs the owner's yes. Until migration step 5, the ow
 is also still on the coordinator host, so anything there can still act as the owner. The setup steps
 for reproducing this on another account go in `docs/github-apps.md`. This page is the policy.
 
+**Status (2026-11-28): reviewer key custody = Hermes host custody.** The poster OS user was not
+created on this host. The coordinator's OS user is in `sudo` and `docker` (both root-equivalent), so
+a separate key owner on the same host would protect nothing; the reviewer key therefore stays under
+the coordinator's user until the poster runs off-host (proposal pending). Consequence: the reviewer
+login is not yet a trust boundary, and every T3 / security-boundary PR still needs the owner's own
+merge yes.
+
 | Identity | Who | May | May not |
 |---|---|---|---|
 | owner account (`mojomast`) | the owner, a human | decide: owner attestations, typed yeses, settings, rulesets, app creation | be used by any agent or service once the migration below completes |
@@ -38,9 +45,11 @@ Neither app is a ruleset bypass actor.
 The identity split is only as strong as who can read each private key.
 
 - The reviewer key belongs to a separate OS user on the coordinator host that runs only the
-  verdict poster, at mode 600. **Open:** today both keys sit under the coordinator's own user, so the
-  coordinator could post as the reviewer. Moving the reviewer key is required before any gate trusts
-  the reviewer's login. The coordinator's own process cannot read it. The poster posts only
+  verdict poster, at mode 600. **Not implemented (2026-11-28): reviewer key custody = Hermes host
+  custody.** The coordinator's user can become root (member of `sudo` and `docker`), so placing the
+  key under another local user would not stop the coordinator from reading it; the poster was
+  therefore not installed here. Until it runs off-host, the coordinator's own process could post as
+  the reviewer, and no gate may treat the reviewer login as independent. The poster posts only
   verdicts tied to a real review-bee attempt in the launcher's records (attempt id, routed model
   family, packet hash).
 - The coordinator key sits in the coordinator's secret store.
