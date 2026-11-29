@@ -240,9 +240,11 @@ class RecordedRunIsTrustedTest(LaneGateL1Case):
             self.setUp()
             self.api.run["pull_requests"] = [pull_request_entry(base=base)]
             self.assert_refused("gate_authority_wrong_base")
+        # R1 (owner t1818u): exactly one entry. A second entry for another PR is refused even though one matches
+        # (this used to be pinned as trusted).
         self.setUp()
         self.api.run["pull_requests"] = [pull_request_entry(number=999), pull_request_entry()]
-        self.assert_trusted()
+        self.assert_refused("gate_authority_unproven")
 
     def test_the_lane_reads_no_compare_for_the_gate_run(self):
         self.assert_trusted()
