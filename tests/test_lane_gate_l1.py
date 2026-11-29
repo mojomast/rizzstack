@@ -469,5 +469,112 @@ class GateStateFactsTest(LaneGateL1Case):
         self.assert_refused("gate_authority_unproven")
 
 
+class TrustedSuiteTest(LaneGateL1Case):
+    """D1: a suite is counted only if its run passes the full trusted-run test; the newest trusted run decides."""
+
+    SECOND = 124931338888            # a second suite on the same head, from a second event
+
+    def second_run(self, **changes):
+        """A second recorded-shape run on the head (an older event) with its own suite and genuine check run."""
+        run = copy.deepcopy(self.api.run)
+        run.update(id=RUN_ID - 1, created_at="2026-11-28T19:35:00Z", run_started_at="2026-11-28T19:35:00Z",
+                   check_suite_id=self.SECOND, conclusion="failure")
+        run.update(changes)
+        self.api.suites[self.SECOND] = copy.deepcopy(self.api.suites[RUN_SUITE])
+        self.api.runs = [run, self.api.run]
+        self.api.check_runs_all.append(self.api.clone_gate_check(id=141387393880, check_suite={"id": self.SECOND}))
+        return run
+
+    def test_a_second_suite_from_a_trusted_run_is_counted(self):
+        self.second_run()
+        self.assert_trusted()
+
+    def test_a_suite_whose_run_fails_any_trusted_run_criterion_is_not_counted(self):
+        fork = {"full_name": "someone/rizzstack"}
+        for key, value in (("event", "pull_request"), ("event", "workflow_dispatch"),
+                           ("path", ".github/workflows/spoof.yml"), ("path", ".github/workflows/gate-authority.yml.bak"),
+                           ("repository", fork), ("head_repository", fork), ("head_repository", None),
+                           ("head_sha", "2" * 40), ("head_sha", TIP_AT_EVENT)):
+            self.setUp()
+            self.second_run(**{key: value})
+            self.assert_refused("gate_authority_spoofed")
+        self.setUp()
+        self.second_run()
+        self.api.suites[self.SECOND]["app"] = {"slug": "some-app", "name": "Some App"}
+        self.assert_refused("gate_authority_spoofed")
+
+    def test_a_suite_with_no_run_in_the_listing_is_not_counted(self):
+        self.api.check_runs_all.append(self.api.clone_gate_check(id=141387393881, check_suite={"id": self.SECOND}))
+        self.assert_refused("gate_authority_spoofed")
+
+    def test_the_newest_trusted_run_decides_in_either_order(self):
+        self.second_run(conclusion="failure")                                   # older failed, newer (recorded) success
+        self.assert_trusted()
+        self.setUp()
+        self.second_run(conclusion="success", id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z",
+                        run_started_at="2026-11-29T15:02:00Z")                   # newer trusted run ...
+        self.api.run["conclusion"] = "failure"                                   # ... of a failed older recorded run
+        self.assertEqual(self.state(), (True, None, RUN_ID + 1))
+        self.setUp()
+        self.second_run(conclusion="failure", id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z",
+                        run_started_at="2026-11-29T15:02:00Z")                   # newer trusted run failed
+        self.assert_refused("gate_authority_not_green")
+
+    def test_a_newer_run_that_is_not_trusted_never_decides(self):
+        fork = {"full_name": "someone/rizzstack"}
+        for key, value in (("event", "pull_request"), ("path", ".github/workflows/spoof.yml"),
+                           ("head_repository", fork), ("head_sha", "2" * 40)):
+            self.setUp()
+            newer = copy.deepcopy(self.api.run)
+            newer.update(id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z", run_started_at="2026-11-29T15:02:00Z",
+                         conclusion="failure", check_suite_id=self.SECOND, **{key: value})
+            self.api.suites[self.SECOND] = copy.deepcopy(self.api.suites[RUN_SUITE])
+            self.api.runs = [self.api.run, newer]
+            self.assert_trusted()                      # its suite carries no head check, so nothing is spoofed
+        self.setUp()
+        newer = copy.deepcopy(self.api.run)
+        newer.update(id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z", conclusion="failure",
+                     check_suite_id=self.SECOND)
+        self.api.suites[self.SECOND] = {"id": self.SECOND, "app": {"slug": "some-app", "name": "Some App"}}
+        self.api.runs = [self.api.run, newer]
+        self.assert_trusted()
+
+
+class TipCommitterDateTest(LaneGateL1Case):
+    """Point 3's rule on the recorded run: created_at after the current tip's committer date, or the run is refused.
+
+    The rule rests on this assumption (also in the contract): main advances only through GitHub merges, which stamp
+    the merge time as the committer date, because the ruleset blocks direct pushes.
+    """
+
+    def shift(self, seconds):
+        from datetime import datetime, timedelta, timezone
+        created = datetime.strptime(self.api.run["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        return (created + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def test_a_run_created_before_the_current_tips_committer_date_is_refused(self):
+        for seconds in (1, 60, 3600, 86400):
+            self.api.commits[TIP_AT_EVENT]["committer"]["date"] = self.shift(seconds)
+            self.assert_refused("gate_authority_wrong_base")
+
+    def test_a_run_created_after_the_current_tips_committer_date_counts(self):
+        for seconds in (-1, -60, -3600):
+            self.api.commits[TIP_AT_EVENT]["committer"]["date"] = self.shift(seconds)
+            self.assert_trusted()
+
+    def test_the_committer_date_decides_not_the_author_date(self):
+        commit = self.api.commits[TIP_AT_EVENT]
+        commit["author"]["date"] = self.shift(-3600)
+        commit["committer"]["date"] = self.shift(60)
+        self.assert_refused("gate_authority_wrong_base")
+        commit["author"]["date"] = self.shift(3600)
+        commit["committer"]["date"] = self.shift(-60)
+        self.assert_trusted()
+
+    def test_the_recorded_tip_after_the_event_was_committed_after_the_run_was_created(self):
+        self.assertLess(self.api.run["created_at"], self.api.commits[TIP_LATER]["committer"]["date"])
+        self.assertLess(self.api.commits[TIP_AT_EVENT]["committer"]["date"], self.api.run["created_at"])
+
+
 if __name__ == "__main__":
     unittest.main()
