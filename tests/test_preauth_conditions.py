@@ -264,6 +264,26 @@ class P2EvaluationTest(C1Case):
         self.assert_refused(env(conditions=[cond("review_exact", True)]), "preauth_condition_unproven",
                             verdict=verdict)
 
+    def sensitive_verdict(self):
+        verdict = w.slice_verdict()
+        verdict.update(sensitive_files=[".github/workflows/ci.yml"], owner_review="exact")
+        return verdict
+
+    def test_conditions_are_evaluated_for_a_sensitive_owner_reviewed_verdict(self):
+        # C1-2-A1 (GROKCHAT N9): a verdict that carries sensitive files and an owner review must not
+        # switch the condition evaluation off.
+        verdict = self.sensitive_verdict()
+        self.assert_refused(env(conditions=[cond("head", "e" * 40)]), "preauth_condition_failed", verdict=verdict)
+        self.assert_refused(env(conditions=[cond("pr", 7)]), "preauth_condition_failed", verdict=verdict)
+        self.assert_ok(env(conditions=[cond("head", w.HEAD)]), verdict=verdict)
+
+    def test_a_t1_verdict_without_a_review_leaves_review_exact_unproven(self):
+        # C1-2-A1: a T1 slice needs no review, so decide() leaves review None; that is unproven, never exact.
+        verdict = w.slice_verdict(tier="T1")
+        verdict["review"] = None
+        self.assert_refused(env(conditions=[cond("review_exact", True)]), "preauth_condition_unproven",
+                            verdict=verdict)
+
     def test_every_condition_must_hold(self):
         good = [cond("head", w.HEAD), cond("pr", 50), cond("verify_exact", True), cond("review_exact", True)]
         self.assert_ok(env(conditions=good))
