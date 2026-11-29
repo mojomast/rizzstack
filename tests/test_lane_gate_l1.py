@@ -5,6 +5,7 @@ PR #56 (gate-authority run 46182271556, its check suite, its head's check runs, 
 PR's issue events).  A test that needs a shape that did not occur in the recording (a same-named check from
 another suite, a retarget event) clones a recorded object and changes only the field it names.
 
+VARIANT B (binding): the run must also name this PR number, head and base ref in its pull_requests[].
 Facts the recording establishes (see tests/fixtures/lane_gate_l1/README.md):
   * the run is event=pull_request_target, path=.github/workflows/gate-authority.yml, app=github-actions,
     repository == head_repository == the repo, and its head_sha IS THE PR HEAD (82e0c6d5), not the base tip;
@@ -48,12 +49,33 @@ def fixture(name):
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
+def pull_request_entry(pr=None, **changes):
+    """A run.pull_requests[] entry for a PR, in the shape recorded from a public same-repo run
+    (public_pull_requests_entry_shape.json); the values are this PR's.  The recorded rizzstack run is a closed
+    PR's, whose array is [] (GitHub fills the array for open same-repo PRs only), so an open PR's entry is derived.
+
+    ##### PLACEHOLDER (OPEN-PR-RUN-FIXTURE) ################################################################
+    # Every "bound" case below rests on this DERIVED entry.  It is NOT a recording of a rizzstack run.  Before
+    # L1's contract hash is computed, replace it with the pull_requests[] (and the run, suite and events) that
+    # the C1 lease PR's own gate-authority run shows WHILE THAT PR IS OPEN, recorded read-only, scrubbed with
+    # scrub_fixtures.py and listed in tests/fixtures/lane_gate_l1/README.md.  See PLACEHOLDER.md next to it.
+    ###########################################################################################################
+    """
+    pr = pr or fixture("pull_56.json")
+    entry = {"number": pr["number"],
+             "head": {"ref": pr["head"]["ref"], "sha": pr["head"]["sha"], "repo": {"name": "rizzstack"}},
+             "base": {"ref": pr["base"]["ref"], "sha": pr["base"]["sha"], "repo": {"name": "rizzstack"}}}
+    entry.update(changes)
+    return entry
+
+
 class RecordedApi:
     """GitHub-shaped REST for PR #56, answered from the recorded payloads (callable ``http``)."""
 
     def __init__(self):
         self.pr = fixture("pull_56.json")
         self.run = fixture("run_46182271556.json")
+        self.run["pull_requests"] = [pull_request_entry(self.pr)]     # an OPEN PR's run (the recording is a closed PR's)
         self.runs = [self.run]
         self.suites = {RUN_SUITE: fixture("check_suite_124931336077.json"),
                        OTHER_SUITE: fixture("check_suite_124931336353.json")}
@@ -159,17 +181,30 @@ class RecordedRunIsTrustedTest(LaneGateL1Case):
     def test_the_recorded_pr56_run_is_the_trusted_gate_at_the_base_tip_it_saw(self):
         self.assert_trusted()
 
-    def test_the_recorded_run_names_the_pr_head_not_the_base_tip_and_no_pull_request(self):
+    def test_the_recorded_run_names_the_pr_head_not_the_base_tip(self):
         run = self.api.run
         self.assertEqual(run["head_sha"], HEAD)
-        self.assertEqual(run["pull_requests"], [])
+        self.assertEqual(fixture("run_46182271556.json")["pull_requests"], [])     # closed PR: empty as recorded
         self.assertEqual(run["event"], "pull_request_target")
         self.assertEqual(run["path"], ".github/workflows/gate-authority.yml")
         self.assertEqual(run["repository"], run["head_repository"])
         self.assertEqual(self.api.suites[RUN_SUITE]["app"]["slug"], "github-actions")
         self.assertEqual(self.api.suites[RUN_SUITE]["pull_requests"], [])
 
-    def test_every_recorded_gate_run_has_an_empty_pull_requests_array(self):
+    def test_the_recorded_empty_pull_requests_array_is_unproven(self):
+        # a closed or fork PR's run, or any run that names no PR: nothing binds it to this PR and base
+        self.api.run["pull_requests"] = fixture("run_46182271556.json")["pull_requests"]
+        self.assert_refused("gate_authority_unproven")
+
+    def test_an_open_prs_entry_has_the_recorded_public_shape(self):
+        shape = fixture("public_pull_requests_entry_shape.json")["entry"]
+        entry = pull_request_entry()
+        self.assertEqual(set(entry), set(shape))
+        self.assertEqual(set(entry["head"]), set(shape["head"]))
+        self.assertEqual(set(entry["base"]), set(shape["base"]))
+        self.assertEqual(set(entry["base"]["repo"]), set(shape["base"]["repo"]))
+
+    def test_every_recorded_closed_pr_gate_run_has_an_empty_pull_requests_array(self):
         listing = fixture("gate_authority_runs_list.json")
         self.assertEqual(listing["total_count"], len(listing["workflow_runs"]))
         self.assertGreaterEqual(len(listing["workflow_runs"]), 13)
@@ -183,10 +218,20 @@ class RecordedRunIsTrustedTest(LaneGateL1Case):
                          {RUN_SUITE})
         self.assert_trusted()
 
-    def test_the_run_pull_requests_array_is_not_consulted(self):
-        for value in ([], None, [{"number": 999, "head": {"sha": "2" * 40}, "base": {"ref": "x"}}], "garbage"):
+    def test_the_run_pull_requests_array_must_name_this_pr_head_and_base(self):
+        for value in ([], None, "garbage", [{"number": 999}], [pull_request_entry(number=999)],
+                      [pull_request_entry(head={"ref": "x", "sha": "2" * 40, "repo": {"name": "rizzstack"}})],
+                      [pull_request_entry(head=None)], ["not-a-dict"]):
+            self.setUp()
             self.api.run["pull_requests"] = value
-            self.assert_trusted()
+            self.assert_refused("gate_authority_unproven")
+        for base in ({"ref": "release", "sha": "3" * 40}, {"ref": "", "sha": "3" * 40}, {"sha": "3" * 40}, None):
+            self.setUp()
+            self.api.run["pull_requests"] = [pull_request_entry(base=base)]
+            self.assert_refused("gate_authority_wrong_base")
+        self.setUp()
+        self.api.run["pull_requests"] = [pull_request_entry(number=999), pull_request_entry()]
+        self.assert_trusted()
 
     def test_the_lane_reads_no_compare_for_the_gate_run(self):
         self.assert_trusted()
@@ -540,6 +585,23 @@ class TrustedSuiteTest(LaneGateL1Case):
         self.assert_trusted()
 
 
+    def test_a_newer_green_run_for_a_sibling_pr_with_the_same_head_never_decides(self):
+        # GROKCHAT's attack: the same head also heads a PR into another base (whose workflow may be weakened); its
+        # run matches path, event, app, repositories and head, but its pull_requests[] names the other PR and base
+        sibling = copy.deepcopy(self.api.run)
+        sibling.update(id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z", run_started_at="2026-11-29T15:02:00Z",
+                       conclusion="success", check_suite_id=self.SECOND,
+                       pull_requests=[pull_request_entry(number=99, base={"ref": "weak-gate", "sha": "5" * 40})])
+        self.api.suites[self.SECOND] = copy.deepcopy(self.api.suites[RUN_SUITE])
+        for red in ("failure", "cancelled"):
+            self.setUp()
+            sibling_run = copy.deepcopy(sibling)
+            self.api.suites[self.SECOND] = copy.deepcopy(self.api.suites[RUN_SUITE])
+            self.api.run["conclusion"] = red                      # this PR's own run is red ...
+            self.api.runs = [self.api.run, sibling_run]           # ... and the newer sibling run is green
+            self.assert_refused("gate_authority_not_green")
+
+
 class TipCommitterDateTest(LaneGateL1Case):
     """Point 3's rule on the recorded run: created_at after the current tip's committer date, or the run is refused.
 
@@ -548,7 +610,10 @@ class TipCommitterDateTest(LaneGateL1Case):
     live repo and stated in the contract:
       * 21 of the 60 most recent main commits (2026-11-29) are not committed by GitHub (committer name other than
         "GitHub"), so their committer date is the pusher's clock; a past-dated tip fails OPEN (a future-dated one
-        fails closed).
+        fails closed).  Measured: all 21 sit inside merged PRs (#11 to #16, #18 to #20, #45), none is a main tip
+        (every PR merge commit is committed by GitHub); the only non-GitHub first-parent tips are three dated
+        2026-11-16, before ruleset 27975829 was created (2026-11-24).  The risk is therefore a future change
+        of merge method (a rebase or fast-forward merge keeps the author's committer), not a present one.
       * created_at is when the run was created, not when the event was dispatched: a base commit that lands in the
         seconds between dispatch and run creation passes while the run checked out the older base.
     """
