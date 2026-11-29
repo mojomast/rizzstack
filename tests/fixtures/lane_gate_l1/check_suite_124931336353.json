@@ -1,0 +1,36 @@
+{
+ "after": "82e0c6d5ff0d7013408d7af66515ba34e9f9f849",
+ "app": {
+  "name": "GitHub Actions",
+  "slug": "github-actions"
+ },
+ "before": "0000000000000000000000000000000000000000",
+ "conclusion": "success",
+ "created_at": "2026-11-28T19:39:01Z",
+ "head_branch": "hermes/gaps-host-patches",
+ "head_commit": {
+  "author": {
+   "email": "scrubbed@example.invalid",
+   "name": "scrubbed"
+  },
+  "committer": {
+   "email": "scrubbed@example.invalid",
+   "name": "scrubbed"
+  },
+  "id": "82e0c6d5ff0d7013408d7af66515ba34e9f9f849",
+  "message": "docs(codemap): record the host-only app-identity patches and their hashes",
+  "timestamp": "2026-11-28T19:38:50Z",
+  "tree_id": "4a1286c06df5f5ab6992ea6dff5b0dba27e68f87"
+ },
+ "head_sha": "82e0c6d5ff0d7013408d7af66515ba34e9f9f849",
+ "id": 124931336353,
+ "latest_check_runs_count": 5,
+ "pull_requests": [],
+ "repository": {
+  "full_name": "mojomast/rizzstack"
+ },
+ "rerequestable": true,
+ "runs_rerequestable": false,
+ "status": "completed",
+ "updated_at": "2026-11-29T15:02:37Z"
+}

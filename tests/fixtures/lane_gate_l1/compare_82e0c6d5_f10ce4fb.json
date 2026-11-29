@@ -1,0 +1,76 @@
+{
+ "ahead_by": 0,
+ "base_commit": {
+  "author": null,
+  "commit": {
+   "author": {
+    "date": "2026-11-28T19:38:50Z",
+    "email": "scrubbed@example.invalid",
+    "name": "scrubbed"
+   },
+   "comment_count": 0,
+   "committer": {
+    "date": "2026-11-28T19:38:50Z",
+    "email": "scrubbed@example.invalid",
+    "name": "scrubbed"
+   },
+   "message": "docs(codemap): record the host-only app-identity patches and their hashes",
+   "tree": {
+    "sha": "4a1286c06df5f5ab6992ea6dff5b0dba27e68f87"
+   },
+   "verification": {
+    "reason": "unsigned",
+    "verified": false,
+    "verified_at": null
+   }
+  },
+  "committer": null,
+  "parents": [
+   {
+    "sha": "f10ce4fb5e1ebe4b03978ec561505045d2ccf22f"
+   }
+  ],
+  "sha": "82e0c6d5ff0d7013408d7af66515ba34e9f9f849"
+ },
+ "behind_by": 1,
+ "commits": [],
+ "files": [],
+ "merge_base_commit": {
+  "author": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "commit": {
+   "author": {
+    "date": "2026-11-28T19:33:55Z",
+    "email": "scrubbed@example.invalid",
+    "name": "scrubbed"
+   },
+   "comment_count": 0,
+   "committer": {
+    "date": "2026-11-28T19:33:55Z",
+    "email": "scrubbed@example.invalid",
+    "name": "scrubbed"
+   },
+   "message": "docs(policy): scope bee-verdict provenance and state the owner approval rule (#55)",
+   "tree": {
+    "sha": "3c6897dced645e6147a4a542c73c887f175f54ba"
+   },
+   "verification": {
+    "reason": "valid",
+    "verified": true,
+    "verified_at": "2026-11-28T19:33:56Z"
+   }
+  },
+  "committer": {
+   "login": "web-flow"
+  },
+  "parents": [
+   {
+    "sha": "1d3d46be4b3cdcfa9ef7ce26e67fc0dbed434cdd"
+   }
+  ],
+  "sha": "f10ce4fb5e1ebe4b03978ec561505045d2ccf22f"
+ },
+ "status": "behind",
+ "total_commits": 0
+}

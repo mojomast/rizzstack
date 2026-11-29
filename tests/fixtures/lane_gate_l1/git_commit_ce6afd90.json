@@ -1,0 +1,27 @@
+{
+ "author": {
+  "date": "2026-11-29T15:03:02Z",
+  "email": "scrubbed@example.invalid",
+  "name": "scrubbed"
+ },
+ "committer": {
+  "date": "2026-11-29T15:03:02Z",
+  "email": "scrubbed@example.invalid",
+  "name": "scrubbed"
+ },
+ "message": "docs(codemap): record the host-only app-identity patches and their hashes (#56)",
+ "parents": [
+  {
+   "sha": "f10ce4fb5e1ebe4b03978ec561505045d2ccf22f"
+  }
+ ],
+ "sha": "ce6afd90561d33b64001c46a656e0a0b9085e5b5",
+ "tree": {
+  "sha": "4a1286c06df5f5ab6992ea6dff5b0dba27e68f87"
+ },
+ "verification": {
+  "reason": "valid",
+  "verified": true,
+  "verified_at": "2026-11-29T15:03:02Z"
+ }
+}

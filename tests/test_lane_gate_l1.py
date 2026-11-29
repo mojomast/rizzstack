@@ -1,0 +1,473 @@
+"""L1: the merge lane finds the base-pinned gate-authority run for the PR head, from recorded GitHub JSON.
+
+Every API payload below is read from tests/fixtures/lane_gate_l1/, recorded read-only from rizzstack's own
+PR #56 (gate-authority run 46182271556, its check suite, its head's check runs, the base tip commits, the
+PR's issue events).  A test that needs a shape that did not occur in the recording (a same-named check from
+another suite, a retarget event) clones a recorded object and changes only the field it names.
+
+Facts the recording establishes (see tests/fixtures/lane_gate_l1/README.md):
+  * the run is event=pull_request_target, path=.github/workflows/gate-authority.yml, app=github-actions,
+    repository == head_repository == the repo, and its head_sha IS THE PR HEAD (82e0c6d5), not the base tip;
+  * run.pull_requests is [] (so is the check suite's), on this run and on all 13 recorded gate-authority runs;
+  * the three attempts of the head's gate-authority check all sit in ONE check suite (124931336077);
+  * created_at is the original event time (2026-11-28T19:39:01Z); run_started_at moved to the last attempt's
+    time (2026-11-29T15:01:31Z).  The job logs of attempt 1 and attempt 3 both read "HEAD is now at f10ce4f":
+    a re-run keeps the base the original event pinned, so only created_at says which base tip the gate saw.
+"""
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import re
+import shutil
+import tempfile
+import unittest
+import urllib.parse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "lane_gate_l1"
+spec = importlib.util.spec_from_file_location("merge_lane_l1_under_test", ROOT / "scripts" / "merge_lane_v5.py")
+LANE = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(LANE)
+
+REPO = "mojomast/rizzstack"
+NUMBER = 56
+HEAD = "82e0c6d5ff0d7013408d7af66515ba34e9f9f849"
+RUN_ID = 46182271556
+RUN_SUITE = 124931336077
+NEWER_SUITE = 124931339999          # a second gate-workflow suite on the same head (a later event)
+OTHER_SUITE = 124931336353          # the pull_request-event suite (ci-gate, lease-tamper, ...) of the same head
+TIP_AT_EVENT = "f10ce4fb5e1ebe4b03978ec561505045d2ccf22f"   # main when the event fired (logs: HEAD is now at f10ce4f)
+TIP_LATER = "ce6afd90561d33b64001c46a656e0a0b9085e5b5"      # main after #56 itself merged
+REQUIRED = ("ci-gate", "gate-authority")
+
+
+def fixture(name):
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+class RecordedApi:
+    """GitHub-shaped REST for PR #56, answered from the recorded payloads (callable ``http``)."""
+
+    def __init__(self):
+        self.pr = fixture("pull_56.json")
+        self.run = fixture("run_46182271556.json")
+        self.runs = [self.run]
+        self.suites = {RUN_SUITE: fixture("check_suite_124931336077.json"),
+                       OTHER_SUITE: fixture("check_suite_124931336353.json")}
+        self.check_runs_all = fixture("check_runs_all_82e0c6d5.json")["check_runs"]
+        self.commits = {TIP_AT_EVENT: fixture("git_commit_f10ce4fb.json"),
+                        TIP_LATER: fixture("git_commit_ce6afd90.json")}
+        self.tip = TIP_AT_EVENT
+        self.events = fixture("issue_events_56.json")
+        self.reviews = []
+        self.fail = set()          # path suffixes that answer with a FetchError
+        self.calls = []
+
+    def __call__(self, url, token):
+        parsed = urllib.parse.urlparse(url)
+        path, query = parsed.path, dict(urllib.parse.parse_qsl(parsed.query))
+        self.calls.append((path, query))
+        for suffix in self.fail:
+            if path.endswith(suffix):
+                raise LANE.FetchError("recorded failure for " + suffix)
+        if path.endswith("/reviews"):
+            return list(self.reviews), ""
+        if path.endswith("/files"):
+            return [{"filename": "codemap/gaps.md"}], ""
+        match = re.fullmatch(r"/repos/[^/]+/[^/]+/commits/([0-9a-f]{40})/check-runs", path)
+        if match:
+            runs = self.check_runs_all
+            if query.get("filter") != "all":
+                latest = {}
+                for run in runs:
+                    key = (run["name"], run["app"]["slug"])
+                    if key not in latest or run["id"] > latest[key]["id"]:
+                        latest[key] = run
+                runs = list(latest.values())
+            return {"total_count": len(runs), "check_runs": copy.deepcopy(runs)}, ""
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/actions/workflows/gate-authority\.yml/runs", path):
+            return {"total_count": len(self.runs), "workflow_runs": copy.deepcopy(self.runs)}, ""
+        match = re.fullmatch(r"/repos/[^/]+/[^/]+/check-suites/(\d+)", path)
+        if match:
+            return copy.deepcopy(self.suites[int(match.group(1))]), ""
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/git/ref/heads/main", path):
+            ref = fixture("git_ref_main_at_ce6afd90.json")
+            ref["object"]["sha"] = self.tip      # same recorded shape; the sha is the only substitution
+            return ref, ""
+        match = re.fullmatch(r"/repos/[^/]+/[^/]+/git/commits/([0-9a-f]{40})", path)
+        if match:
+            return copy.deepcopy(self.commits[match.group(1)]), ""
+        match = re.fullmatch(r"/repos/[^/]+/[^/]+/compare/([0-9a-f]{40})\.\.\.([0-9a-f]{40})", path)
+        if match:
+            # only what the OLD lane read (run.head_sha vs the base tip); recorded for both tips
+            name = {(HEAD, TIP_AT_EVENT): "compare_82e0c6d5_f10ce4fb.json",
+                    (HEAD, TIP_LATER): "compare_82e0c6d5_ce6afd90.json"}.get(match.groups())
+            if name is None:      # any other pair: a commit that is not an ancestor of the tip
+                return {"status": "diverged", "files": []}, ""
+            return fixture(name), ""
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/issues/\d+/events", path):
+            return copy.deepcopy(self.events), ""
+        raise AssertionError("unexpected REST path: " + path)
+
+    def paths(self):
+        return [path for path, _query in self.calls]
+
+    def clone_gate_check(self, **changes):
+        """A recorded gate-authority check run, cloned with only the named fields changed."""
+        base = next(c for c in self.check_runs_all if c["name"] == "gate-authority")
+        clone = copy.deepcopy(base)
+        clone.update(changes)
+        return clone
+
+
+class LaneGateL1Case(unittest.TestCase):
+    def setUp(self):
+        self.api = RecordedApi()
+        tmp = Path(tempfile.mkdtemp(prefix="lane-l1-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        self.tmp = tmp
+        (tmp / "verify").mkdir()
+        (tmp / "plan.json").write_text(json.dumps({"owner_held": {"prs": []}}), encoding="utf-8")
+
+    def facts(self, required=REQUIRED):
+        return LANE.collect_facts(REPO, NUMBER, str(self.tmp), "test-token", api_url="https://api.test",
+                                  http=self.api, pr=copy.deepcopy(self.api.pr),
+                                  verify_dir=self.tmp / "verify", plan_path=self.tmp / "plan.json",
+                                  required_checks=required)
+
+    def state(self, required=REQUIRED):
+        facts = self.facts(required)
+        head = facts["pr"]["head"] if isinstance(facts["pr"].get("head"), str) else HEAD
+        return LANE.gate_authority_state(facts["gate_authority"], head, facts["reviews"])
+
+    def assert_trusted(self):
+        ok, reason, run_id = self.state()
+        self.assertEqual((ok, reason, run_id), (True, None, RUN_ID))
+
+    def assert_refused(self, reason, **kwargs):
+        ok, got, _run_id = self.state(**kwargs)
+        self.assertFalse(ok)
+        self.assertEqual(got, reason)
+
+
+class RecordedRunIsTrustedTest(LaneGateL1Case):
+    """Point 1 and the real #56 run: the lane must accept what GitHub actually recorded."""
+
+    def test_the_recorded_pr56_run_is_the_trusted_gate_at_the_base_tip_it_saw(self):
+        self.assert_trusted()
+
+    def test_the_recorded_run_names_the_pr_head_not_the_base_tip_and_no_pull_request(self):
+        run = self.api.run
+        self.assertEqual(run["head_sha"], HEAD)
+        self.assertEqual(run["pull_requests"], [])
+        self.assertEqual(run["event"], "pull_request_target")
+        self.assertEqual(run["path"], ".github/workflows/gate-authority.yml")
+        self.assertEqual(run["repository"], run["head_repository"])
+        self.assertEqual(self.api.suites[RUN_SUITE]["app"]["slug"], "github-actions")
+        self.assertEqual(self.api.suites[RUN_SUITE]["pull_requests"], [])
+
+    def test_every_recorded_gate_run_has_an_empty_pull_requests_array(self):
+        listing = fixture("gate_authority_runs_list.json")
+        self.assertEqual(listing["total_count"], len(listing["workflow_runs"]))
+        self.assertGreaterEqual(len(listing["workflow_runs"]), 13)
+        self.assertEqual({len(run["pull_requests"]) for run in listing["workflow_runs"]}, {0})
+        self.assertEqual({run["event"] for run in listing["workflow_runs"]}, {"pull_request_target"})
+
+    def test_the_head_carries_gate_authority_check_runs_and_that_alone_is_not_a_refusal(self):
+        names = [c["name"] for c in self.api.check_runs_all]
+        self.assertEqual(names.count("gate-authority"), 3)
+        self.assertEqual({c["check_suite"]["id"] for c in self.api.check_runs_all if c["name"] == "gate-authority"},
+                         {RUN_SUITE})
+        self.assert_trusted()
+
+    def test_the_run_pull_requests_array_is_not_consulted(self):
+        for value in ([], None, [{"number": 999, "head": {"sha": "2" * 40}, "base": {"ref": "x"}}], "garbage"):
+            self.api.run["pull_requests"] = value
+            self.assert_trusted()
+
+    def test_the_lane_reads_no_compare_for_the_gate_run(self):
+        self.assert_trusted()
+        self.assertFalse([p for p in self.api.paths() if "/compare/" in p], self.api.paths())
+
+    def test_the_lane_reads_the_head_check_runs_for_every_attempt(self):
+        self.assert_trusted()
+        filters = [q.get("filter") for p, q in self.api.calls if p.endswith("/check-runs")]
+        self.assertIn("all", filters)
+
+
+class RunIdentityTest(LaneGateL1Case):
+    def test_the_run_must_be_for_the_pr_head_sha(self):
+        for sha in ("2" * 40, TIP_AT_EVENT, ""):
+            self.api.run["head_sha"] = sha
+            self.assert_refused("gate_authority_unproven")
+
+    def test_a_run_from_another_workflow_event_app_or_repository_is_not_the_gate(self):
+        fork = {"full_name": "someone/rizzstack"}
+        for key, value in (("path", ".github/workflows/spoof.yml"), ("path", ".github/workflows/gate-authority.yml.bak"),
+                           ("event", "pull_request"), ("event", "workflow_dispatch"),
+                           ("repository", fork), ("head_repository", fork), ("head_repository", None)):
+            self.setUp()
+            self.api.run[key] = value
+            self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.suites[RUN_SUITE]["app"] = {"slug": "some-app", "name": "Some App"}
+        self.assert_refused("gate_authority_unproven")
+
+    def test_no_run_at_all_is_unproven(self):
+        self.api.runs = []
+        self.assert_refused("gate_authority_unproven")
+
+    def test_the_newest_run_for_the_head_decides(self):
+        newer = copy.deepcopy(self.api.run)
+        newer.update(id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z", run_started_at="2026-11-29T15:02:00Z",
+                     conclusion="failure", check_suite_id=NEWER_SUITE)
+        self.api.suites[NEWER_SUITE] = copy.deepcopy(self.api.suites[RUN_SUITE])
+        self.api.runs = [self.api.run, newer]
+        self.assert_refused("gate_authority_not_green")
+
+    def test_a_run_that_is_not_green_does_not_count(self):
+        for state in ({"status": "in_progress", "conclusion": None}, {"conclusion": "failure"},
+                      {"conclusion": "neutral"}, {"conclusion": "skipped"}, {"conclusion": "cancelled"}):
+            self.setUp()
+            self.api.run.update(state)
+            self.assert_refused("gate_authority_not_green")
+
+
+class SpoofedSuiteTest(LaneGateL1Case):
+    """Point 2: a gate-authority check on the head from any other check suite is the spoof."""
+
+    def test_a_same_named_check_from_the_pull_request_suite_refuses(self):
+        spoof = self.api.clone_gate_check(id=141387393999, check_suite={"id": OTHER_SUITE})
+        self.api.check_runs_all.append(spoof)
+        self.assert_refused("gate_authority_spoofed")
+
+    def test_the_spoof_is_found_even_when_it_is_older_than_the_genuine_check(self):
+        # the default ("latest") listing keeps one check run per name; the spoof must still be seen
+        spoof = self.api.clone_gate_check(id=1, check_suite={"id": OTHER_SUITE})
+        self.api.check_runs_all.append(spoof)
+        latest = [c for c in self.api.check_runs_all if c["name"] == "gate-authority"]
+        self.assertEqual(max(latest, key=lambda c: c["id"])["check_suite"]["id"], RUN_SUITE)
+        self.assert_refused("gate_authority_spoofed")
+
+    def test_recorded_heads_can_carry_two_gate_suites_from_two_events(self):
+        listing = fixture("gate_authority_runs_list.json")["workflow_runs"]
+        heads = {}
+        for run in listing:
+            heads.setdefault(run["head_sha"], set()).add(run["check_suite_id"])
+        self.assertTrue([h for h, suites in heads.items() if len(suites) > 1], heads)
+
+    def test_the_gate_checks_of_every_gate_run_of_the_head_are_not_a_spoof(self):
+        # a second event on the same head (edited, reopened) makes a second run and suite, as recorded for two real heads
+        older = copy.deepcopy(self.api.run)
+        older.update(id=RUN_ID - 1, created_at="2026-11-28T19:35:00Z", run_started_at="2026-11-28T19:35:00Z",
+                     check_suite_id=NEWER_SUITE, conclusion="failure")
+        self.api.suites[NEWER_SUITE] = copy.deepcopy(self.api.suites[RUN_SUITE])
+        self.api.runs = [older, self.api.run]
+        self.api.check_runs_all.append(self.api.clone_gate_check(id=141387393990, check_suite={"id": NEWER_SUITE}))
+        self.assert_trusted()
+
+    def test_a_same_named_check_from_another_app_refuses(self):
+        spoof = self.api.clone_gate_check(id=141387393998, app={"slug": "some-app", "name": "Some App"},
+                                          check_suite={"id": 999})
+        self.api.check_runs_all.append(spoof)
+        self.assert_refused("gate_authority_spoofed")
+
+    def test_a_same_named_check_with_no_readable_suite_refuses(self):
+        for check_suite in (None, {}, {"id": None}, {"id": "not-a-number"}):
+            self.setUp()
+            self.api.check_runs_all.append(self.api.clone_gate_check(id=141387393997, check_suite=check_suite))
+            self.assert_refused("gate_authority_spoofed")
+
+    def test_a_check_with_a_near_miss_name_is_not_a_gate_check(self):
+        other = self.api.clone_gate_check(id=141387393996, name="gate-authority-extra", check_suite={"id": 5})
+        self.api.check_runs_all.append(other)
+        self.assert_trusted()
+
+    def test_a_spoof_with_no_trusted_run_is_unproven(self):
+        self.api.runs = []
+        self.api.check_runs_all.append(self.api.clone_gate_check(id=141387393995, check_suite={"id": OTHER_SUITE}))
+        self.assert_refused("gate_authority_unproven")
+
+    def test_the_head_check_listing_failing_is_unproven_not_trusted(self):
+        self.api.fail = {"/check-runs"}
+        with self.assertRaises(LANE.FetchError):
+            self.facts()
+
+
+class BasePinTest(LaneGateL1Case):
+    """Point 3: the event pins the base; the run must have been created after the current tip commit."""
+
+    def test_a_run_created_after_the_tip_commit_counts(self):
+        committer = self.api.commits[TIP_AT_EVENT]["committer"]["date"]
+        self.assertLess(committer, self.api.run["created_at"])
+        self.assert_trusted()
+
+    def test_a_base_tip_committed_after_the_run_was_created_refuses(self):
+        self.api.tip = TIP_LATER      # main moved on when #56 itself merged
+        self.assertGreater(self.api.commits[TIP_LATER]["committer"]["date"], self.api.run["created_at"])
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_a_tip_committed_in_the_same_second_as_the_run_refuses(self):
+        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = self.api.run["created_at"]
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_a_rerun_does_not_refresh_the_base_the_event_pinned(self):
+        # run_started_at (the last attempt, 2026-11-29T15:01:31Z) is later than this tip; created_at is not.
+        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = "2026-11-29T14:00:00Z"
+        self.assertLess(self.api.commits[TIP_AT_EVENT]["committer"]["date"], self.api.run["run_started_at"])
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_commit_dates_with_an_offset_are_compared_as_instants(self):
+        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = "2026-11-28T14:33:55-05:00"   # 19:33:55Z
+        self.assert_trusted()
+        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = "2026-11-28T14:40:00-05:00"   # 19:40:00Z, after the run
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_an_unreadable_tip_commit_or_date_is_unproven(self):
+        for date in (None, "", "yesterday", "2026-11-28 19:33:55", 12345):
+            self.setUp()
+            self.api.commits[TIP_AT_EVENT]["committer"]["date"] = date
+            self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        del self.api.commits[TIP_AT_EVENT]["committer"]
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.fail = {"/git/commits/" + TIP_AT_EVENT}
+        self.assert_refused("gate_authority_unproven")
+
+    def test_an_unreadable_run_created_at_is_unproven(self):
+        for value in (None, "", "yesterday", "2026-11-28 19:39:01"):
+            self.setUp()
+            self.api.run["created_at"] = value
+            self.assert_refused("gate_authority_unproven")
+
+    def test_the_lane_measures_the_tip_and_its_commit_time(self):
+        self.assert_trusted()
+        self.assertIn("/repos/%s/git/ref/heads/main" % REPO, self.api.paths())
+        self.assertIn("/repos/%s/git/commits/%s" % (REPO, TIP_AT_EVENT), self.api.paths())
+
+
+class RetargetGuardTest(LaneGateL1Case):
+    """Without pull_requests[] the run no longer names its base: a retarget after the run must be seen."""
+
+    def event(self, when):
+        base = copy.deepcopy(self.api.events[0])
+        base.update(event="base_ref_changed", created_at=when, id=base["id"] + 1)
+        base.pop("commit_id", None)
+        return base
+
+    def test_the_recorded_events_have_no_retarget(self):
+        self.assertNotIn("base_ref_changed", {e["event"] for e in self.api.events})
+        self.assert_trusted()
+
+    def test_a_retarget_after_the_run_was_created_refuses(self):
+        self.api.events = [self.event("2026-11-28T19:45:00Z")] + self.api.events
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_a_retarget_before_the_run_was_created_still_counts(self):
+        self.api.events = [self.event("2026-11-28T19:00:00Z")] + self.api.events
+        self.assert_trusted()
+
+    def test_unreadable_events_are_unproven(self):
+        self.api.fail = {"/events"}
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.events = [self.event("yesterday")]
+        self.assert_refused("gate_authority_unproven")
+
+
+class FailClosedCarriedTest(LaneGateL1Case):
+    """Point 4: every existing fail-closed path survives."""
+
+    def test_a_review_submitted_after_the_run_started_makes_the_run_stale(self):
+        self.api.reviews = [{"state": "COMMENTED", "commit_id": HEAD, "body": "x", "user": {"login": "someone"},
+                             "submitted_at": "2026-11-29T15:05:00Z"}]
+        self.assert_refused("gate_authority_stale")
+
+    def test_a_review_in_the_same_second_the_run_started_is_stale(self):
+        self.api.reviews = [{"state": "COMMENTED", "commit_id": HEAD, "body": "x", "user": {"login": "someone"},
+                             "submitted_at": self.api.run["run_started_at"]}]
+        self.assert_refused("gate_authority_stale")
+
+    def test_an_unreadable_run_started_at_is_stale(self):
+        for value in (None, "", "yesterday"):
+            self.setUp()
+            self.api.run["run_started_at"] = value
+            self.assert_refused("gate_authority_stale")
+
+    def test_an_unreadable_suite_or_run_listing_or_tip_is_unproven(self):
+        for suffix in ("/check-suites/%d" % RUN_SUITE, "/runs", "/git/ref/heads/main"):
+            self.setUp()
+            self.api.fail = {suffix}
+            self.assert_refused("gate_authority_unproven")
+
+    def test_a_run_with_no_check_suite_is_unproven(self):
+        del self.api.run["check_suite_id"]
+        self.assert_refused("gate_authority_unproven")
+
+    def test_a_gate_that_is_not_demanded_is_not_required(self):
+        # a head with no gate-authority check at all (recorded runs minus the gate's own) and no gate to demand
+        self.api.check_runs_all = [c for c in self.api.check_runs_all if c["name"] != "gate-authority"]
+        self.api.runs = []
+        ok, reason, _run = self.state(required=("ci-gate",))
+        self.assertEqual((ok, reason), (True, None))
+
+    def test_a_gate_that_is_not_demanded_still_refuses_a_same_named_head_check(self):
+        # nothing is trusted when the gate is not demanded, so any gate-authority check on the head is unproven
+        self.api.runs = []
+        ok, reason, _run = self.state(required=("ci-gate",))
+        self.assertEqual((ok, reason), (False, "gate_authority_unproven"))
+
+
+class GateStateFactsTest(LaneGateL1Case):
+    """The decision core on the facts the lane measured from the recorded run (each fact corrupted in turn)."""
+
+    def gate(self, required=REQUIRED):
+        return self.facts(required)["gate_authority"]
+
+    def test_the_measured_facts_are_trusted_as_recorded(self):
+        gate = self.gate()
+        self.assertEqual(LANE.gate_authority_state(gate, HEAD, []), (True, None, RUN_ID))
+
+    def test_every_unreadable_measured_fact_is_unproven(self):
+        for key, value in (("error", True), ("repo", ""), ("base_ref", ""), ("base_tip", ""),
+                           ("base_tip_time", ""), ("base_ref_changes", None), ("base_ref_changes", "x"),
+                           ("head_gate_checks", None), ("head_gate_checks", "x")):
+            gate = self.gate()
+            gate[key] = value
+            ok, reason, _run = LANE.gate_authority_state(gate, HEAD, [])
+            self.assertEqual((ok, reason), (False, "gate_authority_unproven"), (key, value))
+        for head in (None, "", "not-a-sha"):
+            self.assertEqual(LANE.gate_authority_state(self.gate(), head, [])[:2], (False, "gate_authority_unproven"))
+
+    def test_a_run_whose_suite_id_is_unreadable_is_unproven_not_spoofed(self):
+        for value in (None, "x", True):
+            gate = self.gate()
+            gate["runs"][0]["check_suite_id"] = value
+            self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_unproven"), value)
+
+    def test_the_run_must_be_completed_as_well_as_successful(self):
+        for status in ("in_progress", "queued", "", None):
+            gate = self.gate()
+            gate["runs"][0]["status"] = status
+            self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_not_green"), status)
+
+    def test_a_gate_that_is_not_demanded_reads_its_head_checks_as_measured(self):
+        gate = self.gate(("ci-gate",))
+        self.assertFalse(gate["demanded"])
+        self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_unproven"))
+        for value, expected in (([], (True, None)), (None, (True, None)), ("x", (False, "gate_authority_unproven")),
+                                ({}, (False, "gate_authority_unproven"))):
+            gate["head_gate_checks"] = value
+            self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], expected, value)
+
+    def test_a_run_head_sharing_only_a_prefix_with_the_pr_head_is_not_the_head(self):
+        self.api.run["head_sha"] = HEAD[:7] + "0" * 33
+        self.assert_refused("gate_authority_unproven")
+
+
+if __name__ == "__main__":
+    unittest.main()
