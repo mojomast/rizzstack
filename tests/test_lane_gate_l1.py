@@ -510,6 +510,18 @@ class GateStateFactsTest(LaneGateL1Case):
         for head in (None, "", "not-a-sha"):
             self.assertEqual(LANE.gate_authority_state(self.gate(), head, [])[:2], (False, "gate_authority_unproven"))
 
+    def test_every_unreadable_part_of_the_base_activity_fact_is_unproven(self):
+        for key, value in (("timestamp", ""), ("timestamp", None), ("timestamp", "yesterday"), ("after", ""),
+                           ("after", "abc"), ("after", None), ("activity_type", ""), ("activity_type", None),
+                           ("activity_type", "push"), ("activity_type", "force_push")):
+            gate = self.gate()
+            gate["base_activity"][key] = value
+            ok, reason, _run = LANE.gate_authority_state(gate, HEAD, [])
+            self.assertEqual((ok, reason), (False, "gate_authority_unproven"), (key, value))
+        gate = self.gate()
+        gate["base_activity"]["after"] = "9" * 40
+        self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_unproven"))
+
     def test_a_run_whose_suite_id_is_unreadable_is_unproven_not_spoofed(self):
         for value in (None, "x", True):
             gate = self.gate()
@@ -693,6 +705,26 @@ class ActivityFeedTest(LaneGateL1Case):
             self.setUp()
             self.api.activity = payload
             self.assert_refused("gate_authority_unproven")
+
+    def test_the_whole_tip_sha_must_match_not_a_prefix(self):
+        self.api.feed()[0]["after"] = TIP_AT_EVENT[:12] + "0" * 28        # same first 12 characters, another commit
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.feed()[0]["after"] = TIP_AT_EVENT.upper()                # the same commit in another case is the tip
+        self.assert_trusted()
+
+    def test_the_newest_entry_helper_returns_none_unless_it_can_tell(self):
+        self.assertIsNone(LANE.newest_branch_activity([]))
+        self.assertIsNone(LANE.newest_branch_activity(None))
+        self.assertIsNone(LANE.newest_branch_activity(["x"]))
+        self.assertIsNone(LANE.newest_branch_activity([{"id": 1, "timestamp": "yesterday", "after": "a" * 40,
+                                                         "activity_type": "pr_merge"}]))
+        self.assertEqual(LANE.newest_branch_activity(self.api.feed())["after"], TIP_AT_EVENT)
+
+    def test_the_feed_reader_refuses_a_payload_that_is_not_a_list(self):
+        for payload in ({"message": "Not Found"}, "x", 1, None):
+            with self.assertRaises(LANE.FetchError):
+                LANE.fetch_branch_activity(REPO, "main", "t", api_url="https://api.test", http=lambda url, token: (payload, ""))
 
     def test_the_newest_entry_is_told_by_time_not_by_position(self):
         self.api.feed().reverse()                                 # oldest first: the newest is the last element
