@@ -944,6 +944,36 @@ class GateAuthorityRunTest(unittest.TestCase):
         self.assert_refused("gate_authority_wrong_base", run, base_ref=release, base_tip=RELEASE_TIP,
                             tip_time="2026-11-27T22:06:00Z")
 
+    # ---- D3: the refusal tells the operator the fix is a base merge (push), not a re-run
+    def test_wrong_base_refusal_says_the_fix_is_a_base_merge_push_not_a_rerun(self):
+        later_tip = self.verdict(_gate_run(), tip_time="2026-11-27T22:05:01Z")
+        retarget = self.verdict(_gate_run(), events=[{"event": "base_ref_changed", "created_at": "2026-11-27T22:06:00Z"}])
+        for verdict in (later_tip, retarget):
+            self.assertFalse(verdict["merge"])
+            self.assertEqual(verdict["reason"], "gate_authority_wrong_base")
+            hint = verdict["hint"]
+            self.assertIn("merge the base", hint)
+            self.assertIn("push", hint)
+            self.assertIn("a re-run does not refresh the base", hint)
+            self.assertEqual(json.loads(json.dumps(verdict, sort_keys=True))["hint"], hint)
+        self.assertEqual(set(LANE.REASON_HINTS), {"gate_authority_wrong_base"})
+
+    def test_only_the_wrong_base_refusal_carries_that_hint(self):
+        for reason, verdict in (
+                ("gate_authority_not_green", self.verdict(_gate_run(conclusion="failure"))),
+                ("gate_authority_unproven", self.verdict()),
+                ("gate_authority_stale", self.verdict(_gate_run(run_started_at="2026-11-27T21:59:00Z"))),
+                ("gate_authority_spoofed", self.verdict(_gate_run(), head_checks=[
+                    {"name": "gate-authority", "status": "completed", "conclusion": "success", "head_sha": HEAD,
+                     "completed_at": "2026-11-27T22:10:00Z", "app": {"slug": "github-actions"},
+                     "check_suite": {"id": 777}}]))):
+            self.assertFalse(verdict["merge"])
+            self.assertEqual(verdict["reason"], reason)
+            self.assertNotIn("hint", verdict, reason)
+        merged = self.verdict(_gate_run())
+        self.assertTrue(merged["merge"])
+        self.assertNotIn("hint", merged)
+
     def test_gate_is_demanded_whenever_the_base_carries_the_gate_workflow(self):
         self.assert_refused("gate_authority_unproven", required=("ci-gate",))
         self.assert_refused("gate_authority_unproven", required=("ci-gate", "gate-authority"),
