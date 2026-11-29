@@ -7,6 +7,18 @@ per-repository change that needs the owner's yes. Until migration step 5, the ow
 is also still on the coordinator host, so anything there can still act as the owner. The setup steps
 for reproducing this on another account go in `docs/github-apps.md`. This page is the policy.
 
+**Status (2026-11-28): reviewer key custody = Hermes host custody.** The poster OS user was not
+created on this host: the coordinator's OS user is in `sudo` and `docker`, both root-equivalent, so a
+separate local key owner would protect nothing. The reviewer key therefore stays under the
+coordinator's user until the poster runs off-host (proposal pending).
+
+**Gate state, rizzstack vs the six product repos (2026-11-28).** In rizzstack the gate now trusts the
+reviewer **login**: `gate-authority` is a required check and counts `approve_independent` only from
+`rizzstack-reviewer[bot]`. Neither the owner's text review nor the outside reviewer's comment
+satisfies the gate for a non-slice PR there; only a reviewer-bot approval at the exact head does. The
+six product repos (workflow, hyvv, bundlebees, orbitdesktop, orbit-control-plane, uirizz) still trust
+the **text** of a review until `gate-authority` is vendored into them.
+
 | Identity | Who | May | May not |
 |---|---|---|---|
 | owner account (`mojomast`) | the owner, a human | decide: owner attestations, typed yeses, settings, rulesets, app creation | be used by any agent or service once the migration below completes |
@@ -38,25 +50,39 @@ Neither app is a ruleset bypass actor.
 The identity split is only as strong as who can read each private key.
 
 - The reviewer key belongs to a separate OS user on the coordinator host that runs only the
-  verdict poster, at mode 600. **Open:** today both keys sit under the coordinator's own user, so the
-  coordinator could post as the reviewer. Moving the reviewer key is required before any gate trusts
-  the reviewer's login. The coordinator's own process cannot read it. The poster posts only
-  verdicts tied to a real review-bee attempt in the launcher's records (attempt id, routed model
-  family, packet hash).
+  verdict poster, at mode 600. **Not implemented (2026-11-28): reviewer key custody = Hermes host
+  custody.** The coordinator's user can become root (member of `sudo` and `docker`), so placing the
+  key under another local user would not stop the coordinator from reading it; the poster was
+  therefore not installed here. Consequences, in order:
+  1. The gates trust the reviewer login.
+  2. Because the reviewer key's custody equals the Hermes host, and that host's user is
+     root-equivalent, a reviewer-bot approval is only as trustworthy as that host.
+  3. Therefore every T3 / security-boundary PR also needs the owner's own merge yes.
+  4. The reviewer bot posts only verdicts authored by the outside reviewer or review bees, each
+     relayed on the owner's yes, and never the coordinator's own judgement.
+
+  A review-bee verdict will be tied to a real review-bee attempt in the launcher's records (attempt
+  id, routed model family, packet hash). Outside-reviewer verdicts are relayed by the coordinator on
+  the owner's yes and are not tied to a bee attempt.
 - The coordinator key sits in the coordinator's secret store.
 - Keys never appear in repos, logs, chat, PRs or issues. Rotating a key means generating a new one on
   the app page and deleting the old one.
 
-## What the gate checks (after migration)
+## What the gate checks
 
-- `approve_independent` counts only when the review's `user.login` is `rizzstack-reviewer[bot]` or
-  the owner's login.
-- `approve_owner`, and the owner's typed yes relayed by an agent, count only from the owner's login.
+- **rizzstack (`gate-authority`, required since 2026-11-28):** `approve_independent` counts only when
+  the review's `user.login` is `rizzstack-reviewer[bot]` and the review is bound to the exact head.
+  The owner's text review and the outside reviewer's comment do not satisfy a non-slice PR there.
+- **The six product repos (until `gate-authority` is vendored):** the gate still parses the review
+  **text**; the reviewer's login is not checked.
+- A plain GitHub **APPROVED** review state is classified `approve_independent`; it counts only from
+  `rizzstack-reviewer[bot]`. An identical plain APPROVED from the owner login counts for nothing.
+- The owner rule needs the exact first line `APPROVE (owner) at <sha>` as a **COMMENT** review from
+  the owner login. A plain GitHub **Approve** from the owner does not satisfy it.
 - Reviews by the coordinator's bot count for nothing.
 
-Because PRs will then be authored by the coordinator's bot, the owner can submit ordinary GitHub
-**Approve** reviews, and the reviewer bot can submit real APPROVED / CHANGES REQUESTED states
-instead of comment-style attestations.
+Because PRs are now authored by the coordinator's bot, the reviewer bot can submit real APPROVED /
+CHANGES REQUESTED states, and the owner's approval must use the canonical owner text above.
 
 ## Migration
 
