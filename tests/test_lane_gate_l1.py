@@ -1,7 +1,7 @@
 """L1: the merge lane finds the base-pinned gate-authority run for the PR head, from recorded GitHub JSON.
 
 Every API payload below is read from tests/fixtures/lane_gate_l1/, recorded read-only from rizzstack's own
-PR #56 (gate-authority run 46182271556, its check suite, its head's check runs, the base tip commits, the
+PR #56 (gate-authority run 46182271556, its check suite, its head's check runs, the base branch's activity feed, the
 PR's issue events).  A test that needs a shape that did not occur in the recording (a same-named check from
 another suite, a retarget event) clones a recorded object and changes only the field it names.
 
@@ -80,8 +80,8 @@ class RecordedApi:
         self.suites = {RUN_SUITE: fixture("check_suite_124931336077.json"),
                        OTHER_SUITE: fixture("check_suite_124931336353.json")}
         self.check_runs_all = fixture("check_runs_all_82e0c6d5.json")["check_runs"]
-        self.commits = {TIP_AT_EVENT: fixture("git_commit_f10ce4fb.json"),
-                        TIP_LATER: fixture("git_commit_ce6afd90.json")}
+        self.recorded_activity = fixture("activity_main_at_ce6afd90.json")   # newest first, as GitHub returns it
+        self.activity = None       # a list (or a non-list payload) replaces the page the feed would show for self.tip
         self.tip = TIP_AT_EVENT
         self.events = fixture("issue_events_56.json")
         self.reviews = []
@@ -119,9 +119,14 @@ class RecordedApi:
             ref = fixture("git_ref_main_at_ce6afd90.json")
             ref["object"]["sha"] = self.tip      # same recorded shape; the sha is the only substitution
             return ref, ""
-        match = re.fullmatch(r"/repos/[^/]+/[^/]+/git/commits/([0-9a-f]{40})", path)
-        if match:
-            return copy.deepcopy(self.commits[match.group(1)]), ""
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/activity", path):
+            # GET /repos/{repo}/activity?ref=refs/heads/main: the recorded page as the feed stood when main moved to
+            # self.tip (the recorded page minus the entries newer than that move; entries never change once written)
+            assert query.get("ref") == "refs/heads/main", query
+            if self.activity is not None:
+                return copy.deepcopy(self.activity), ""
+            at = [i for i, entry in enumerate(self.recorded_activity) if entry["after"] == self.tip]
+            return copy.deepcopy(self.recorded_activity[at[0]:] if at else []), ""
         match = re.fullmatch(r"/repos/[^/]+/[^/]+/compare/([0-9a-f]{40})\.\.\.([0-9a-f]{40})", path)
         if match:
             # only what the OLD lane read (run.head_sha vs the base tip); recorded for both tips
@@ -136,6 +141,12 @@ class RecordedApi:
 
     def paths(self):
         return [path for path, _query in self.calls]
+
+    def feed(self):
+        """The activity page the lane will see for the current tip, as a mutable list (newest entry first)."""
+        at = [i for i, entry in enumerate(self.recorded_activity) if entry["after"] == self.tip]
+        self.activity = copy.deepcopy(self.recorded_activity[at[0]:])
+        return self.activity
 
     def clone_gate_check(self, **changes):
         """A recorded gate-authority check run, cloned with only the named fields changed."""
@@ -343,44 +354,52 @@ class SpoofedSuiteTest(LaneGateL1Case):
 
 
 class BasePinTest(LaneGateL1Case):
-    """Point 3: the event pins the base; the run must have been created after the current tip commit."""
+    """Point 3: the event pins the base; the run must have been created after the merge that moved the base to its tip."""
 
-    def test_a_run_created_after_the_tip_commit_counts(self):
-        committer = self.api.commits[TIP_AT_EVENT]["committer"]["date"]
-        self.assertLess(committer, self.api.run["created_at"])
+    def test_a_run_created_after_the_merge_that_moved_main_to_the_tip_counts(self):
+        newest = self.api.feed()[0]
+        self.assertEqual((newest["after"], newest["activity_type"]), (TIP_AT_EVENT, "pr_merge"))
+        self.assertLess(newest["timestamp"], self.api.run["created_at"])
         self.assert_trusted()
 
-    def test_a_base_tip_committed_after_the_run_was_created_refuses(self):
-        self.api.tip = TIP_LATER      # main moved on when #56 itself merged
-        self.assertGreater(self.api.commits[TIP_LATER]["committer"]["date"], self.api.run["created_at"])
+    def test_a_stale_run_a_later_merge_moved_main_after_the_run_was_created_refuses(self):
+        self.api.tip = TIP_LATER      # main moved on when #56 itself merged: the feed's newest entry is that merge
+        newest = self.api.feed()[0]
+        self.assertEqual((newest["after"], newest["activity_type"]), (TIP_LATER, "pr_merge"))
+        self.assertGreater(newest["timestamp"], self.api.run["created_at"])
         self.assert_refused("gate_authority_wrong_base")
 
-    def test_a_tip_committed_in_the_same_second_as_the_run_refuses(self):
-        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = self.api.run["created_at"]
+    def test_a_merge_in_the_same_second_as_the_run_refuses(self):
+        self.api.feed()[0]["timestamp"] = self.api.run["created_at"]
         self.assert_refused("gate_authority_wrong_base")
 
     def test_a_rerun_does_not_refresh_the_base_the_event_pinned(self):
-        # run_started_at (the last attempt, 2026-11-29T15:01:31Z) is later than this tip; created_at is not.
-        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = "2026-11-29T14:00:00Z"
-        self.assertLess(self.api.commits[TIP_AT_EVENT]["committer"]["date"], self.api.run["run_started_at"])
+        # run_started_at (the last attempt, 2026-11-29T15:01:31Z) is later than this merge; created_at is not.
+        feed = self.api.feed()
+        feed[0]["timestamp"] = "2026-11-29T14:00:00Z"
+        self.assertLess(feed[0]["timestamp"], self.api.run["run_started_at"])
         self.assert_refused("gate_authority_wrong_base")
 
-    def test_commit_dates_with_an_offset_are_compared_as_instants(self):
-        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = "2026-11-28T14:33:55-05:00"   # 19:33:55Z
+    def test_activity_timestamps_with_an_offset_are_compared_as_instants(self):
+        feed = self.api.feed()
+        feed[0]["timestamp"] = "2026-11-28T14:33:55-05:00"          # 19:33:55Z
         self.assert_trusted()
-        self.api.commits[TIP_AT_EVENT]["committer"]["date"] = "2026-11-28T14:40:00-05:00"   # 19:40:00Z, after the run
+        feed[0]["timestamp"] = "2026-11-28T14:40:00-05:00"          # 19:40:00Z, after the run
         self.assert_refused("gate_authority_wrong_base")
 
-    def test_an_unreadable_tip_commit_or_date_is_unproven(self):
-        for date in (None, "", "yesterday", "2026-11-28 19:33:55", 12345):
+    def test_an_unreadable_newest_timestamp_or_any_unreadable_entry_is_unproven(self):
+        for value in (None, "", "yesterday", "2026-11-28 19:33:55", 12345):
             self.setUp()
-            self.api.commits[TIP_AT_EVENT]["committer"]["date"] = date
+            self.api.feed()[0]["timestamp"] = value
             self.assert_refused("gate_authority_unproven")
         self.setUp()
-        del self.api.commits[TIP_AT_EVENT]["committer"]
+        self.api.feed()[5]["timestamp"] = "yesterday"             # an older entry nobody would read: still unknown
         self.assert_refused("gate_authority_unproven")
         self.setUp()
-        self.api.fail = {"/git/commits/" + TIP_AT_EVENT}
+        self.api.feed()[0]["id"] = None
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.feed().insert(1, "not-an-object")
         self.assert_refused("gate_authority_unproven")
 
     def test_an_unreadable_run_created_at_is_unproven(self):
@@ -389,10 +408,13 @@ class BasePinTest(LaneGateL1Case):
             self.api.run["created_at"] = value
             self.assert_refused("gate_authority_unproven")
 
-    def test_the_lane_measures_the_tip_and_its_commit_time(self):
+    def test_the_lane_measures_the_tip_and_reads_the_activity_feed_not_a_commit_date(self):
         self.assert_trusted()
         self.assertIn("/repos/%s/git/ref/heads/main" % REPO, self.api.paths())
-        self.assertIn("/repos/%s/git/commits/%s" % (REPO, TIP_AT_EVENT), self.api.paths())
+        self.assertIn("/repos/%s/activity" % REPO, self.api.paths())
+        self.assertFalse([path for path in self.api.paths() if "/git/commits/" in path])
+        self.assertIn(("/repos/%s/activity" % REPO, {"ref": "refs/heads/main"}),
+                      [(path, {k: v for k, v in query.items() if k == "ref"}) for path, query in self.api.calls])
 
 
 class RetargetGuardTest(LaneGateL1Case):
@@ -479,7 +501,7 @@ class GateStateFactsTest(LaneGateL1Case):
 
     def test_every_unreadable_measured_fact_is_unproven(self):
         for key, value in (("error", True), ("repo", ""), ("base_ref", ""), ("base_tip", ""),
-                           ("base_tip_time", ""), ("base_ref_changes", None), ("base_ref_changes", "x"),
+                           ("base_activity", None), ("base_activity", "x"), ("base_activity", {}), ("base_ref_changes", None), ("base_ref_changes", "x"),
                            ("head_gate_checks", None), ("head_gate_checks", "x")):
             gate = self.gate()
             gate[key] = value
@@ -602,49 +624,92 @@ class TrustedSuiteTest(LaneGateL1Case):
             self.assert_refused("gate_authority_not_green")
 
 
-class TipCommitterDateTest(LaneGateL1Case):
-    """Point 3's rule on the recorded run: created_at after the current tip's committer date, or the run is refused.
+class ActivityFeedTest(LaneGateL1Case):
+    """Point 3's rule (owner decision t1810u): the base branch's activity feed, not a commit date.
 
-    The rule rests on this assumption (also in the contract): main advances only through GitHub merges, which stamp
-    the merge time as the committer date, because the ruleset blocks direct pushes.  Two caveats, measured on the
-    live repo and stated in the contract:
-      * 21 of the 60 most recent main commits (2026-11-29) are not committed by GitHub (committer name other than
-        "GitHub"), so their committer date is the pusher's clock; a past-dated tip fails OPEN (a future-dated one
-        fails closed).  Measured: all 21 sit inside merged PRs (#11 to #16, #18 to #20, #45), none is a main tip
-        (every PR merge commit is committed by GitHub); the only non-GitHub first-parent tips are three dated
-        2026-11-16, before ruleset 27975829 was created (2026-11-24).  The risk is therefore a future change
-        of merge method (a rebase or fast-forward merge keeps the author's committer), not a present one.
-      * created_at is when the run was created, not when the event was dispatched: a base commit that lands in the
-        seconds between dispatch and run creation passes while the run checked out the older base.
+    GET /repos/{repo}/activity?ref=refs/heads/main lists every move of main with GitHub's own timestamp and
+    activity_type.  The newest entry must be the move to the current base tip and a pr_merge (a push or force_push
+    means main moved outside a reviewed merge), and the run must have been created after that entry's timestamp.
+    An unreadable feed, or a newest entry that is not the tip's move, is refused.  The recorded page is
+    tests/fixtures/lane_gate_l1/activity_main_at_ce6afd90.json (51 entries, scrubbed); the push and force_push cases
+    clone the recorded newest entry and change only activity_type (the page records two older push entries, so the
+    type is real; force_push never occurred on rizzstack, so that value is derived).  Residual: created_at is when
+    the run was created, not when the event was dispatched, so a merge landing in the seconds between dispatch and
+    run creation passes while the run checked out the older base.
     """
 
-    def shift(self, seconds):
-        from datetime import datetime, timedelta, timezone
-        created = datetime.strptime(self.api.run["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        return (created + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    def test_the_recorded_page_is_newest_first_and_carries_the_types_the_lane_tells_apart(self):
+        page = self.api.recorded_activity
+        self.assertEqual(len(page), 51)
+        self.assertEqual((page[0]["after"], page[0]["activity_type"]), (TIP_LATER, "pr_merge"))
+        self.assertEqual(page, sorted(page, key=lambda e: (e["timestamp"], e["id"]), reverse=True))
+        self.assertEqual({e["activity_type"] for e in page}, {"pr_merge", "push", "branch_creation"})
+        self.assertEqual(set(page[0]), {"id", "before", "after", "ref", "timestamp", "activity_type", "actor"})
 
-    def test_a_run_created_before_the_current_tips_committer_date_is_refused(self):
-        for seconds in (1, 60, 3600, 86400):
-            self.api.commits[TIP_AT_EVENT]["committer"]["date"] = self.shift(seconds)
-            self.assert_refused("gate_authority_wrong_base")
-
-    def test_a_run_created_after_the_current_tips_committer_date_counts(self):
-        for seconds in (-1, -60, -3600):
-            self.api.commits[TIP_AT_EVENT]["committer"]["date"] = self.shift(seconds)
-            self.assert_trusted()
-
-    def test_the_committer_date_decides_not_the_author_date(self):
-        commit = self.api.commits[TIP_AT_EVENT]
-        commit["author"]["date"] = self.shift(-3600)
-        commit["committer"]["date"] = self.shift(60)
-        self.assert_refused("gate_authority_wrong_base")
-        commit["author"]["date"] = self.shift(3600)
-        commit["committer"]["date"] = self.shift(-60)
+    def test_older_push_entries_on_the_recorded_page_do_not_matter(self):
+        self.assertIn("push", {e["activity_type"] for e in self.api.feed()})
         self.assert_trusted()
 
-    def test_the_recorded_tip_after_the_event_was_committed_after_the_run_was_created(self):
-        self.assertLess(self.api.run["created_at"], self.api.commits[TIP_LATER]["committer"]["date"])
-        self.assertLess(self.api.commits[TIP_AT_EVENT]["committer"]["date"], self.api.run["created_at"])
+    def test_a_newest_push_or_force_push_refuses_even_when_it_is_older_than_the_run(self):
+        for kind in ("push", "force_push"):
+            self.setUp()
+            feed = self.api.feed()
+            feed[0]["activity_type"] = kind
+            self.assertLess(feed[0]["timestamp"], self.api.run["created_at"])
+            self.assert_refused("gate_authority_unproven")
+
+    def test_only_exactly_pr_merge_passes(self):
+        for kind in ("branch_creation", "branch_deletion", "merge_queue_merge", "PR_MERGE", "pr_merge ", "", None, 7):
+            self.setUp()
+            self.api.feed()[0]["activity_type"] = kind
+            self.assert_refused("gate_authority_unproven")
+
+    def test_a_push_to_main_after_the_last_merge_is_refused(self):
+        # main moved to a new tip by a push: the feed's newest entry is that push, whose after is the tip
+        feed = self.api.feed()
+        push = copy.deepcopy(feed[0])
+        push.update(id=feed[0]["id"] + 1, before=TIP_AT_EVENT, after="9" * 40, activity_type="push",
+                    timestamp="2026-11-28T19:50:00Z")
+        feed.insert(0, push)
+        self.api.tip = "9" * 40
+        self.assert_refused("gate_authority_unproven")
+
+    def test_a_newest_entry_that_is_not_the_move_to_the_tip_refuses(self):
+        self.api.feed()[0]["after"] = "9" * 40                    # the feed ends somewhere else than the tip
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.tip = TIP_LATER                                 # the tip moved and the feed has not caught up
+        self.api.activity = [e for e in self.api.recorded_activity if e["after"] != TIP_LATER]
+        self.assertEqual(self.api.activity[0]["after"], TIP_AT_EVENT)
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.activity = []                                    # an empty feed proves nothing
+        self.assert_refused("gate_authority_unproven")
+
+    def test_an_unreadable_feed_is_unproven(self):
+        self.api.fail = {"/activity"}
+        self.assert_refused("gate_authority_unproven")
+        for payload in ({"message": "Not Found"}, "garbage", 1):
+            self.setUp()
+            self.api.activity = payload
+            self.assert_refused("gate_authority_unproven")
+
+    def test_the_newest_entry_is_told_by_time_not_by_position(self):
+        self.api.feed().reverse()                                 # oldest first: the newest is the last element
+        self.assert_trusted()
+
+    def test_entries_in_the_same_second_are_told_apart_by_id(self):
+        feed = self.api.feed()
+        older = copy.deepcopy(feed[0])
+        older.update(id=feed[0]["id"] - 1, after="8" * 40, activity_type="push")     # same second, smaller id
+        feed.insert(0, older)
+        self.assert_trusted()                                     # the bigger id (the pr_merge to the tip) is newest
+        self.setUp()
+        feed = self.api.feed()
+        newer = copy.deepcopy(feed[0])
+        newer.update(id=feed[0]["id"] + 1, after="8" * 40, activity_type="push")     # same second, bigger id
+        feed.append(newer)
+        self.assert_refused("gate_authority_unproven")
 
 
 if __name__ == "__main__":

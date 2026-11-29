@@ -13,9 +13,10 @@ it clones a recorded object and changes only the named field, and says so in the
 | check_runs_all_82e0c6d5.json | commits/82e0c6d5.../check-runs?filter=all | ac862378be644663 | 7f03470ab7ae004c |
 | pull_56.json | pulls/56 | 8d455f4fb5d4dd8e | bc429b3064fa0f04 |
 | issue_events_56.json | issues/56/events | 2ed7d7a927cbe509 | a39d57718ad6b47a |
-| git_commit_f10ce4fb.json | git/commits/f10ce4fb... | 1fbe409bce2b7bba | 475e159719a093c4 |
-| git_commit_ce6afd90.json | git/commits/ce6afd90... | 5274458cbde6135d | 6876ea22bfab14f6 |
 | git_ref_main_at_ce6afd90.json | git/ref/heads/main (at ce6afd90) | c0a6407bf8d6623c | 0912b13491528296 |
+| activity_main_at_ce6afd90.json | activity?ref=refs/heads/main&per_page=100 (51 entries, newest first; main at ce6afd90) | 5fad12e8223f3615 | 70a58ec8d920a0c8 |
 | gate_authority_runs_list.json | actions/workflows/gate-authority.yml/runs?event=pull_request_target | e222d6df86cf344d | 6e1438af631647af |
 | compare_82e0c6d5_f10ce4fb.json | compare/82e0c6d5...f10ce4fb (what the OLD lane read) | ca3ef246d3c06456 | 804b3aa8fef29b6d |
 | compare_82e0c6d5_ce6afd90.json | compare/82e0c6d5...ce6afd90 (what the OLD lane read) | d3479a26b31edef2 | f627b39955d804cd |
+
+The activity page (owner decision t1810u) replaces the two git/commits payloads (the base tip's committer date is no longer used). It was scrubbed by `scrub_activity.py` (kept: id, before, after, ref, timestamp, activity_type, actor.login). Tests serve the page as it stood when main moved to a given tip (the recorded page minus the newer entries); the push/force_push/stale cases clone the newest entry and change only the named field.
