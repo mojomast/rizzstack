@@ -1,0 +1,282 @@
+{
+  "contract_version": "acdd/1",
+  "id": "preauth-conditions-c1",
+  "title": "preauth-conditions C1: merge lane v5 evaluates P2 envelope conditions, the review block and the contract entry's slice and source_rev, fail closed and narrow-only",
+  "source_rev": "de45abcc02b688dc399ed863fd123e7a46c0f5a9",
+  "supersedes": [],
+  "dependencies": [
+    "preauth-wiring-w1 (3c340f46, landed in #53 at 6d0493ba)",
+    "preauth-envelope r7 (fcf5664b, landed in #50)"
+  ],
+  "outcome": {
+    "summary": "The lane replaces W1's blanket refusal of non-empty conditions with fail-closed evaluation of a closed P2 vocabulary against lane-measured facts, requires the envelope review block to name the lane reviewer, and binds the envelope's contract entry to the base lease's slice and source_rev; unknown conditions are still refused before check, and a satisfied envelope can never merge a PR that decide() refuses.",
+    "observable_behavior": [
+      "an envelope whose conditions are not a list of exact P2 entries ({name: 'P2', fact, value} with fact head/pr/verify_exact/review_exact and a well-shaped value) is refused preauth_conditions_unevaluated before preauth.check is called, as in W1",
+      "after preauth.check accepts the signed bytes, every P2 condition must hold on facts the lane measured; an unmeasurable fact is preauth_condition_unproven and a measured mismatch is preauth_condition_failed",
+      "the envelope review block must be exactly {t3_reviewer_login: <the lane reviewer login>}; otherwise preauth_review_unproven or preauth_review_mismatch",
+      "exactly one contract entry for this repo and contract must exist, and its slice and source_rev must equal the base lease's; otherwise preauth_entry_ambiguous, preauth_slice_mismatch, preauth_source_rev_unproven or preauth_source_rev_mismatch; this binding is evaluated for every envelope, including those after a refused one",
+      "a refused envelope never merges and never records a use; the lane moves on to the next envelope",
+      "an evaluation fault is preauth_internal_error: no merge, no recorded use, no exception text",
+      "conditions only narrow: a correctly signed, fully satisfied envelope never merges a PR that decide() refuses (missing verify, a rejection at the head, a sensitive path without owner review) and records no use",
+      "with today's empty trust root nothing is authorized; C1 enrols no key"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "verification": "test",
+      "statement": "Closed vocabulary before check: conditions must be a list; each entry has exactly the keys name, fact, value with name == 'P2' and fact one of head (value 40 lowercase hex), pr (value a positive int, bool excluded), verify_exact (value exactly true) or review_exact (value exactly true). Anything else (non-list, P1/P3/P4/P5/P6/P0 or another name even with a valid P2 fact and value, a valid P2 entry next to another P name, an unknown or near-miss fact name such as a prefix, suffix, case or padding variant, extra or missing key, wrong value shape) is refused preauth_conditions_unevaluated and check is not called. An empty list reaches check and can authorize. W1's existing conditions tests stay green unchanged.",
+      "tests": [
+        "tests/test_preauth_conditions.py::VocabularyTest::test_unknown_or_malformed_conditions_are_refused_before_check",
+        "tests/test_preauth_conditions.py::VocabularyTest::test_a_non_list_conditions_value_is_refused_before_check",
+        "tests/test_preauth_conditions.py::VocabularyTest::test_an_empty_conditions_list_still_reaches_check_and_authorizes",
+        "tests/test_preauth_conditions.py::VocabularyTest::test_other_p_names_are_unevaluated_even_with_a_valid_p2_fact_and_value",
+        "tests/test_preauth_conditions.py::VocabularyTest::test_a_valid_p2_condition_next_to_another_p_name_is_still_refused",
+        "tests/test_preauth_conditions.py::VocabularyTest::test_near_miss_fact_names_are_unevaluated"
+      ]
+    },
+    {
+      "id": "AC-002",
+      "verification": "test",
+      "statement": "P2 evaluation after check accepts: head compares the value to the measured PR head (facts.pr.head must be 40 lowercase hex and equal the verdict head, else unproven); pr compares to the measured PR number (positive int, else unproven); verify_exact requires the verdict verify to be 'exact' ('blob' fails, anything else unproven); review_exact requires the verdict review to be 'exact' ('carried' fails, anything else, including the unused string 'older' and owner_review, unproven). A missing, empty or non-object facts.pr leaves head and pr unproven (preauth_condition_unproven). Every condition must hold; the first unproven or failed condition is the reason. A checker refusal is reported before any condition, and a refused envelope does not stop a later valid one. A fault while evaluating never authorizes. The evaluation is not switched off by a verdict that carries sensitive files and an owner review, and a T1 verdict whose review is None leaves review_exact unproven. The strings are those the real decide() writes (exact/blob for verify, exact/carried for review); a drift test builds verdicts with the real decide().",
+      "tests": [
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_a_satisfied_head_condition_authorizes",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_a_different_head_fails_after_check",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_an_unmeasured_head_is_unproven",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_the_pr_number_condition",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_the_verify_exact_condition",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_the_review_exact_condition",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_a_missing_or_empty_pr_fact_leaves_head_and_pr_conditions_unproven",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_a_fault_while_evaluating_never_authorizes",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_review_exact_is_not_proven_by_owner_review",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_conditions_are_evaluated_for_a_sensitive_owner_reviewed_verdict",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_a_t1_verdict_without_a_review_leaves_review_exact_unproven",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_every_condition_must_hold",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_an_unproven_condition_beats_a_later_satisfied_one",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_a_refused_envelope_does_not_stop_a_later_valid_one",
+        "tests/test_preauth_conditions.py::P2EvaluationTest::test_a_refused_check_is_reported_before_any_condition",
+        "tests/test_preauth_conditions.py::DecideDriftTest::test_the_real_decide_strings_are_what_the_conditions_expect",
+        "tests/test_preauth_conditions.py::DecideDriftTest::test_a_blob_verify_fails_verify_exact_and_a_carried_review_fails_review_exact"
+      ]
+    },
+    {
+      "id": "AC-003",
+      "verification": "test",
+      "statement": "Review block: the envelope review must be exactly {t3_reviewer_login: <str>} equal to the lane's reviewer login (rizzstack-reviewer[bot]). An absent block, a non-object block, {}, extra keys (packet_sha256 included) or a non-string login are preauth_review_unproven; another login is preauth_review_mismatch.",
+      "tests": [
+        "tests/test_preauth_conditions.py::ReviewBlockTest::test_the_lane_reviewer_login_is_accepted",
+        "tests/test_preauth_conditions.py::ReviewBlockTest::test_another_login_is_a_mismatch",
+        "tests/test_preauth_conditions.py::ReviewBlockTest::test_a_missing_extra_or_non_string_review_field_is_unproven",
+        "tests/test_preauth_conditions.py::ReviewBlockTest::test_an_absent_or_non_object_review_block_is_unproven"
+      ]
+    },
+    {
+      "id": "AC-004",
+      "verification": "test",
+      "statement": "Entry binding: among the envelope's contracts entries, exactly one matches (repo_slug, lease contract_sha256) by exact string equality (no prefix, case or substring match); zero, two or three are preauth_entry_ambiguous; entries for other repos or contracts are ignored. Its slice must equal the lease provenance slice (preauth_slice_mismatch) and its source_rev must equal the lease provenance source_rev (preauth_source_rev_unproven when the lease source_rev is not measured, preauth_source_rev_mismatch otherwise). Bindings are evaluated in order entry, review, conditions, for every envelope including those after a refused one; the first unmet one is the reason.",
+      "tests": [
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_a_matching_slice_and_source_rev_authorize",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_another_slice_is_refused",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_another_source_rev_is_refused",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_an_unmeasured_lease_source_rev_is_unproven",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_two_matching_entries_are_ambiguous",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_the_first_unmet_binding_is_reported_entry_then_review_then_conditions",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_binding_is_evaluated_for_every_envelope_not_only_the_first",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_zero_or_three_matching_entries_are_ambiguous",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_entry_matching_is_exact_not_prefix_case_or_substring",
+        "tests/test_preauth_conditions.py::EntryBindingTest::test_entries_for_another_repo_or_contract_are_ignored"
+      ]
+    },
+    {
+      "id": "AC-005",
+      "verification": "test",
+      "statement": "base_lease_provenance records source_rev from the base-branch lease's own source_rev field: a 40-hex value lowercased, None when missing or malformed, never taken from another lease field.",
+      "tests": [
+        "tests/test_preauth_conditions.py::LeaseSourceRevTest::test_the_lease_source_rev_is_recorded",
+        "tests/test_preauth_conditions.py::LeaseSourceRevTest::test_a_missing_or_malformed_lease_source_rev_is_none",
+        "tests/test_preauth_conditions.py::LeaseSourceRevTest::test_the_lease_source_rev_ignores_other_lease_fields",
+        "tests/test_preauth_conditions.py::LeaseSourceRevTest::test_an_uppercase_lease_source_rev_is_normalised"
+      ]
+    },
+    {
+      "id": "AC-006",
+      "verification": "test",
+      "statement": "main(): a satisfied condition merges once and records one use; a failed condition or review mismatch merges nothing and records nothing; a fault inside any C1 helper is preauth_internal_error with no merge, no recorded use, no exception text and the lock released. The store lock is held across verify_merge and the merge call (GROKCHAT W1-3 advisory, guard). Every new reason is a named lane reason and none is added to PREAUTH_REASONS (the checker's closed set stays verbatim).",
+      "tests": [
+        "tests/test_preauth_conditions.py::MainConditionTest::test_a_satisfied_condition_merges_once_and_records_one_use",
+        "tests/test_preauth_conditions.py::MainConditionTest::test_a_failed_condition_merges_nothing_and_records_nothing",
+        "tests/test_preauth_conditions.py::MainConditionTest::test_a_review_mismatch_merges_nothing",
+        "tests/test_preauth_conditions.py::MainConditionTest::test_the_store_lock_is_held_across_verify_merge",
+        "tests/test_preauth_conditions.py::MainConditionTest::test_a_fault_in_each_c1_helper_is_an_internal_error_and_merges_nothing",
+        "tests/test_preauth_conditions.py::MainConditionTest::test_every_new_reason_is_a_named_lane_reason"
+      ]
+    },
+    {
+      "id": "AC-007",
+      "verification": "test",
+      "statement": "Real checker with a throwaway test key (test-only trust root): a signed envelope with satisfied conditions merges once; signed envelopes failing any C1 rule never merge.",
+      "tests": [
+        "tests/test_preauth_conditions.py::RealConditionTest::test_a_signed_envelope_with_satisfied_conditions_merges_once",
+        "tests/test_preauth_conditions.py::RealConditionTest::test_signed_envelopes_that_fail_c1_never_merge"
+      ]
+    },
+    {
+      "id": "AC-008",
+      "verification": "test",
+      "statement": "Conditions only narrow: with the real checker and the real decide(), a correctly signed envelope whose conditions are fully satisfied (and one with none) cannot merge a PR that decide() refuses (verify_evidence_missing, review_changes_requested at the head, owner_review_missing for a sensitive path): no merge, exit 1, the decide() reason kept, no use recorded. A control with facts that pass decide() merges once.",
+      "tests": [
+        "tests/test_preauth_conditions.py::RealConditionTest::test_the_real_decide_verdict_plus_a_satisfied_signed_envelope_merges_once",
+        "tests/test_preauth_conditions.py::RealConditionTest::test_a_satisfied_signed_envelope_never_widens_what_decide_refuses"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "other",
+      "name": "PREAUTH_CONDITION_NAME",
+      "notes": "'P2'"
+    },
+    {
+      "change": "add",
+      "kind": "other",
+      "name": "PREAUTH_CONDITION_KEYS",
+      "notes": "frozenset({'name','fact','value'})"
+    },
+    {
+      "change": "add",
+      "kind": "other",
+      "name": "PREAUTH_CONDITION_FACTS",
+      "notes": "('head','pr','verify_exact','review_exact')"
+    },
+    {
+      "change": "add",
+      "kind": "other",
+      "name": "PREAUTH_REVIEW_KEYS",
+      "notes": "frozenset({'t3_reviewer_login'})"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "base_lease_provenance",
+      "notes": "adds provenance['source_rev']: lowercase 40-hex or None"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "authorize_merge",
+      "notes": "same signature; syntactic vocabulary check before check(); after a valid result, entry -> review -> conditions; a refusal continues to the next envelope"
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "private helpers",
+      "notes": "_envelope_document, _condition_known, _conditions_known, _measured_condition, _conditions_reason, _review_reason, _entry_reason; the last four names are pinned by the fault-injection test (test_a_fault_in_each_c1_helper_is_an_internal_error_and_merges_nothing), the rest are not frozen"
+    }
+  ],
+  "scope": {
+    "assigned_files": [
+      "scripts/merge_lane_v5.py"
+    ],
+    "test_files": [
+      "tests/test_preauth_conditions.py",
+      "tests/test_preauth_wiring.py"
+    ],
+    "read_only": [
+      "scripts/preauth.py",
+      "scripts/preauth_verify.py",
+      "policy/**",
+      "contracts/**",
+      "tests/test_preauth_envelope.py",
+      "tests/test_preauth_policy.py",
+      "tests/test_preauth_r7_blockers.py",
+      "tests/test_merge_lane_v5.py",
+      "tests/test_gate_authority.py",
+      "tests/test_lease_tamper.py",
+      "tests/fixtures/**"
+    ],
+    "prohibited": [
+      ".github/**",
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "**/conftest.py",
+      "pyproject.toml"
+    ]
+  },
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "edit approved tests, except the fixture-only hunks of tests/test_preauth_wiring.py disclosed in the notes (the envelope_bytes review block, the slice_facts provenance source_rev, RealCheckerTest.envelope's contract-entry source_rev and review login, and one docstring bullet), which add or remove no assert statement and no assert* call",
+      "ruleset or settings changes",
+      "adding a key to policy/allowed_signers or the fingerprint pin",
+      "enabling auto-merge",
+      "creating or signing an envelope",
+      "editing scripts/preauth.py or scripts/preauth_verify.py",
+      "editing policy/preauth.md"
+    ]
+  },
+  "risk": {
+    "tier": "high",
+    "reasons": [
+      "merge-lane control surface",
+      "authorization semantics"
+    ],
+    "blast_radius": "which signed envelopes the lane accepts once a key is enrolled; today no key is enrolled, so the lane still merges nothing"
+  },
+  "assumptions": [
+    "W1 is on main (6d0493ba); the pinned store, ledger and lock are unchanged.",
+    "The verdict's head, verify and review fields and facts.pr come from the lane's own measurement (decide() and the verify-results store), as in W1."
+  ],
+  "evidence_required": [
+    "red",
+    "green",
+    "review",
+    "security"
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "verification": {
+    "commands": [
+      "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests/test_preauth_conditions.py tests/test_preauth_wiring.py tests/test_preauth_envelope.py tests/test_preauth_policy.py tests/test_preauth_r7_blockers.py tests/test_merge_lane_v5.py tests/test_gate_authority.py",
+      "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests",
+      "env -u PYTHONPATH python3 -m unittest discover -s tests"
+    ],
+    "independent": true,
+    "integration": false
+  },
+  "notes": [
+    "Draft only, not approved. red/preauth-conditions on main 6d0493ba, five commits above main: RED 685a30b4, tests-only 01125805 (round 1), then tests-only 3dd039f and dfe64b78 (round 2: GROKCHAT C1-B1 and the narrow-only test) and de45abc (round 3: GROKCHAT's two sensitive-verdict tests, which kill N9). The branch adds tests/test_preauth_conditions.py (51 tests) and amends fixtures only in tests/test_preauth_wiring.py (+9/-4).",
+    "Fixture-only amendment of tests/test_preauth_wiring.py (a T3 change that needs the reviewer's explicit acceptance and is covered by Kyle's approval of this contract): the envelope_bytes review block now names the lane reviewer, slice_facts provenance carries a source_rev, RealCheckerTest.envelope uses a matching contract-entry source_rev and review login, and one docstring bullet records it. Mechanical proof (B2): `python3 c1-r3/my_ast_check.py <repo> 6d0493ba <RED> tests/test_preauth_wiring.py` (GROKCHAT's lock-step AST differ) walks both ASTs and reports every differing node with its qualified scope; it passes only when every difference is an expression-level fixture value outside any assert, if, for, while, try, with, raise, def, class, lambda, decorator or return and involves no assert*/fail*/skip* call. On the real pair it reports exactly 7 differences in 4 sites (module docstring; envelope_bytes review key and value; slice_facts provenance gains source_rev; RealCheckerTest.envelope source_rev and review login), RESULT OK, and it fails all 8 of GROKCHAT's hostile mutants. The weaker `c1-r3/check_no_assert_change.py` (kept as a second check) compares assert statements and assert*-named calls by unparsed text plus the test-function names only (261 -> 261, 67 -> 67); it does NOT detect a skip decorator, an assertion under `if False:`, a try/except around it, an early return, a skipping setUp, or a neutered helper or assert alias, so it is not the proof. A static check proves locality, not semantic neutrality: that evidence is that the amended 67 W1 tests pass on the unchanged W1 lane, while the original W1 file fails 13 against the C1 lane. The grep `git diff -U0 6d0493ba <RED> -- tests/test_preauth_wiring.py | grep -E '^[+-]' | grep -vE '^(\\+\\+\\+|---)' | grep -cE '^[+-][[:space:]]*(self\\.assert[A-Za-z_]*\\(|assert[[:space:](])'` prints 0 (a line-level check with the same limits as the script). W1's own conditions tests still expect preauth_conditions_unevaluated for unknown conditions.",
+    "At RED (de45abcc): the new file has 38 of 51 tests failing at test level, with 0 errors, and 13 guards that pass (vocabulary refusals, review and entry refusals that W1 already satisfies, near-miss and exact-match entry guards, the fault-never-authorizes guard, the narrow-only guard, lock held across verify_merge). Full suite at RED: pytest 111 failed, 629 passed (failing subtests counted separately); unittest discover 653 run, failures=111, errors=0. (pytest counts failing subtests separately, so its failure count is higher than the test count.)",
+    "A throwaway prototype (scripts/merge_lane_v5.py only, not committed) passes everything: first verification command 442 passed; tests 653 passed; unittest 653 run, OK. Mutation check: my 47 of 47 variants killed (baseline 272 passed first; no -x); GROKCHAT's 76 adversarial variants 82 of 87 killed (his 76 plus N1-N11, including N9, which the two new tests now kill); the 5 survivors are the same as in round 2: A8 and H7 (no-op controls), D3 (a tuple, impossible from JSON), and W_lock_only_real_merge and W_action_non_str_coerced (W1 design choices already accepted); of the 82, W_lock_blocking is a hang (timeout) and W_lock_released_before_verify_merge is an indentation-broken variant (an error), which my properly formed lock_released_before_verify_merge kills. The runners no longer use -x and include tests/test_merge_lane_v5.py and WiringFreezeTest.",
+    "Prototype change in round 2 (found by the drift test, advisory A3): decide() writes review 'carried' for a carried review, not 'older'. The round-1 prototype accepted 'older' as the non-exact value, so a carried review under review_exact:true was refused as preauth_condition_unproven instead of preauth_condition_failed. Fail-closed either way; the prototype now accepts exactly decide()'s strings (REVIEW_MATCH_EXACT, REVIEW_MATCH_CARRIED) and RED pins them.",
+    "Only P2 is evaluated because the lane executes only merge_slice. P1, P3, P4 and P5 have no executor in the lane and stay refused as preauth_conditions_unevaluated; each needs its own contract with an executor.",
+    "P2's 'review packet byte-identical to the reviewed head' is approximated by review_exact (verify-results store review == 'exact') plus the review block; packet_sha256 is refused as unproven because the lane cannot measure packets. 'RED evidence present' is not a condition fact in C1.",
+    "PACKET PROVENANCE (follow-up, replaces the earlier 'pinned packet store' idea; notes only, no C1 code): a later contract may admit a packet condition only when (1) the review bee verifies HEAD == head_sha and runs git fsck --full before it reviews; (2) related files are passed as commit shas that the poster checks against GitHub rather than as pasted content; (3) the poster re-fetches the checks and the prior reviews at post time; (4) every claim in a packet stays untrusted until measured. Until then packet_sha256 stays refused as preauth_review_unproven.",
+    "Follow-up A2 (not changed here): an empty conditions list still authorizes a merge_slice (AC-001 pins it, as in W1). The owner should sign head + review_exact (+pr) in practice. A follow-up contract may require them for P2 at T2/T3, since T1 slices need no review.",
+    "GROKCHAT W1-3 advisory (hold the store lock across verify_merge) is already true on main; C1 pins it with a guard test.",
+    "Lane-only reasons: no change to preauth.REFUSAL_REASONS, the checker or the frozen verifier. Documenting the vocabulary in policy/preauth.md is a separate owner-reviewed change."
+  ],
+  "review": {
+    "approved_at": "2026-11-29T11:04:18-05:00",
+    "approved_by": "Kyle (mojomast, owner) typed: approved: a90412d1 (C1 preauth-conditions round 3, full a90412d1eb12b1f23db5a96463403a3b26547484a6b3ed2a8703d0fec955686f, RED de45abcc), 2026-11-29",
+    "contract_sha256": "a90412d1eb12b1f23db5a96463403a3b26547484a6b3ed2a8703d0fec955686f",
+    "status": "approved"
+  }
+}
