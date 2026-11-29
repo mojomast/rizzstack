@@ -370,7 +370,10 @@ CHECKOUT_RE = re.compile(r"actions/checkout@[0-9a-f]{40}")
 BASE_REF = "${{ github.event.pull_request.base.sha }}"
 PR_NUMBER = "${{ github.event.pull_request.number }}"
 TOKEN = "${{ github.token }}"
-FETCH_RUN = re.compile(r'git fetch --no-tags( --depth=[1-9][0-9]{0,3})? origin "refs/pull/\$\{PR_NUMBER\}/head"\n?')
+#: The head fetch takes no --depth/--shallow-* option: on a full-history checkout
+#: it must not re-shallow the repository, or rev-list <head> --not <base> and the
+#: merge-base reach past the graft and misclassify a merge-updated slice.
+FETCH_RUN = re.compile(r'git fetch --no-tags origin "refs/pull/\$\{PR_NUMBER\}/head"\n?')
 JUDGE_RUN = re.compile(r"python3 \.github/scripts/lease_tamper\.py\n?")
 FORBIDDEN_KEYS = {"working-directory", "shell", "defaults", "container", "services",
                   "continue-on-error", "strategy", "outputs", "if", "needs", "secrets"}
@@ -441,8 +444,19 @@ def gate_workflow_violations(text):
     checkout, fetch, judge = steps
     if (set(checkout) != {"name", "uses", "with"}
             or not (isinstance(checkout["uses"], str) and CHECKOUT_RE.fullmatch(checkout["uses"]))
-            or checkout["with"] != {"ref": BASE_REF, "persist-credentials": False}):
+            or not isinstance(checkout["with"], dict)
+            or set(checkout["with"]) - {"fetch-depth"} != {"ref", "persist-credentials"}
+            or checkout["with"]["ref"] != BASE_REF
+            or checkout["with"]["persist-credentials"] is not False):
         bad.append("checkout_not_pinned_base_without_credentials")
+    elif not (isinstance(checkout["with"], dict)
+              and type(checkout["with"].get("fetch-depth")) is int
+              and checkout["with"]["fetch-depth"] == 0):
+        # The gate classes a pull request from git history (rev-list <head>
+        # --not <base>, merge-base(base, head)).  A shallow base checkout grafts
+        # main at its tip, so every older main commit looks like the PR's own
+        # and a merge-updated slice is classed non-slice (rizzstack #58).
+        bad.append("checkout_not_full_history")
     if (set(fetch) != {"name", "env", "run"} or fetch["env"] != {"PR_NUMBER": PR_NUMBER}
             or not (isinstance(fetch["run"], str) and FETCH_RUN.fullmatch(fetch["run"]))):
         bad.append("fetch_step_not_allowlisted")
@@ -489,6 +503,20 @@ class BasePinnedGateWorkflowTest(unittest.TestCase):
         doc = strict_yaml(WORKFLOW.read_text(encoding="utf-8"))
         self.assertLessEqual(GATE_REQUIRED_TYPES, set(doc["on"]["pull_request_target"]["types"]))
         self.assertIn("edited", doc["on"]["pull_request_target"]["types"])
+
+    def test_gate_checkout_fetches_the_full_history(self):
+        # rizzstack #58: a depth-1 base checkout classed a merge-updated slice as
+        # non-slice.  The checkout must be fetch-depth: 0 (an int, not false/1),
+        # and the head fetch must not re-shallow the repository.
+        doc = strict_yaml(self.text())
+        depth = doc["jobs"]["gate-authority"]["steps"][0]["with"]["fetch-depth"]
+        self.assertIs(type(depth), int)
+        self.assertEqual(depth, 0)
+        for name in ("shallow_checkout.yml", "fetch_depth_one.yml", "fetch_depth_false.yml"):
+            text = (WORKFLOW_FIXTURES / name).read_text(encoding="utf-8")
+            self.assertEqual(gate_workflow_violations(text), ["checkout_not_full_history"], name)
+        text = (WORKFLOW_FIXTURES / "depth_limited_pr_fetch.yml").read_text(encoding="utf-8")
+        self.assertEqual(gate_workflow_violations(text), ["fetch_step_not_allowlisted"])
 
     def test_strict_parser_refuses_constructs_that_hide_structure(self):
         for text in ("a: {b: c}\n", "a: &x 1\nb: *x\n", "a: !tag 1\n", "a: 1\na: 2\n",
