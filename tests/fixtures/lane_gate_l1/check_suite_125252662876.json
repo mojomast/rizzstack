@@ -1,0 +1,36 @@
+{
+ "after": "2012e91f3722b22972fee560c158562bf5e34180",
+ "app": {
+  "name": "GitHub Actions",
+  "slug": "github-actions"
+ },
+ "before": "0000000000000000000000000000000000000000",
+ "conclusion": "success",
+ "created_at": "2026-11-29T19:55:55Z",
+ "head_branch": "lease/preauth-conditions",
+ "head_commit": {
+  "author": {
+   "email": "scrubbed@example.invalid",
+   "name": "scrubbed"
+  },
+  "committer": {
+   "email": "scrubbed@example.invalid",
+   "name": "scrubbed"
+  },
+  "id": "2012e91f3722b22972fee560c158562bf5e34180",
+  "message": "lease(preauth-conditions): land the approved C1 contract a90412d1 and lease; retire the spent preauth-wiring lease",
+  "timestamp": "2026-11-29T18:53:04Z",
+  "tree_id": "86f81c75f669cc9d1d87462a8ec027a5a31236f1"
+ },
+ "head_sha": "2012e91f3722b22972fee560c158562bf5e34180",
+ "id": 125252662876,
+ "latest_check_runs_count": 5,
+ "pull_requests": [],
+ "repository": {
+  "full_name": "mojomast/rizzstack"
+ },
+ "rerequestable": true,
+ "runs_rerequestable": false,
+ "status": "completed",
+ "updated_at": "2026-11-29T20:05:12Z"
+}

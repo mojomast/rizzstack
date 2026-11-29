@@ -1,0 +1,215 @@
+{
+ "check_runs": [
+  {
+   "app": {
+    "name": "GitHub Actions",
+    "slug": "github-actions"
+   },
+   "check_suite": {
+    "id": 125252662861
+   },
+   "completed_at": "2026-11-29T19:56:04Z",
+   "conclusion": "failure",
+   "external_id": "d236986b-4b6f-5fd8-a917-8dc6ef6519c5",
+   "head_sha": "2012e91f3722b22972fee560c158562bf5e34180",
+   "id": 141473905431,
+   "name": "gate-authority",
+   "output": {
+    "annotations_count": 3,
+    "summary": null,
+    "text": null,
+    "title": null
+   },
+   "pull_requests": [
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "ce6afd90561d33b64001c46a656e0a0b9085e5b5"
+     },
+     "head": {
+      "ref": "lease/preauth-conditions",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "2012e91f3722b22972fee560c158562bf5e34180"
+     },
+     "number": 57
+    }
+   ],
+   "started_at": "2026-11-29T19:55:58Z",
+   "status": "completed"
+  },
+  {
+   "app": {
+    "name": "GitHub Actions",
+    "slug": "github-actions"
+   },
+   "check_suite": {
+    "id": 125252662876
+   },
+   "completed_at": null,
+   "conclusion": null,
+   "external_id": "ee76e2f6-4d1d-528a-8535-39954820e749",
+   "head_sha": "2012e91f3722b22972fee560c158562bf5e34180",
+   "id": 141473903786,
+   "name": "lease-tamper",
+   "output": {
+    "annotations_count": 0,
+    "summary": null,
+    "text": null,
+    "title": null
+   },
+   "pull_requests": [
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "ce6afd90561d33b64001c46a656e0a0b9085e5b5"
+     },
+     "head": {
+      "ref": "lease/preauth-conditions",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "2012e91f3722b22972fee560c158562bf5e34180"
+     },
+     "number": 57
+    }
+   ],
+   "started_at": "2026-11-29T19:55:58Z",
+   "status": "in_progress"
+  },
+  {
+   "app": {
+    "name": "GitHub Actions",
+    "slug": "github-actions"
+   },
+   "check_suite": {
+    "id": 125252662876
+   },
+   "completed_at": "2026-11-29T19:56:06Z",
+   "conclusion": "success",
+   "external_id": "dfb9fcb6-16e1-575e-a385-7375716e69d4",
+   "head_sha": "2012e91f3722b22972fee560c158562bf5e34180",
+   "id": 141473903724,
+   "name": "gitleaks",
+   "output": {
+    "annotations_count": 0,
+    "summary": null,
+    "text": null,
+    "title": null
+   },
+   "pull_requests": [
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "ce6afd90561d33b64001c46a656e0a0b9085e5b5"
+     },
+     "head": {
+      "ref": "lease/preauth-conditions",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "2012e91f3722b22972fee560c158562bf5e34180"
+     },
+     "number": 57
+    }
+   ],
+   "started_at": "2026-11-29T19:55:58Z",
+   "status": "completed"
+  },
+  {
+   "app": {
+    "name": "GitHub Actions",
+    "slug": "github-actions"
+   },
+   "check_suite": {
+    "id": 125252662876
+   },
+   "completed_at": null,
+   "conclusion": null,
+   "external_id": "a5bd2797-30dc-52dd-8ea4-1e8465e6856f",
+   "head_sha": "2012e91f3722b22972fee560c158562bf5e34180",
+   "id": 141473903686,
+   "name": "workflow hygiene",
+   "output": {
+    "annotations_count": 0,
+    "summary": null,
+    "text": null,
+    "title": null
+   },
+   "pull_requests": [
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "ce6afd90561d33b64001c46a656e0a0b9085e5b5"
+     },
+     "head": {
+      "ref": "lease/preauth-conditions",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "2012e91f3722b22972fee560c158562bf5e34180"
+     },
+     "number": 57
+    }
+   ],
+   "started_at": "2026-11-29T19:55:58Z",
+   "status": "in_progress"
+  },
+  {
+   "app": {
+    "name": "GitHub Actions",
+    "slug": "github-actions"
+   },
+   "check_suite": {
+    "id": 125252662876
+   },
+   "completed_at": "2026-11-29T19:56:04Z",
+   "conclusion": "success",
+   "external_id": "8f937c8e-bcee-5dd0-94ec-59bc2e31d70f",
+   "head_sha": "2012e91f3722b22972fee560c158562bf5e34180",
+   "id": 141473903477,
+   "name": "owner-held",
+   "output": {
+    "annotations_count": 0,
+    "summary": null,
+    "text": null,
+    "title": null
+   },
+   "pull_requests": [
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "ce6afd90561d33b64001c46a656e0a0b9085e5b5"
+     },
+     "head": {
+      "ref": "lease/preauth-conditions",
+      "repo": {
+       "name": "rizzstack"
+      },
+      "sha": "2012e91f3722b22972fee560c158562bf5e34180"
+     },
+     "number": 57
+    }
+   ],
+   "started_at": "2026-11-29T19:55:58Z",
+   "status": "completed"
+  }
+ ],
+ "total_count": 5
+}

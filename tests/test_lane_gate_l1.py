@@ -1,9 +1,12 @@
 """L1: the merge lane finds the base-pinned gate-authority run for the PR head, from recorded GitHub JSON.
 
 Every API payload below is read from tests/fixtures/lane_gate_l1/, recorded read-only from rizzstack's own
-PR #56 (gate-authority run 46182271556, its check suite, its head's check runs, the base branch's activity feed, the
-PR's issue events).  A test that needs a shape that did not occur in the recording (a same-named check from
-another suite, a retarget event) clones a recorded object and changes only the field it names.
+PR #56 (gate-authority run 46182271556, a CLOSED PR: pull_requests[] is empty), from PR #57 (the C1 lease PR, recorded
+by Hermes WHILE IT WAS OPEN: gate-authority run 46303623366, attempt 1 a failure and attempt 3 a success after the
+relay, same created_at, plus the head's check runs, its suites and issue events) and from the base branch's activity
+feed (52 entries; the newest is the pr_merge of #57, 20:05:57Z).  A test that needs a shape that did not occur in the
+recordings (a same-named check from another suite, a retarget event, a push entry) clones a recorded object and
+changes only the field it names.
 
 VARIANT B (binding): the run must also name this PR number, head and base ref in its pull_requests[].
 Facts the recording establishes (see tests/fixtures/lane_gate_l1/README.md):
@@ -50,21 +53,15 @@ def fixture(name):
 
 
 def pull_request_entry(pr=None, **changes):
-    """A run.pull_requests[] entry for a PR, in the shape recorded from a public same-repo run
-    (public_pull_requests_entry_shape.json); the values are this PR's.  The recorded rizzstack run is a closed
-    PR's, whose array is [] (GitHub fills the array for open same-repo PRs only), so an open PR's entry is derived.
-
-    ##### PLACEHOLDER (OPEN-PR-RUN-FIXTURE) ################################################################
-    # Every "bound" case below rests on this DERIVED entry.  It is NOT a recording of a rizzstack run.  Before
-    # L1's contract hash is computed, replace it with the pull_requests[] (and the run, suite and events) that
-    # the C1 lease PR's own gate-authority run shows WHILE THAT PR IS OPEN, recorded read-only, scrubbed with
-    # scrub_fixtures.py and listed in tests/fixtures/lane_gate_l1/README.md.  See PLACEHOLDER.md next to it.
-    ###########################################################################################################
+    """A run.pull_requests[] entry for a PR: the entry GitHub recorded on the open C1 lease PR's run (PR #57, run
+    46303623366, number, head and base only) with only the PR's number, head and base replaced by the PR's own.
+    The recorded #56 run is a closed PR's, whose array is [] (GitHub fills it for open same-repo PRs only).
     """
     pr = pr or fixture("pull_56.json")
-    entry = {"number": pr["number"],
-             "head": {"ref": pr["head"]["ref"], "sha": pr["head"]["sha"], "repo": {"name": "rizzstack"}},
-             "base": {"ref": pr["base"]["ref"], "sha": pr["base"]["sha"], "repo": {"name": "rizzstack"}}}
+    entry = copy.deepcopy(fixture("run_46303623366_attempt3.json")["pull_requests"][0])
+    entry["number"] = pr["number"]
+    entry["head"].update(ref=pr["head"]["ref"], sha=pr["head"]["sha"])
+    entry["base"].update(ref=pr["base"]["ref"], sha=pr["base"]["sha"])
     entry.update(changes)
     return entry
 
@@ -80,7 +77,7 @@ class RecordedApi:
         self.suites = {RUN_SUITE: fixture("check_suite_124931336077.json"),
                        OTHER_SUITE: fixture("check_suite_124931336353.json")}
         self.check_runs_all = fixture("check_runs_all_82e0c6d5.json")["check_runs"]
-        self.recorded_activity = fixture("activity_main_at_ce6afd90.json")   # newest first, as GitHub returns it
+        self.recorded_activity = fixture("activity_main_at_32d800b4.json")   # newest first, as GitHub returns it
         self.activity = None       # a list (or a non-list payload) replaces the page the feed would show for self.tip
         self.tip = TIP_AT_EVENT
         self.events = fixture("issue_events_56.json")
@@ -157,8 +154,11 @@ class RecordedApi:
 
 
 class LaneGateL1Case(unittest.TestCase):
+    api_class = RecordedApi
+    number, head, run_id = NUMBER, HEAD, RUN_ID
+
     def setUp(self):
-        self.api = RecordedApi()
+        self.api = self.api_class()
         tmp = Path(tempfile.mkdtemp(prefix="lane-l1-"))
         self.addCleanup(shutil.rmtree, tmp, True)
         self.tmp = tmp
@@ -166,19 +166,19 @@ class LaneGateL1Case(unittest.TestCase):
         (tmp / "plan.json").write_text(json.dumps({"owner_held": {"prs": []}}), encoding="utf-8")
 
     def facts(self, required=REQUIRED):
-        return LANE.collect_facts(REPO, NUMBER, str(self.tmp), "test-token", api_url="https://api.test",
+        return LANE.collect_facts(REPO, self.number, str(self.tmp), "test-token", api_url="https://api.test",
                                   http=self.api, pr=copy.deepcopy(self.api.pr),
                                   verify_dir=self.tmp / "verify", plan_path=self.tmp / "plan.json",
                                   required_checks=required)
 
     def state(self, required=REQUIRED):
         facts = self.facts(required)
-        head = facts["pr"]["head"] if isinstance(facts["pr"].get("head"), str) else HEAD
+        head = facts["pr"]["head"] if isinstance(facts["pr"].get("head"), str) else self.head
         return LANE.gate_authority_state(facts["gate_authority"], head, facts["reviews"])
 
     def assert_trusted(self):
         ok, reason, run_id = self.state()
-        self.assertEqual((ok, reason, run_id), (True, None, RUN_ID))
+        self.assertEqual((ok, reason, run_id), (True, None, self.run_id))
 
     def assert_refused(self, reason, **kwargs):
         ok, got, _run_id = self.state(**kwargs)
@@ -207,13 +207,13 @@ class RecordedRunIsTrustedTest(LaneGateL1Case):
         self.api.run["pull_requests"] = fixture("run_46182271556.json")["pull_requests"]
         self.assert_refused("gate_authority_unproven")
 
-    def test_an_open_prs_entry_has_the_recorded_public_shape(self):
-        shape = fixture("public_pull_requests_entry_shape.json")["entry"]
+    def test_an_open_prs_entry_has_the_shape_rizzstack_recorded(self):
+        recorded = fixture("run_46303623366_attempt3.json")["pull_requests"][0]
         entry = pull_request_entry()
-        self.assertEqual(set(entry), set(shape))
-        self.assertEqual(set(entry["head"]), set(shape["head"]))
-        self.assertEqual(set(entry["base"]), set(shape["base"]))
-        self.assertEqual(set(entry["base"]["repo"]), set(shape["base"]["repo"]))
+        self.assertEqual(set(entry), set(recorded))
+        self.assertEqual(set(entry["head"]), set(recorded["head"]))
+        self.assertEqual(set(entry["base"]), set(recorded["base"]))
+        self.assertEqual(entry["base"]["repo"], recorded["base"]["repo"])
 
     def test_every_recorded_closed_pr_gate_run_has_an_empty_pull_requests_array(self):
         listing = fixture("gate_authority_runs_list.json")
@@ -643,7 +643,7 @@ class ActivityFeedTest(LaneGateL1Case):
     activity_type.  The newest entry must be the move to the current base tip and a pr_merge (a push or force_push
     means main moved outside a reviewed merge), and the run must have been created after that entry's timestamp.
     An unreadable feed, or a newest entry that is not the tip's move, is refused.  The recorded page is
-    tests/fixtures/lane_gate_l1/activity_main_at_ce6afd90.json (51 entries, scrubbed); the push and force_push cases
+    tests/fixtures/lane_gate_l1/activity_main_at_32d800b4.json (52 entries, scrubbed); the push and force_push cases
     clone the recorded newest entry and change only activity_type (the page records two older push entries, so the
     type is real; force_push never occurred on rizzstack, so that value is derived).  Residual: created_at is when
     the run was created, not when the event was dispatched, so a merge landing in the seconds between dispatch and
@@ -652,8 +652,9 @@ class ActivityFeedTest(LaneGateL1Case):
 
     def test_the_recorded_page_is_newest_first_and_carries_the_types_the_lane_tells_apart(self):
         page = self.api.recorded_activity
-        self.assertEqual(len(page), 51)
-        self.assertEqual((page[0]["after"], page[0]["activity_type"]), (TIP_LATER, "pr_merge"))
+        self.assertEqual(len(page), 52)
+        self.assertEqual((page[0]["after"][:8], page[0]["activity_type"]), ("32d800b4", "pr_merge"))
+        self.assertEqual((page[1]["after"], page[1]["activity_type"]), (TIP_LATER, "pr_merge"))
         self.assertEqual(page, sorted(page, key=lambda e: (e["timestamp"], e["id"]), reverse=True))
         self.assertEqual({e["activity_type"] for e in page}, {"pr_merge", "push", "branch_creation"})
         self.assertEqual(set(page[0]), {"id", "before", "after", "ref", "timestamp", "activity_type", "actor"})
@@ -691,7 +692,7 @@ class ActivityFeedTest(LaneGateL1Case):
         self.assert_refused("gate_authority_unproven")
         self.setUp()
         self.api.tip = TIP_LATER                                 # the tip moved and the feed has not caught up
-        self.api.activity = [e for e in self.api.recorded_activity if e["after"] != TIP_LATER]
+        self.api.activity = [e for e in self.api.recorded_activity[1:] if e["after"] != TIP_LATER]
         self.assertEqual(self.api.activity[0]["after"], TIP_AT_EVENT)
         self.assert_refused("gate_authority_unproven")
         self.setUp()
@@ -742,6 +743,139 @@ class ActivityFeedTest(LaneGateL1Case):
         newer.update(id=feed[0]["id"] + 1, after="8" * 40, activity_type="push")     # same second, bigger id
         feed.append(newer)
         self.assert_refused("gate_authority_unproven")
+
+
+NUMBER_57 = 57
+HEAD_57 = "2012e91f3722b22972fee560c158562bf5e34180"
+RUN_ID_57 = 46303623366
+RUN_SUITE_57 = 125252662861          # the suite of the gate-authority run (pull_request_target)
+EVENT_SUITE_57 = 125252662876        # the suite of the pull_request event (ci-gate, lease-tamper, gitleaks, ...)
+TIP_AT_EVENT_57 = TIP_LATER          # main when #57's event fired (the move #56 made); the run's pull_requests[] base.sha
+MERGED_AT_57 = "2026-11-29T20:05:57Z"   # the pr_merge of #57 itself, newest entry of the recorded activity page
+
+
+class RecordedApi57(RecordedApi):
+    """GitHub-shaped REST for the C1 lease PR #57, answered from what Hermes recorded while it was OPEN.
+
+    The run, its head's check runs and the issue events are Hermes' recordings (attempt 3, after the relay); the two
+    suites, the PR object and the activity page are read-only recordings of the same repository.  Main stood at
+    ce6afd90 when the PR was open, so the page is served as it stood then (``tip``) unless a test moves the tip.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.pr = fixture("pull_57.json")
+        self.run = fixture("run_46303623366_attempt3.json")
+        self.runs = [self.run]
+        self.suites = {RUN_SUITE_57: fixture("check_suite_125252662861.json"),
+                       EVENT_SUITE_57: fixture("check_suite_125252662876.json")}
+        self.check_runs_all = fixture("check_runs_2012e91f.json")["check_runs"]
+        self.events = fixture("issue_events_57.json")
+        self.tip = TIP_AT_EVENT_57
+
+
+class OpenPrRecordingTest(LaneGateL1Case):
+    """The open-PR case, from the lease PR's own run: pull_requests[] names #57, base main and the head sha.
+
+    Replaces the derived entry the earlier revisions used for every bound case.  Attempt 1 failed (19:55:55Z); attempt 3
+    succeeded after the relay with the same run id and the same created_at (run_started_at moved to 20:04:02Z), so a
+    re-run keeps created_at: the pin is created_at, and the newest attempt decides the verdict.
+    """
+    api_class = RecordedApi57
+    number, head, run_id = NUMBER_57, HEAD_57, RUN_ID_57
+
+    def merged_tip(self):
+        newest = self.api.recorded_activity[0]
+        self.assertEqual((newest["after"][:8], newest["timestamp"], newest["activity_type"]), ("32d800b4", MERGED_AT_57, "pr_merge"))
+        return newest["after"]
+
+    def test_the_recorded_run_names_pr_57_its_base_and_its_head(self):
+        run = self.api.run
+        self.assertEqual((run["id"], run["run_attempt"], run["conclusion"]), (RUN_ID_57, 3, "success"))
+        self.assertEqual((run["event"], run["path"], run["head_sha"]), ("pull_request_target", ".github/workflows/gate-authority.yml", HEAD_57))
+        self.assertEqual(len(run["pull_requests"]), 1)
+        entry = run["pull_requests"][0]
+        self.assertEqual((entry["number"], entry["base"]["ref"], entry["head"]["sha"], entry["base"]["sha"]),
+                         (57, "main", HEAD_57, TIP_AT_EVENT_57))
+        self.assertEqual(run["check_suite_id"], RUN_SUITE_57)
+
+    def test_the_recorded_open_pr_run_is_the_trusted_gate(self):
+        self.assert_trusted()
+
+    def test_a_rerun_keeps_created_at_and_only_the_newest_attempt_decides(self):
+        first, third = fixture("run_46303623366_attempt1.json"), fixture("run_46303623366_attempt3.json")
+        self.assertEqual((first["id"], first["run_attempt"], first["conclusion"]), (RUN_ID_57, 1, "failure"))
+        self.assertEqual((third["id"], third["run_attempt"], third["conclusion"]), (RUN_ID_57, 3, "success"))
+        self.assertEqual(first["created_at"], third["created_at"])                    # D3: a re-run keeps created_at
+        self.assertEqual(first["created_at"], "2026-11-29T19:55:55Z")
+        self.assertEqual((first["run_started_at"], third["run_started_at"]), ("2026-11-29T19:55:55Z", "2026-11-29T20:04:02Z"))
+        self.assertEqual(first["pull_requests"], third["pull_requests"])
+        self.api.run, self.api.runs = first, [first]
+        self.api.check_runs_all = fixture("check_runs_2012e91f_before.json")["check_runs"]
+        self.assert_refused("gate_authority_not_green")             # attempt 1: the failure the PR was blocked on
+        self.setUp()
+        self.assert_trusted()                                        # attempt 3: the relay's success, same run id
+
+    def test_the_pin_is_created_at_never_run_started_at_for_the_rerun(self):
+        # the recorded newest entry (#56's merge) with only its timestamp moved between created_at and run_started_at
+        self.api.feed()[0]["timestamp"] = "2026-11-29T19:59:59Z"
+        self.assertLess(self.api.run["created_at"], "2026-11-29T19:59:59Z", "created_at before the merge: stale")
+        self.assertGreater(self.api.run["run_started_at"], "2026-11-29T19:59:59Z")
+        self.assert_refused("gate_authority_wrong_base")
+        self.setUp()
+        self.api.feed()[0]["timestamp"] = "2026-11-29T19:55:54Z"      # one second before created_at: the run saw this base
+        self.assert_trusted()
+        self.setUp()
+        self.api.feed()[0]["timestamp"] = self.api.run["created_at"]  # the same second is not later
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_once_57_merged_the_same_run_is_stale_against_the_recorded_merge_entry(self):
+        self.api.tip = self.merged_tip()
+        self.assertEqual(self.api.feed()[0]["timestamp"], MERGED_AT_57)
+        self.assertLess(self.api.run["created_at"], MERGED_AT_57)
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_a_push_or_force_push_to_the_merged_tip_is_refused_not_stale(self):
+        for kind in ("push", "force_push"):
+            self.setUp()
+            self.api.tip = self.merged_tip()
+            self.api.feed()[0]["activity_type"] = kind
+            self.assert_refused("gate_authority_unproven")
+
+    def test_a_feed_that_stops_at_the_old_tip_does_not_prove_the_merged_tip(self):
+        self.api.tip = self.merged_tip()
+        self.api.activity = self.api.recorded_activity[1:]            # the page as it stood before #57 merged
+        self.assert_refused("gate_authority_unproven")
+
+    def test_the_merged_prs_run_array_as_github_shows_it_now_is_empty_and_unproven(self):
+        self.assertEqual(self.api.suites[RUN_SUITE_57]["pull_requests"], [])      # recorded after the merge
+        self.api.run["pull_requests"] = []
+        self.assert_refused("gate_authority_unproven")
+
+    def test_the_run_must_name_pr_57_its_head_and_base(self):
+        entry = self.api.run["pull_requests"][0]
+        for bad in ([{**entry, "number": 56}], [{**entry, "head": {**entry["head"], "sha": "2" * 40}}], [], None):
+            self.setUp()
+            self.api.run["pull_requests"] = bad
+            self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.run["pull_requests"] = [{**entry, "base": {**entry["base"], "ref": "release"}}]
+        self.assert_refused("gate_authority_wrong_base")
+
+    def test_the_heads_gate_check_belongs_to_the_runs_suite_and_a_copy_in_another_suite_is_a_spoof(self):
+        gate = [c for c in self.api.check_runs_all if c["name"] == "gate-authority"]
+        self.assertEqual([c["check_suite"]["id"] for c in gate], [RUN_SUITE_57])
+        self.assert_trusted()
+        spoof = copy.deepcopy(gate[0])
+        spoof.update(id=gate[0]["id"] + 1)
+        spoof["check_suite"] = {"id": EVENT_SUITE_57}
+        self.api.check_runs_all = self.api.check_runs_all + [spoof]
+        self.assert_refused("gate_authority_spoofed")
+
+    def test_the_recorded_runs_list_holds_the_one_run_that_the_gate_lists_for_the_pr(self):
+        listing = fixture("gate_authority_runs_list_pr57.json")
+        self.assertEqual((listing["total_count"], len(listing["workflow_runs"])), (1, 1))
+        self.assertEqual(listing["workflow_runs"][0], fixture("run_46303623366_attempt3.json"))
 
 
 if __name__ == "__main__":
