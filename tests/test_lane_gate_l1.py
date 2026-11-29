@@ -902,6 +902,7 @@ class ExactlyOneEntryTest(LaneGateL1Case):
         for extra in extras:
             for entries in ([self.mine(), extra], [extra, self.mine()]):
                 self.setUp()
+                self.assert_trusted()                              # control: the one-entry run is the trusted gate
                 self.api.run["pull_requests"] = copy.deepcopy(entries)
                 self.assert_refused("gate_authority_unproven")
 
@@ -910,6 +911,7 @@ class ExactlyOneEntryTest(LaneGateL1Case):
         for entries in ([one, self.mine(), two], [self.mine(), one, two], [one, two, self.mine()],
                         [self.mine(), self.mine(), self.mine()], [one, two, self.other(number=1001)]):
             self.setUp()
+            self.assert_trusted()                                  # control: the one-entry run is the trusted gate
             self.api.run["pull_requests"] = copy.deepcopy(entries)
             self.assert_refused("gate_authority_unproven")
 
@@ -921,6 +923,7 @@ class ExactlyOneEntryTest(LaneGateL1Case):
         self.assert_refused("gate_authority_wrong_base")           # one entry: the base-ref rule is unchanged
 
     def test_a_second_entry_with_the_right_head_and_base_for_another_number_is_still_unproven(self):
+        self.assert_trusted()                                      # control: the one-entry run is the trusted gate
         self.api.run["pull_requests"] = [self.mine(), self.other(head=self.mine()["head"], base=self.mine()["base"])]
         self.assert_refused("gate_authority_unproven")
 
@@ -971,6 +974,7 @@ class OpenPrExactlyOneEntryTest(LaneGateL1Case):
         for entries in ([entry, clone(56)], [clone(56), entry], [clone(56), entry, clone(58)], [entry, entry],
                         [entry, clone(58), clone(59)]):
             self.setUp()
+            self.assert_trusted()                                  # control: the recorded one-entry run is trusted
             self.api.run["pull_requests"] = copy.deepcopy(entries)
             self.assert_refused("gate_authority_unproven")
 
