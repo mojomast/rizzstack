@@ -1136,6 +1136,8 @@ def base_lease_provenance(repo, repo_slug, number, branch, revision=LEASE_REF):
         provenance["slice"] = slice_id
         provenance["contract_sha256"] = contract
         provenance["lease"] = path
+        source_rev = _text(doc.get("source_rev")).strip().lower()
+        provenance["source_rev"] = source_rev if SHA.fullmatch(source_rev) else None
         return provenance, "lease_provenance_ok"
     return None, "lease_provenance_missing"
 
@@ -2111,7 +2113,7 @@ def measure_base_rev(repo, base_ref):
 
 
 def _envelope_fields(data):
-    """``(action_class, id, nonce, conditions)`` from the lane's own strict parse, or ``None``.
+    """``(action_class, id, nonce, conditions, document)`` from the lane's strict parse.
 
     A missing ``conditions`` key is reported as ``None``, which is not ``[]``.
     """
@@ -2122,7 +2124,130 @@ def _envelope_fields(data):
     if not isinstance(document, dict):
         return None
     return (document.get("action_class"), document.get("id"), document.get("nonce"),
-            document.get("conditions"))
+            document.get("conditions"), document)
+
+
+def _conditions_vocabulary_ok(conditions):
+    """False unless every P2 condition entry has exactly the closed shape and value type."""
+    if not isinstance(conditions, list):
+        return False
+    for entry in conditions:
+        if not isinstance(entry, dict) or set(entry) != {"name", "fact", "value"}:
+            return False
+        if entry.get("name") != "P2":
+            return False
+        fact = entry.get("fact")
+        value = entry.get("value")
+        if fact == "head":
+            if not isinstance(value, str) or not SHA.fullmatch(value):
+                return False
+        elif fact == "pr":
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                return False
+        elif fact in ("verify_exact", "review_exact"):
+            if value is not True:
+                return False
+        else:
+            return False
+    return True
+
+
+_UNPROVEN = object()
+
+
+def _measured_condition(fact, facts, verdict):
+    """The lane-measured value for a P2 fact, or ``_UNPROVEN`` when it cannot be proven.
+
+    ``head`` is the measured pull-request head only when it is 40 lowercase hex
+    and equal to the verified head in the merge verdict.  ``pr`` is the measured
+    positive pull-request number.  ``verify_exact``/``review_exact`` are true
+    only when the real decision core recorded the exact (not blob/carried) form.
+    """
+    measured_facts = facts if isinstance(facts, dict) else {}
+    measured_verdict = verdict if isinstance(verdict, dict) else {}
+    if fact == "head":
+        pr = measured_facts.get("pr")
+        head = pr.get("head") if isinstance(pr, dict) else None
+        verified = measured_verdict.get("head")
+        if not isinstance(head, str) or not SHA.fullmatch(head):
+            return _UNPROVEN
+        if not isinstance(verified, str) or not SHA.fullmatch(verified):
+            return _UNPROVEN
+        if head != verified:
+            return _UNPROVEN
+        return head
+    if fact == "pr":
+        pr = measured_facts.get("pr")
+        number = pr.get("number") if isinstance(pr, dict) else None
+        if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
+            return _UNPROVEN
+        return number
+    if fact == "verify_exact":
+        value = measured_verdict.get("verify")
+        if value == "exact":
+            return True
+        if value == "blob":
+            return False
+        return _UNPROVEN
+    if fact == "review_exact":
+        value = measured_verdict.get("review")
+        if value == "exact":
+            return True
+        if value == "carried":
+            return False
+        return _UNPROVEN
+    return _UNPROVEN
+
+
+def _conditions_reason(conditions, facts, verdict):
+    """Refuse on the first P2 condition that is unprovable or does not hold."""
+    for entry in conditions:
+        measured = _measured_condition(entry["fact"], facts, verdict)
+        if measured is _UNPROVEN:
+            return "preauth_condition_unproven"
+        if measured != entry["value"]:
+            return "preauth_condition_failed"
+    return None
+
+
+def _review_reason(document):
+    """Refuse unless the envelope review block is exactly the lane reviewer login."""
+    review = document.get("review")
+    if not isinstance(review, dict) or set(review) != {"t3_reviewer_login"}:
+        return "preauth_review_unproven"
+    login = review.get("t3_reviewer_login")
+    if not isinstance(login, str):
+        return "preauth_review_unproven"
+    if login != REVIEWER_LOGIN:
+        return "preauth_review_mismatch"
+    return None
+
+
+def _entry_reason(document, repo_slug, contract_sha256, provenance):
+    """Bind the one contract entry for this repo and contract to the base lease."""
+    contracts = document.get("contracts")
+    matches = []
+    if isinstance(contracts, list):
+        for entry in contracts:
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("repo") != repo_slug:
+                continue
+            if entry.get("contract_sha256") != contract_sha256:
+                continue
+            matches.append(entry)
+    if len(matches) != 1:
+        return "preauth_entry_ambiguous"
+    lease = provenance if isinstance(provenance, dict) else {}
+    entry = matches[0]
+    if entry.get("slice") != lease.get("slice"):
+        return "preauth_slice_mismatch"
+    source_rev = lease.get("source_rev")
+    if not isinstance(source_rev, str) or not SHA.fullmatch(source_rev):
+        return "preauth_source_rev_unproven"
+    if entry.get("source_rev") != source_rev:
+        return "preauth_source_rev_mismatch"
+    return None
 
 
 class PreauthLockBusy(Exception):
@@ -2182,13 +2307,13 @@ def authorize_merge(verdict, facts, store, repo_slug, base_rev, now, ancestor):
         if fields is None:
             refusals.append({"envelope": name, "reason": "preauth_envelope_unreadable"})
             continue
-        action, envelope_id, nonce, conditions = fields
+        action, envelope_id, nonce, conditions, document = fields
         if not isinstance(action, str) or action != PREAUTH_ACTION:
             refusals.append({"envelope": name, "reason": "preauth_action_mismatch"})
             continue
-        # The checker only type-checks conditions; the lane evaluates none yet
-        # (P1-P5 are a follow-up contract), so any condition is unprovable.
-        if not isinstance(conditions, list) or conditions:
+        # The closed condition vocabulary is checked before the checker is
+        # consulted; only the P2 merge-slice facts the lane can measure pass.
+        if not _conditions_vocabulary_ok(conditions):
             refusals.append({"envelope": name, "reason": "preauth_conditions_unevaluated"})
             continue
         if not isinstance(signature, bytes) or not signature:
@@ -2215,8 +2340,17 @@ def authorize_merge(verdict, facts, store, repo_slug, base_rev, now, ancestor):
         ):
             refusals.append({"envelope": name, "reason": "preauth_result_invalid"})
             continue
-        return {"ok": True, "reason": "preauth_ok", "envelope": name, "envelope_id": envelope_id,
-                "nonce": nonce, "contract_sha256": contract}
+        for reason in (
+            _entry_reason(document, repo_slug, contract, provenance),
+            _review_reason(document),
+            _conditions_reason(conditions, facts, verdict),
+        ):
+            if reason is not None:
+                refusals.append({"envelope": name, "reason": reason})
+                break
+        else:
+            return {"ok": True, "reason": "preauth_ok", "envelope": name, "envelope_id": envelope_id,
+                    "nonce": nonce, "contract_sha256": contract}
     return {"ok": False, "reason": "preauth_refused", "refusals": refusals}
 
 
