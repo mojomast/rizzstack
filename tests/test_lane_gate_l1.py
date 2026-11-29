@@ -880,5 +880,100 @@ class OpenPrRecordingTest(LaneGateL1Case):
         self.assertEqual(listing["workflow_runs"][0], fixture("run_46303623366_attempt3.json"))
 
 
+class ExactlyOneEntryTest(LaneGateL1Case):
+    """R1 (owner t1818u): the trusted run's pull_requests[] must have EXACTLY ONE entry, and it must be this PR number,
+    base.ref main and head.sha = the PR head.  Two or more entries are gate_authority_unproven even if one matches:
+    a run that GitHub attaches to several PRs (the same head on a sibling PR or on a weaker base) does not prove
+    which PR's gate it is.  Extra entries are cloned from the recorded entry with only the named fields changed."""
+
+    def mine(self, **changes):
+        return pull_request_entry(**changes)
+
+    def other(self, **changes):
+        return pull_request_entry(**{"number": 999, **changes})
+
+    def test_one_entry_naming_this_pr_is_trusted(self):
+        self.assertEqual(self.api.run["pull_requests"], [self.mine()])
+        self.assert_trusted()
+
+    def test_a_second_entry_is_unproven_even_when_one_matches_in_either_order(self):
+        extras = (self.other(), self.other(base={"ref": "weak-gate", "sha": "5" * 40}), self.other(number=NUMBER + 1),
+                  self.mine(), {**self.mine(), "head": {**self.mine()["head"], "sha": "2" * 40}}, "not-a-dict", {}, None)
+        for extra in extras:
+            for entries in ([self.mine(), extra], [extra, self.mine()]):
+                self.setUp()
+                self.api.run["pull_requests"] = copy.deepcopy(entries)
+                self.assert_refused("gate_authority_unproven")
+
+    def test_three_entries_are_unproven_wherever_the_matching_one_sits(self):
+        one, two = self.other(), self.other(number=1000, base={"ref": "release", "sha": "3" * 40})
+        for entries in ([one, self.mine(), two], [self.mine(), one, two], [one, two, self.mine()],
+                        [self.mine(), self.mine(), self.mine()], [one, two, self.other(number=1001)]):
+            self.setUp()
+            self.api.run["pull_requests"] = copy.deepcopy(entries)
+            self.assert_refused("gate_authority_unproven")
+
+    def test_more_than_one_entry_is_unproven_not_wrong_base_even_when_the_matching_entry_names_another_base(self):
+        self.api.run["pull_requests"] = [self.mine(base={"ref": "release", "sha": "3" * 40}), self.other()]
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.api.run["pull_requests"] = [self.mine(base={"ref": "release", "sha": "3" * 40})]
+        self.assert_refused("gate_authority_wrong_base")           # one entry: the base-ref rule is unchanged
+
+    def test_a_second_entry_with_the_right_head_and_base_for_another_number_is_still_unproven(self):
+        self.api.run["pull_requests"] = [self.mine(), self.other(head=self.mine()["head"], base=self.mine()["base"])]
+        self.assert_refused("gate_authority_unproven")
+
+    def test_the_newest_run_naming_this_pr_decides_so_a_two_entry_run_cannot_be_skipped_for_an_older_one(self):
+        single = copy.deepcopy(self.api.run)
+        multi = copy.deepcopy(self.api.run)
+        multi.update(id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z", run_started_at="2026-11-29T15:02:00Z",
+                     pull_requests=[self.other(), self.mine()])
+        self.api.runs = [single, multi]                            # the newer run names this PR twice over: unproven
+        self.assert_refused("gate_authority_unproven")
+        self.api.runs = [multi, single]                            # whatever the order of the listing
+        self.assert_refused("gate_authority_unproven")
+        older_multi, newer_single = copy.deepcopy(single), copy.deepcopy(multi)
+        older_multi["pull_requests"] = [self.other(), self.mine()]
+        newer_single["pull_requests"] = [self.mine()]
+        self.api.runs = [older_multi, newer_single]                # the newest run is the one-entry run: it decides
+        self.assertEqual(self.state(), (True, None, RUN_ID + 1))
+
+    def test_a_run_for_another_pr_alone_is_still_ignored_not_counted_as_a_second_entry(self):
+        sibling = copy.deepcopy(self.api.run)
+        sibling.update(id=RUN_ID + 1, created_at="2026-11-29T15:02:00Z", run_started_at="2026-11-29T15:02:00Z",
+                       pull_requests=[self.other()])
+        self.api.runs = [self.api.run, sibling]
+        self.assert_trusted()
+
+    def test_the_pure_decision_refuses_a_second_entry_too(self):
+        gate = self.facts()["gate_authority"]
+        self.assertEqual(LANE.gate_authority_state(gate, HEAD, []), (True, None, RUN_ID))
+        for entries in ([self.other(), self.mine()], [self.mine(), self.other(), self.other(number=1000)]):
+            gate = self.facts()["gate_authority"]
+            gate["runs"][0]["pull_requests"] = copy.deepcopy(entries)
+            self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_unproven"))
+
+
+class OpenPrExactlyOneEntryTest(LaneGateL1Case):
+    """R1 on the recorded open-PR run: #57's recorded array has one entry; the same entry plus a clone of it for
+    another number (and for two others) is unproven."""
+    api_class = RecordedApi57
+    number, head, run_id = NUMBER_57, HEAD_57, RUN_ID_57
+
+    def test_the_recorded_array_has_exactly_one_entry_and_is_trusted(self):
+        self.assertEqual(len(self.api.run["pull_requests"]), 1)
+        self.assert_trusted()
+
+    def test_the_recorded_entry_with_a_clone_for_another_number_or_two_is_unproven(self):
+        entry = self.api.run["pull_requests"][0]
+        clone = lambda n: {**entry, "number": n}
+        for entries in ([entry, clone(56)], [clone(56), entry], [clone(56), entry, clone(58)], [entry, entry],
+                        [entry, clone(58), clone(59)]):
+            self.setUp()
+            self.api.run["pull_requests"] = copy.deepcopy(entries)
+            self.assert_refused("gate_authority_unproven")
+
+
 if __name__ == "__main__":
     unittest.main()
