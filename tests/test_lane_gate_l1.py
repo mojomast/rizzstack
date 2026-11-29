@@ -544,7 +544,13 @@ class TipCommitterDateTest(LaneGateL1Case):
     """Point 3's rule on the recorded run: created_at after the current tip's committer date, or the run is refused.
 
     The rule rests on this assumption (also in the contract): main advances only through GitHub merges, which stamp
-    the merge time as the committer date, because the ruleset blocks direct pushes.
+    the merge time as the committer date, because the ruleset blocks direct pushes.  Two caveats, measured on the
+    live repo and stated in the contract:
+      * 21 of the 60 most recent main commits (2026-11-29) are not committed by GitHub (committer name other than
+        "GitHub"), so their committer date is the pusher's clock; a past-dated tip fails OPEN (a future-dated one
+        fails closed).
+      * created_at is when the run was created, not when the event was dispatched: a base commit that lands in the
+        seconds between dispatch and run creation passes while the run checked out the older base.
     """
 
     def shift(self, seconds):
