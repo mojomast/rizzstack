@@ -765,6 +765,12 @@ class _FakeLaneApi:
         if path.endswith("/check-runs"):
             self.assertion_head(path)
             return {"total_count": len(self.check_runs), "check_runs": self.check_runs}, ""
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/commits/[0-9a-f]{40}/pulls", path):
+            # A1: every PR that contains the head commit, any state.  This fake's world has this PR only.
+            if not path.endswith("/commits/%s/pulls" % HEAD):
+                raise AssertionError("pull requests read for something other than the PR head: " + path)
+            return [{"number": 12, "head": {"sha": HEAD, "ref": HEAD_BRANCH},
+                     "base": {"ref": self.base_ref, "sha": BASE}}], ""
         if (re.fullmatch(r"/repos/[^/]+/[^/]+/actions/workflows/gate-authority\.yml/runs", path)
                 or re.fullmatch(r"/repos/[^/]+/[^/]+/actions/runs", path)):
             runs = list(self.workflow_runs)

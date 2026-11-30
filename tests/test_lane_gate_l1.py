@@ -52,6 +52,9 @@ def fixture(name):
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
+_PAYLOAD_NOT_SET = object()      # a test may serve any payload, including None; None is not "no override"
+
+
 def pull_request_entry(pr=None, **changes):
     """A run.pull_requests[] entry for a PR: the entry GitHub recorded on the open C1 lease PR's run (PR #57, run
     46303623366, number, head and base only) with only the PR's number, head and base replaced by the PR's own.
@@ -82,6 +85,8 @@ class RecordedApi:
         self.tip = TIP_AT_EVENT
         self.events = fixture("issue_events_56.json")
         self.reviews = []
+        self.head_pulls = _PAYLOAD_NOT_SET   # GET commits/<head>/pulls?state=all: default the clean fixture
+        self.head_pulls_pages = None         # a list of pages; each page but the last links to the next
         self.fail = set()          # path suffixes that answer with a FetchError
         self.calls = []
 
@@ -109,6 +114,21 @@ class RecordedApi:
             return {"total_count": len(runs), "check_runs": copy.deepcopy(runs)}, ""
         if re.fullmatch(r"/repos/[^/]+/[^/]+/actions/workflows/gate-authority\.yml/runs", path):
             return {"total_count": len(self.runs), "workflow_runs": copy.deepcopy(self.runs)}, ""
+        match = re.fullmatch(r"/repos/[^/]+/[^/]+/commits/([0-9a-f]{40})/pulls", path)
+        if match:
+            # GET /repos/{repo}/commits/{head}/pulls?state=all&per_page=100, paged through the Link header
+            if self.head_pulls_pages is None:
+                payload = (fixture("commits_head_pulls_clean.json") if self.head_pulls is _PAYLOAD_NOT_SET
+                           else self.head_pulls)
+                return copy.deepcopy(payload), ""
+            page = int(query.get("page") or 1)
+            pages = self.head_pulls_pages
+            payload = copy.deepcopy(pages[page - 1]) if 0 < page <= len(pages) else []
+            link = ""
+            if 0 < page < len(pages):
+                nxt = dict(query, page=str(page + 1))
+                link = '<https://api.test%s?%s>; rel="next"' % (path, urllib.parse.urlencode(nxt))
+            return payload, link
         match = re.fullmatch(r"/repos/[^/]+/[^/]+/check-suites/(\d+)", path)
         if match:
             return copy.deepcopy(self.suites[int(match.group(1))]), ""
@@ -774,6 +794,7 @@ class RecordedApi57(RecordedApi):
         self.check_runs_all = fixture("check_runs_2012e91f.json")["check_runs"]
         self.events = fixture("issue_events_57.json")
         self.tip = TIP_AT_EVENT_57
+        self.head_pulls = [fixture("pull_57.json")]     # the head's PR list for #57: the recorded PR object itself
 
 
 class OpenPrRecordingTest(LaneGateL1Case):
@@ -977,6 +998,97 @@ class OpenPrExactlyOneEntryTest(LaneGateL1Case):
             self.assert_trusted()                                  # control: the recorded one-entry run is trusted
             self.api.run["pull_requests"] = copy.deepcopy(entries)
             self.assert_refused("gate_authority_unproven")
+
+
+class SiblingPrOnTheHeadTest(LaneGateL1Case):
+    """A1: every PR on the PR head, any state.  A sibling PR on the same head (a weak base, opened after this PR
+    and then closed) leaves a newer green gate run that names only that sibling; the run's own pull_requests[]
+    cannot tell the two PRs apart once the sibling is closed.  The lane therefore lists every pull request that
+    contains the head commit -- GET /repos/{repo}/commits/{head}/pulls?state=all&per_page=100, paged -- and
+    refuses (gate_authority_unproven) when the list names any PR other than this one, or when the list cannot be
+    read or is malformed.
+
+    No recording of this endpoint exists in the box's materials (the recordings are pulls/56 and pulls/57, not
+    commits/<sha>/pulls); the fixtures are the recorded pull_56 object in the recorded pulls/{n} shape
+    (tests/fixtures/lane_gate_l1/commits_head_pulls_*.json), scrubbed, with the sibling a clone that changes only
+    id and number.  See the fixtures README.
+    """
+
+    def head_pull_calls(self):
+        return [(path, query) for path, query in self.api.calls
+                if re.fullmatch(r"/repos/[^/]+/[^/]+/commits/[0-9a-f]{40}/pulls", path)]
+
+    def test_the_lane_lists_every_pr_that_contains_the_head_with_state_all(self):
+        self.assert_trusted()
+        calls = self.head_pull_calls()
+        self.assertTrue(calls, self.api.calls)
+        self.assertEqual({path for path, _query in calls}, {"/repos/%s/commits/%s/pulls" % (REPO, HEAD)})
+        self.assertEqual(calls[0][1].get("state"), "all")               # open AND closed PRs
+        self.assertEqual(int(calls[0][1].get("per_page") or 0), 100)
+
+    def test_only_this_pr_on_the_head_is_trusted(self):
+        numbers = [pr["number"] for pr in fixture("commits_head_pulls_clean.json")]
+        self.assertEqual(numbers, [NUMBER])
+        self.api.head_pulls = fixture("commits_head_pulls_clean.json")
+        self.assert_trusted()
+        self.assertTrue(self.head_pull_calls())        # the clean verdict rests on a read, not on a default
+
+    def test_a_closed_sibling_pr_on_the_same_head_refuses(self):
+        listing = fixture("commits_head_pulls_sibling_closed.json")
+        self.assertEqual([(pr["number"], pr["state"]) for pr in listing], [(NUMBER, "closed"), (99, "closed")])
+        self.assertEqual({pr["head"]["sha"] for pr in listing}, {HEAD})
+        self.assert_trusted()                                   # control: the clean head is trusted
+        self.api.head_pulls = listing
+        self.assert_refused("gate_authority_unproven")
+
+    def test_an_unreadable_head_pull_list_is_unproven(self):
+        self.assert_trusted()                                   # control: the clean head is trusted
+        self.api.fail = {"/commits/%s/pulls" % HEAD}
+        self.assert_refused("gate_authority_unproven")
+        self.setUp()
+        self.assert_trusted()                                   # control
+        self.api.head_pulls = fixture("commits_head_pulls_unreadable.json")
+        self.assert_refused("gate_authority_unproven")
+
+    def test_a_malformed_head_pull_list_is_unproven(self):
+        for payload in ("garbage", 1, None, {"message": "Not Found"}, [None], ["not-a-dict"], [{}],
+                        [{"number": None}]):
+            self.setUp()
+            self.assert_trusted()                               # control: the clean head is trusted
+            self.api.head_pulls = payload
+            self.assert_refused("gate_authority_unproven")
+
+    def test_the_head_pull_list_is_paged_and_every_page_is_read(self):
+        full_page = [copy.deepcopy(self.api.pr) for _ in range(100)]    # a full page: this PR, 100 times
+        sibling = copy.deepcopy(self.api.pr)
+        sibling.update(id=self.api.pr["id"] + 1, number=99, state="closed")
+        self.api.head_pulls_pages = [full_page, [sibling]]
+        self.assert_refused("gate_authority_unproven")                   # the sibling is only on page 2
+        pages = [query.get("page") or "1" for _path, query in self.head_pull_calls()]
+        self.assertIn("2", pages, self.head_pull_calls())
+
+    def test_a_sibling_on_the_head_is_unproven_before_the_run_is_judged(self):
+        self.assert_trusted()                                    # control: a green run and no sibling
+        self.api.run["conclusion"] = "failure"                   # a red run ...
+        self.api.head_pulls = fixture("commits_head_pulls_sibling_closed.json")
+        self.assert_refused("gate_authority_unproven")                   # ... and a sibling: the sibling rule decides first
+
+    def test_the_pure_decision_refuses_a_sibling_on_the_head(self):
+        gate = self.facts()["gate_authority"]
+        gate["head_pulls"] = fixture("commits_head_pulls_sibling_closed.json")
+        self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_unproven"))
+        gate = self.facts()["gate_authority"]
+        gate["head_pulls"] = fixture("commits_head_pulls_clean.json")
+        self.assertEqual(LANE.gate_authority_state(gate, HEAD, []), (True, None, RUN_ID))
+
+    def test_every_unreadable_head_pull_fact_is_unproven(self):
+        gate = self.facts()["gate_authority"]
+        gate["head_pulls"] = fixture("commits_head_pulls_clean.json")
+        self.assertEqual(LANE.gate_authority_state(gate, HEAD, []), (True, None, RUN_ID))   # control
+        for value in (None, "x", {}, {"message": "Not Found"}, [None], [{}], [{"number": None}], [{"number": 99}]):
+            gate = self.facts()["gate_authority"]
+            gate["head_pulls"] = value
+            self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_unproven"), value)
 
 
 if __name__ == "__main__":
