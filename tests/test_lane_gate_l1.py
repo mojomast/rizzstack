@@ -1156,7 +1156,8 @@ class RecordedBranchPullsTest(LaneGateL1Case):
     ``pulls?state=all&head=mojomast:lease/preauth-conditions`` -- #59 and #57, both closed.  This test's PR is
     #57 (the C1 lease PR), so #59 is the closed sibling the commits endpoint cannot see.  The clean recording,
     ``pulls_head_lease_ledger_watch.json``, holds the one open PR #198; the decision is exercised on the facts a
-    #198-shaped world would carry, the run re-pointed to the PR the recording names (number, head and base only).
+    #198-shaped world would carry, with the recorded run re-pointed to the PR the recording names (number, head
+    sha, head branch and base only).
     """
 
     api_class = RecordedApi57
@@ -1179,7 +1180,7 @@ class RecordedBranchPullsTest(LaneGateL1Case):
         gate = self.facts()["gate_authority"]
         gate.update(number=198, head_ref="lease/ledger-watch",
                     head_pulls=fixture("commits_pulls_bundlebees_576fc1ed.json"), head_branch_pulls=listing)
-        gate["runs"][0].update(head_branch="lease/ledger-watch",
+        gate["runs"][0].update(head_sha=head, head_branch="lease/ledger-watch",
                                pull_requests=[{"number": 198, "head": {"ref": "lease/ledger-watch", "sha": head},
                                                "base": {"ref": "main", "sha": base_sha}}])
         self.assertEqual(LANE.gate_authority_state(gate, head, []), (True, None, RUN_ID))
