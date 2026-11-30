@@ -145,10 +145,14 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   private-key header, or the host's own token, stops the review before anything is sent.
 - **What it doesn't see yet.** Check runs, prior reviews, verify records, leases and contracts:
   the rest of the packet described in `skills/rizzstack-outside-review/SKILL.md`. The review lists
-  them under *Not checked*. So the host's approval only counts where that evidence isn't needed.
-  A slice PR, a PR that adds or changes a lease or contract, and a PR whose review lists under
-  *Not checked* something a finding depends on are `needs_owner`: nothing is posted, and the
-  owner decides or a full-packet reviewer is dispatched.
+  them under *Not checked*. So a host **approval** only counts where that evidence isn't needed.
+  It is `needs_owner` (nothing posted; the owner decides or a full-packet reviewer is dispatched)
+  when the PR is a slice, adds or changes a lease or contract, or its review lists under *Not
+  checked* something a finding depends on. It is also `needs_owner` when the coordinator can't
+  show, from the PR's reviews on GitHub and the campaign record, that every earlier change request
+  on the PR (from any reviewer) has been answered by a later approval or by the owner. The host
+  can't see blockers it never reviewed, so their absence from its review proves nothing. A host
+  **change request** stays postable: its blockers stand on the evidence it cites.
 - **Output.** JSON with `ok`, `repo`, `pr`, `head`, `model`, `cached`, `verdict`, `review_sha256`,
   `redactions` and `review`. The review is Markdown that starts with `VERDICT: APPROVE` or
   `VERDICT: REQUEST_CHANGES`, followed by Blocking, Non-blocking and Not checked.
@@ -160,7 +164,13 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   - the review's first line is `VERDICT: APPROVE` or `VERDICT: REQUEST_CHANGES`, and the JSON
     `verdict` says the same (`APPROVE` or `REQUEST_CHANGES`); a mismatch is refused, never resolved
     either way;
-  - `REQUEST_CHANGES` has at least one Blocking finding, and `APPROVE` has none;
+  - the review has `Blocking:`, `Non-blocking:` and `Not checked:` sections, in that order, each
+    with numbered findings or the word `none`; a missing or unparseable section is refused, never
+    read as empty;
+  - `REQUEST_CHANGES` has at least one Blocking finding, and `APPROVE` has `none`;
+  - `review_sha256` recomputes: SHA-256 over the ASCII bytes `review-v1`, one NUL byte, the 32
+    raw bytes of `prompt_sha256` (hex-decoded), then the UTF-8 bytes of `review` exactly as
+    returned;
   - `redactions` is a list of `{rule, path, line, length}` entries, never values. A non-empty list
     blocks posting an approval until the owner has said the redacted strings are test fixtures or
     examples;
@@ -173,8 +183,9 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   them under its own identity and never uses the reviewer key to relay them. Once the poster
   exists, it posts them as `rizzstack-reviewer` with `post_mode` `auto_reject` until shadow
   calibration is complete.
-- **Recording.** One campaign-record line per verdict, as above, with the host's `review_sha256`
-  in place of an attempt id, and the post status (including "withheld" and why).
+- **Recording.** One campaign-record line per verdict, as above, with the host's verified
+  `review_sha256` and `prompt_sha256` in place of an attempt id, and the post status (including
+  "withheld" and why).
 
 Two follow-ups make this backend a full peer of review bees: the host builds the standard packet
 (with bundlebees' review-packet builder) and returns a `rizzstack.review-verdict/1` verdict, so the
