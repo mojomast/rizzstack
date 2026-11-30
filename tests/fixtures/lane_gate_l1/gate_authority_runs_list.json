@@ -1,0 +1,590 @@
+{
+ "total_count": 13,
+ "workflow_runs": [
+  {
+   "actor": {
+    "login": "rizzstack-coordinator[bot]"
+   },
+   "check_suite_id": 124931336077,
+   "conclusion": "success",
+   "created_at": "2026-11-28T19:39:01Z",
+   "event": "pull_request_target",
+   "head_branch": "hermes/gaps-host-patches",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "82e0c6d5ff0d7013408d7af66515ba34e9f9f849",
+    "message": "docs(codemap): record the host-only app-identity patches and their hashes",
+    "timestamp": "2026-11-28T19:38:50Z",
+    "tree_id": "4a1286c06df5f5ab6992ea6dff5b0dba27e68f87"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "82e0c6d5ff0d7013408d7af66515ba34e9f9f849",
+   "id": 46182271556,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 3,
+   "run_number": 13,
+   "run_started_at": "2026-11-29T15:01:31Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "github-actions[bot]"
+   },
+   "updated_at": "2026-11-29T15:01:45Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "rizzstack-coordinator[bot]"
+   },
+   "check_suite_id": 124923609884,
+   "conclusion": "success",
+   "created_at": "2026-11-28T19:05:57Z",
+   "event": "pull_request_target",
+   "head_branch": "hermes/identities-gate-wording",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "e8e88a47f5f5c563621ed6c2b272f00bdf4b29c4",
+    "message": "docs(policy): scope bee-verdict provenance and state the owner approval rule",
+    "timestamp": "2026-11-28T19:05:44Z",
+    "tree_id": "3c6897dced645e6147a4a542c73c887f175f54ba"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "e8e88a47f5f5c563621ed6c2b272f00bdf4b29c4",
+   "id": 46179369210,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 3,
+   "run_number": 12,
+   "run_started_at": "2026-11-28T19:32:28Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "github-actions[bot]"
+   },
+   "updated_at": "2026-11-28T19:32:41Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "rizzstack-coordinator[bot]"
+   },
+   "check_suite_id": 124917019198,
+   "conclusion": "success",
+   "created_at": "2026-11-28T18:37:44Z",
+   "event": "pull_request_target",
+   "head_branch": "hermes/identities-key-custody",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "905ff556e117062fae8b9f28451a1a70c8de8f21",
+    "message": "docs(policy): state the rizzstack gate trust boundary per outside review",
+    "timestamp": "2026-11-28T18:37:38Z",
+    "tree_id": "b977a73eda71a1cb679e58ab3ac288b99a610d9b"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "905ff556e117062fae8b9f28451a1a70c8de8f21",
+   "id": 46176889288,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 3,
+   "run_number": 11,
+   "run_started_at": "2026-11-28T18:49:13Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "github-actions[bot]"
+   },
+   "updated_at": "2026-11-28T18:49:30Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "rizzstack-coordinator[bot]"
+   },
+   "check_suite_id": 124914607950,
+   "conclusion": "failure",
+   "created_at": "2026-11-28T18:27:36Z",
+   "event": "pull_request_target",
+   "head_branch": "hermes/identities-key-custody",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "397a76142da3721bbb92f844039b93864e4895ad",
+    "message": "docs(policy): record reviewer key custody = Hermes host custody",
+    "timestamp": "2026-11-28T18:27:15Z",
+    "tree_id": "eb50544e001431e77642d2383f24f77be3ded69f"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "397a76142da3721bbb92f844039b93864e4895ad",
+   "id": 46175971449,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 1,
+   "run_number": 10,
+   "run_started_at": "2026-11-28T18:27:36Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "rizzstack-coordinator[bot]"
+   },
+   "updated_at": "2026-11-28T18:27:45Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124914221967,
+   "conclusion": "success",
+   "created_at": "2026-11-28T18:25:58Z",
+   "event": "pull_request_target",
+   "head_branch": "feat/preauth-policy",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "733de9c227e4186bdf0cbd2473affe6b4d3ea9b0",
+    "message": "bundlebees: apply verified attempt att_90f37369e24547bc",
+    "timestamp": "2026-11-27T20:42:07Z",
+    "tree_id": "fb3d22b37008c880670f54eed55a53953e2d1e01"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "733de9c227e4186bdf0cbd2473affe6b4d3ea9b0",
+   "id": 46175824352,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 1,
+   "run_number": 9,
+   "run_started_at": "2026-11-28T18:25:58Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "mojomast"
+   },
+   "updated_at": "2026-11-28T18:26:09Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124880101793,
+   "conclusion": "success",
+   "created_at": "2026-11-28T16:02:33Z",
+   "event": "pull_request_target",
+   "head_branch": "feat/preauth-wiring",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "bbb41419132f994cd6cfb6b7a0e9d03a61fc9349",
+    "message": "Merge branch 'main' into feat/preauth-wiring",
+    "timestamp": "2026-11-28T16:01:41Z",
+    "tree_id": "e898a3b185bf8abcfe49cc1993ab05a12e990e7d"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "bbb41419132f994cd6cfb6b7a0e9d03a61fc9349",
+   "id": 46163013333,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 2,
+   "run_number": 8,
+   "run_started_at": "2026-11-28T16:11:13Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "github-actions[bot]"
+   },
+   "updated_at": "2026-11-28T16:11:28Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124879908216,
+   "conclusion": "failure",
+   "created_at": "2026-11-28T16:01:45Z",
+   "event": "pull_request_target",
+   "head_branch": "feat/preauth-wiring",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "bbb41419132f994cd6cfb6b7a0e9d03a61fc9349",
+    "message": "Merge branch 'main' into feat/preauth-wiring",
+    "timestamp": "2026-11-28T16:01:41Z",
+    "tree_id": "e898a3b185bf8abcfe49cc1993ab05a12e990e7d"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "bbb41419132f994cd6cfb6b7a0e9d03a61fc9349",
+   "id": 46162941578,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 1,
+   "run_number": 7,
+   "run_started_at": "2026-11-28T16:01:45Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "mojomast"
+   },
+   "updated_at": "2026-11-28T16:01:54Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124873620765,
+   "conclusion": "failure",
+   "created_at": "2026-11-28T15:34:44Z",
+   "event": "pull_request_target",
+   "head_branch": "feat/preauth-wiring",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "295e67e0604b0e3bbb4e84fb3bec4fadfc2842b0",
+    "message": "feat(merge-lane): preauth-wiring W1 slice, the lane merges only on a signed merge_slice envelope [bee att_705cfd2c7ab71e2f]",
+    "timestamp": "2026-11-28T15:34:17Z",
+    "tree_id": "56ed38e2098750080a56a7738ae17e8843ae4e30"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "295e67e0604b0e3bbb4e84fb3bec4fadfc2842b0",
+   "id": 46160602044,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 1,
+   "run_number": 6,
+   "run_started_at": "2026-11-28T15:34:44Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "mojomast"
+   },
+   "updated_at": "2026-11-28T15:34:54Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124869881761,
+   "conclusion": "success",
+   "created_at": "2026-11-28T15:18:49Z",
+   "event": "pull_request_target",
+   "head_branch": "lease/preauth-wiring",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "0812ab76599522fb3db8a6d1d50fcfb1a1482c87",
+    "message": "lease(preauth-wiring): land the approved W1 contract 3c340f46 and lease",
+    "timestamp": "2026-11-28T15:18:19Z",
+    "tree_id": "4efc4df91e042de09307ee45eea94f2bd401be59"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "0812ab76599522fb3db8a6d1d50fcfb1a1482c87",
+   "id": 46159197351,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 2,
+   "run_number": 5,
+   "run_started_at": "2026-11-28T15:59:03Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "github-actions[bot]"
+   },
+   "updated_at": "2026-11-28T15:59:18Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124842101928,
+   "conclusion": "success",
+   "created_at": "2026-11-28T13:16:09Z",
+   "event": "pull_request_target",
+   "head_branch": "feat/preauth-envelope",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "c1c1027b6c3a93b6d43b745f463c086ca1b7ba3d",
+    "message": "Merge branch 'main' into feat/preauth-envelope",
+    "timestamp": "2026-11-28T13:16:05Z",
+    "tree_id": "15597f297d47b189f43900ef261bb9be974035f0"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "c1c1027b6c3a93b6d43b745f463c086ca1b7ba3d",
+   "id": 46148765797,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 2,
+   "run_number": 4,
+   "run_started_at": "2026-11-28T13:23:51Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "github-actions[bot]"
+   },
+   "updated_at": "2026-11-28T13:24:07Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124842093361,
+   "conclusion": "success",
+   "created_at": "2026-11-28T13:16:06Z",
+   "event": "pull_request_target",
+   "head_branch": "feat/preauth-envelope",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "6447de110d7190efa324a3f17afc6d9373f0cc36",
+    "message": "fix(preauth): parse the trust root like ssh-keygen; normalise re-freeze oracle maps",
+    "timestamp": "2026-11-28T11:30:45Z",
+    "tree_id": "9df7cefdbf6a2996632176b41d5452311b50d97e"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "6447de110d7190efa324a3f17afc6d9373f0cc36",
+   "id": 46148762525,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 1,
+   "run_number": 3,
+   "run_started_at": "2026-11-28T13:16:06Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "mojomast"
+   },
+   "updated_at": "2026-11-28T13:16:15Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124819466370,
+   "conclusion": "success",
+   "created_at": "2026-11-28T11:30:51Z",
+   "event": "pull_request_target",
+   "head_branch": "feat/preauth-envelope",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "6447de110d7190efa324a3f17afc6d9373f0cc36",
+    "message": "fix(preauth): parse the trust root like ssh-keygen; normalise re-freeze oracle maps",
+    "timestamp": "2026-11-28T11:30:45Z",
+    "tree_id": "9df7cefdbf6a2996632176b41d5452311b50d97e"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "6447de110d7190efa324a3f17afc6d9373f0cc36",
+   "id": 46140231724,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 1,
+   "run_number": 2,
+   "run_started_at": "2026-11-28T11:30:51Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "mojomast"
+   },
+   "updated_at": "2026-11-28T11:31:00Z",
+   "workflow_id": 433512219
+  },
+  {
+   "actor": {
+    "login": "mojomast"
+   },
+   "check_suite_id": 124817494265,
+   "conclusion": "success",
+   "created_at": "2026-11-28T11:21:22Z",
+   "event": "pull_request_target",
+   "head_branch": "lease/preauth-envelope-r7",
+   "head_commit": {
+    "author": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "committer": {
+     "email": "scrubbed@example.invalid",
+     "name": "scrubbed"
+    },
+    "id": "41121d330c83d39f66e3a9c9b27c01c4656aaa3e",
+    "message": "lease(preauth-envelope): re-point to the owner-approved r7 contract fcf5664b",
+    "timestamp": "2026-11-28T11:21:06Z",
+    "tree_id": "1a75ceddb1766f01ecb8c25c21ad06c57b8edd66"
+   },
+   "head_repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "head_sha": "41121d330c83d39f66e3a9c9b27c01c4656aaa3e",
+   "id": 46139490132,
+   "name": "gate-authority",
+   "path": ".github/workflows/gate-authority.yml",
+   "pull_requests": [],
+   "referenced_workflows": [],
+   "repository": {
+    "full_name": "mojomast/rizzstack"
+   },
+   "run_attempt": 3,
+   "run_number": 1,
+   "run_started_at": "2026-11-28T13:05:04Z",
+   "status": "completed",
+   "triggering_actor": {
+    "login": "github-actions[bot]"
+   },
+   "updated_at": "2026-11-28T13:05:17Z",
+   "workflow_id": 433512219
+  }
+ ]
+}

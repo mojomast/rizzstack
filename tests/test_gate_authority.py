@@ -672,29 +672,27 @@ class ReviewRerunTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------- the lane's gate-authority run
-# A pull_request_target run reports its check on the BASE tip (GITHUB_SHA is the base branch's
-# last commit), so the real gate never appears among the PR head's check runs.  The lane finds
-# the gate through its workflow run instead.  GitHub's own required check is not the authority
-# (it is pinned only to the Actions app, so a same-named job satisfies it).  On these personal-
-# account repos no required-workflow rule exists, so native and API merges stay unguarded by the
-# gate and the lane is the only merge authority.
+# A pull_request_target run is created for the PR HEAD: its head_sha is the PR head, its workflow file and
+# the base it checks out come from the base branch tip at the time of the event, and while the PR is open its
+# pull_requests[] names this PR (number, head sha, base ref); it is empty on closed or fork PRs' runs, as
+# recorded on rizzstack's run 46182271556 and 12 more, and the lane then refuses as unproven (see
+# tests/test_lane_gate_l1.py and tests/fixtures/lane_gate_l1).  The lane finds the gate through that workflow run, never through
+# a same-named head check from another check suite.  On these personal-account repos no required-workflow
+# rule exists, so native and API merges stay unguarded by the gate and the lane is the only merge authority.
 REPO = "mojomast/rizzstack"
 GATE_WORKFLOW_PATH = ".github/workflows/gate-authority.yml"
 REVIEW_AT = "2026-11-27T22:00:00Z"
-BASE_TIP = "4" * 40          # main has moved on since the gate run started
-FOREIGN = "6" * 40           # a commit that is not on main (another base branch)
+RUN_AT = "2026-11-27T22:05:00Z"
+MERGE_AT = "2026-11-27T21:00:00Z"    # when the pr_merge that moved the base to its tip landed: before the run's event
+BASE_TIP = "4" * 40          # the base tip the event pinned
 RELEASE_TIP = "7" * 40       # tip of a non-main base branch
-MISSING = object()           # compare payload without a files list
-GATE_CODE_FILES = (".github/workflows/gate-authority.yml", ".github/workflows/review-rerun.yml",
-                   ".github/scripts/lease_tamper.py", ".github/scripts/gate_drill.py",
-                   ".github/scripts/gate_drill.lock.json", ".github/scripts/helpers/new_module.py")
 
 
 def _gate_run(**overrides):
     run = {"id": 9001, "run_number": 41, "run_attempt": 1, "workflow_id": 77, "name": "gate-authority",
-           "path": GATE_WORKFLOW_PATH, "event": "pull_request_target", "head_sha": BASE,
+           "path": GATE_WORKFLOW_PATH, "event": "pull_request_target", "head_sha": HEAD,
            "head_branch": HEAD_BRANCH, "status": "completed", "conclusion": "success",
-           "created_at": "2026-11-27T22:05:00Z", "run_started_at": "2026-11-27T22:05:00Z",
+           "created_at": RUN_AT, "run_started_at": RUN_AT,
            "check_suite_id": 502,
            "pull_requests": [{"number": 12, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}],
            "repository": {"full_name": REPO}, "head_repository": {"full_name": REPO},
@@ -740,10 +738,12 @@ class _FakeLaneApi:
         self.paths = []
         self.base_ref = "main"
         self.base_tip = BASE_TIP
-        # compare/<run head_sha>...<base tip> file lists (default: nothing changed); MISSING drops the key
-        self.compare_files = {}
-        # compare/<run head_sha>...<base tip> statuses; any other pair at the tip is "diverged"
-        self.gate_compares = {(BASE, BASE_TIP): "ahead", (BASE_TIP, BASE_TIP): "identical"}
+        self.merge_at = MERGE_AT        # timestamp of the base branch's newest activity entry
+        self.activity_type = "pr_merge"
+        self.activity_after = None      # None: the newest entry moves the branch to base_tip
+        self.activity = None            # a payload that replaces the whole feed (list, dict, ...)
+        self.activity_refs = []
+        self.events = []                # issue events of the PR (base_ref_changed lives here)
 
     def add_run(self, run, app="github-actions"):
         self.workflow_runs.append(run)
@@ -776,20 +776,29 @@ class _FakeLaneApi:
             app = self.suite_apps.get(match.group(1))
             if app is None:
                 raise AssertionError("unknown check suite " + match.group(1))
-            return {"id": int(match.group(1)), "app": {"slug": app}, "head_sha": BASE}, ""
+            return {"id": int(match.group(1)), "app": {"slug": app}, "head_sha": HEAD}, ""
         match = re.fullmatch(r"/repos/[^/]+/[^/]+/git/ref/heads/(.+)", path)
         if match:
             if urllib.parse.unquote(match.group(1)) != self.base_ref:
                 raise AssertionError("base tip read for a branch other than the PR's base: " + path)
             return {"ref": "refs/heads/" + self.base_ref, "object": {"type": "commit", "sha": self.base_tip}}, ""
-        match = re.fullmatch(r"/repos/[^/]+/[^/]+/compare/([0-9a-f]{40})\.\.\.([0-9a-f]{40})", path)
-        if match and match.group(2) == self.base_tip:
-            pair = (match.group(1), match.group(2))
-            status = self.gate_compares.get(pair, "diverged")
-            files = self.compare_files.get(pair, [])
-            return ({"status": status} if files is MISSING else {"status": status, "files": files}), ""
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/activity", path):
+            self.activity_refs.append(query.get("ref"))
+            if query.get("ref") != "refs/heads/" + self.base_ref:
+                raise AssertionError("activity read for a branch other than the PR's base: " + str(query))
+            if self.activity is not None:
+                return self.activity, ""
+            return [{"id": 2, "before": "5" * 40, "after": self.activity_after if self.activity_after is not None else self.base_tip,
+                     "ref": query["ref"], "timestamp": self.merge_at, "activity_type": self.activity_type,
+                     "actor": {"login": "someone"}},
+                    {"id": 1, "before": "6" * 40, "after": "5" * 40, "ref": query["ref"],
+                     "timestamp": "2026-11-26T09:00:00Z", "activity_type": "pr_merge", "actor": {"login": "someone"}}], ""
+        if "/git/commits/" in path:
+            raise AssertionError("the base tip's commit date is not the base pin any more: " + path)
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/issues/12/events", path):
+            return list(self.events), ""
         if "/compare/" in path:
-            return {"status": "ahead", "files": []}, ""
+            raise AssertionError("the gate run is not judged by a compare against the base tip: " + path)
         raise AssertionError("unexpected REST path: " + path)
 
     @staticmethod
@@ -800,7 +809,7 @@ class _FakeLaneApi:
 
 
 class GateAuthorityRunTest(unittest.TestCase):
-    """The lane locates the gate through its pull_request_target workflow run, never a head check."""
+    """The lane locates the gate through its pull_request_target workflow run for the PR head."""
 
     def facts(self, api, required=("ci-gate", "gate-authority"), with_workflow=True):
         repo = Path(tempfile.mkdtemp(prefix="lane-base-"))
@@ -816,17 +825,18 @@ class GateAuthorityRunTest(unittest.TestCase):
                                                          "output_tail": "lease-tamper: class=non-slice\n"},
                                   verify_dir=verify, plan_path=api.plan, required_checks=required)
 
-    def verdict(self, *runs, app="github-actions", head_checks=(), reviews=None, compares=None,
-                compare_files=None, base_ref="main", base_tip=BASE_TIP, **kwargs):
+    def verdict(self, *runs, app="github-actions", head_checks=(), reviews=None, base_ref="main",
+                base_tip=BASE_TIP, merge_at=MERGE_AT, events=(), activity_type="pr_merge", activity_after=None,
+                activity=None, **kwargs):
         api = _FakeLaneApi(self)
-        api.base_ref, api.base_tip = base_ref, base_tip
-        api.compare_files.update(compare_files or {})
+        api.base_ref, api.base_tip, api.merge_at = base_ref, base_tip, merge_at
+        api.activity_type, api.activity_after, api.activity = activity_type, activity_after, activity
+        api.events = list(events)
         for run in runs:
             api.add_run(run, app)
         api.check_runs.extend(head_checks)
         if reviews is not None:
             api.reviews = reviews
-        api.gate_compares.update(compares or {})
         return LANE.decide(self.facts(api, **kwargs))
 
     def assert_refused(self, reason, *runs, **kwargs):
@@ -834,9 +844,14 @@ class GateAuthorityRunTest(unittest.TestCase):
         self.assertFalse(verdict["merge"], (runs, verdict))
         self.assertEqual(verdict["reason"], reason, runs)
 
-    def test_proven_gate_run_for_the_exact_head_merges_without_a_head_check(self):
+    def test_proven_gate_run_for_the_exact_head_merges(self):
         verdict = self.verdict(_gate_run())
         self.assertTrue(verdict["merge"], verdict)
+        # the genuine gate check on the head (the run's own suite) is not a spoof
+        genuine = {"name": "gate-authority", "status": "completed", "conclusion": "success", "head_sha": HEAD,
+                   "completed_at": "2026-11-27T22:06:00Z", "app": {"slug": "github-actions"},
+                   "check_suite": {"id": 502}}
+        self.assertTrue(self.verdict(_gate_run(), head_checks=[genuine])["merge"])
 
     def test_lane_reads_the_gate_from_workflow_runs_not_head_check_runs(self):
         api = _FakeLaneApi(self)
@@ -846,11 +861,11 @@ class GateAuthorityRunTest(unittest.TestCase):
                             or p.endswith("/actions/runs") for p in api.paths), api.paths)
         self.assertIn("/repos/%s/check-suites/502" % REPO, api.paths)
 
-    def test_a_same_named_check_on_the_head_commit_refuses(self):
+    def test_a_same_named_check_from_another_suite_on_the_head_commit_refuses(self):
         spoof = {"name": "gate-authority", "status": "completed", "conclusion": "success", "head_sha": HEAD,
                  "completed_at": "2026-11-27T22:10:00Z", "app": {"slug": "github-actions"},
                  "check_suite": {"id": 777}}
-        self.assert_refused("gate_authority_unproven", _gate_run(), head_checks=[spoof])
+        self.assert_refused("gate_authority_spoofed", _gate_run(), head_checks=[spoof])
         self.assert_refused("gate_authority_unproven", head_checks=[spoof])
 
     def test_runs_from_another_workflow_event_app_or_repository_do_not_count(self):
@@ -866,20 +881,34 @@ class GateAuthorityRunTest(unittest.TestCase):
         self.assert_refused("gate_authority_unproven", _gate_run(), app="some-app")
 
     def test_run_for_another_pull_request_or_another_head_does_not_count(self):
-        for spoof in (_gate_run(pull_requests=[{"number": 13, "head": {"sha": HEAD}}]),
-                      _gate_run(pull_requests=[{"number": 12, "head": {"sha": "2" * 40}}]),
-                      _gate_run(pull_requests=[]),
-                      _gate_run(pull_requests=None),
-                      _gate_run(head_sha=HEAD, pull_requests=[])):
+        for spoof in (_gate_run(head_sha="2" * 40), _gate_run(head_sha=BASE_TIP), _gate_run(head_sha=""),
+                      _gate_run(head_sha=None),
+                      _gate_run(pull_requests=[{"number": 13, "head": {"sha": HEAD}, "base": {"ref": "main"}}]),
+                      _gate_run(pull_requests=[{"number": 12, "head": {"sha": "2" * 40}, "base": {"ref": "main"}}]),
+                      _gate_run(pull_requests=[]), _gate_run(pull_requests=None)):
             self.assert_refused("gate_authority_unproven", spoof)
 
-    def test_the_newest_run_for_the_pull_request_decides(self):
+    def test_run_naming_another_base_ref_refuses(self):
+        for base in ({"ref": "x", "sha": BASE}, {"ref": "main-old", "sha": BASE}, {"ref": "", "sha": BASE},
+                     {"sha": BASE}, None):
+            pr = {"number": 12, "head": {"sha": HEAD}}
+            if base is not None:
+                pr["base"] = base
+            self.assert_refused("gate_authority_wrong_base", _gate_run(pull_requests=[pr]))
+
+    def test_a_newer_green_run_for_a_sibling_pr_with_the_same_head_never_decides(self):
+        sibling = _gate_run(id=9030, check_suite_id=506, created_at="2026-11-27T22:30:00Z",
+                            run_started_at="2026-11-27T22:30:00Z",
+                            pull_requests=[{"number": 99, "head": {"sha": HEAD}, "base": {"ref": "weak-gate", "sha": BASE}}])
+        self.assert_refused("gate_authority_not_green", _gate_run(conclusion="failure"), sibling)
+        self.assertTrue(self.verdict(_gate_run(), sibling)["merge"])
+
+    def test_the_newest_run_for_the_head_decides(self):
         older = _gate_run()
-        pushed = _gate_run(id=9010, run_number=42, check_suite_id=503, created_at="2026-11-27T22:20:00Z",
-                           run_started_at="2026-11-27T22:20:00Z",
-                           pull_requests=[{"number": 12, "head": {"sha": "3" * 40}}])
-        # a newer run judged another head (a push after this one): the older green run is stale
-        self.assert_refused("gate_authority_unproven", older, pushed)
+        # a run for some other head (an older push) never decides for this one
+        other_head = _gate_run(id=9010, run_number=42, check_suite_id=503, created_at="2026-11-27T22:20:00Z",
+                               run_started_at="2026-11-27T22:20:00Z", head_sha="3" * 40, conclusion="failure")
+        self.assertTrue(self.verdict(older, other_head)["merge"])
         for state in ({"status": "in_progress", "conclusion": None}, {"conclusion": "failure"},
                       {"conclusion": "neutral"}, {"conclusion": "skipped"}, {"conclusion": "cancelled"}):
             newer = _gate_run(id=9011, run_number=43, check_suite_id=504, created_at="2026-11-27T22:30:00Z",
@@ -900,37 +929,55 @@ class GateAuthorityRunTest(unittest.TestCase):
         for bad in (None, "", "yesterday", "2026-11-27 22:08:00"):
             self.assert_refused("gate_authority_stale", _gate_run(run_started_at=bad))
 
-    # ---- r4: the run must have judged this PR against its CURRENT base (retarget attack)
-    def test_run_from_another_base_ref_refuses(self):
-        retarget = _gate_run(head_sha=FOREIGN,
-                             pull_requests=[{"number": 12, "head": {"sha": HEAD}, "base": {"ref": "x", "sha": FOREIGN}}])
-        self.assert_refused("gate_authority_wrong_base", retarget)
-        # even if the foreign base commit were somehow on main, the base ref must match
-        self.assert_refused("gate_authority_wrong_base", retarget, compares={(FOREIGN, BASE_TIP): "ahead"})
-        for base in ({"ref": "x", "sha": BASE}, {"ref": "main-old", "sha": BASE}, {"ref": "", "sha": BASE},
-                     {"sha": BASE}, None):
-            pr = {"number": 12, "head": {"sha": HEAD}}
-            if base is not None:
-                pr["base"] = base
-            self.assert_refused("gate_authority_wrong_base", _gate_run(pull_requests=[pr]))
+    # ---- the run must have judged this PR against its CURRENT base (retarget attack)
+    def test_a_retarget_after_the_run_refuses(self):
+        later = {"event": "base_ref_changed", "created_at": "2026-11-27T22:06:00Z"}
+        earlier = {"event": "base_ref_changed", "created_at": "2026-11-27T21:30:00Z"}
+        self.assert_refused("gate_authority_wrong_base", _gate_run(), events=[later])
+        self.assert_refused("gate_authority_wrong_base", _gate_run(), events=[earlier, later])
+        self.assertTrue(self.verdict(_gate_run(), events=[earlier, {"event": "labeled", "created_at": "2026-11-27T22:30:00Z"}])["merge"])
+        for bad in ("", "yesterday", None):
+            self.assert_refused("gate_authority_unproven", _gate_run(),
+                                events=[{"event": "base_ref_changed", "created_at": bad}])
 
-    def test_run_whose_workflow_commit_is_not_on_the_current_base_refuses(self):
-        for status in ("diverged", "behind", None):
-            compares = {(FOREIGN, BASE_TIP): status} if status else {}
-            self.assert_refused("gate_authority_wrong_base", _gate_run(head_sha=FOREIGN), compares=compares)
-        for bad in (None, "", "not-a-sha"):
-            self.assert_refused("gate_authority_wrong_base", _gate_run(head_sha=bad))
+    def test_run_created_before_the_merge_that_moved_the_base_to_its_tip_refuses(self):
+        for merge_at in ("2026-11-27T22:05:01Z", "2026-11-27T22:05:00Z", "2026-11-28T00:00:00Z",
+                         "2026-11-27T17:05:01-05:00"):
+            self.assert_refused("gate_authority_wrong_base", _gate_run(), merge_at=merge_at)
+        for bad in (None, "", "yesterday", "2026-11-27 21:00:00"):
+            self.assert_refused("gate_authority_unproven", _gate_run(), merge_at=bad)
+        for bad in (None, "", "yesterday"):
+            self.assert_refused("gate_authority_unproven", _gate_run(created_at=bad))
 
-    def test_run_at_the_current_base_tip_or_an_ancestor_counts(self):
-        self.assertTrue(self.verdict(_gate_run())["merge"])                        # BASE is behind the tip
-        self.assertTrue(self.verdict(_gate_run(head_sha=BASE_TIP))["merge"])       # identical to the tip
+    def test_run_created_after_the_merge_that_moved_the_base_to_its_tip_counts(self):
+        self.assertTrue(self.verdict(_gate_run())["merge"])
+        self.assertTrue(self.verdict(_gate_run(), merge_at="2026-11-27T17:04:59-05:00")["merge"])
+        # a re-run keeps the base its event pinned: only created_at counts, never run_started_at
+        self.assert_refused("gate_authority_wrong_base",
+                            _gate_run(run_attempt=2, run_started_at="2026-11-27T23:00:00Z"),
+                            merge_at="2026-11-27T22:30:00Z")
 
-    def test_lane_measures_the_current_base_tip_and_ancestry(self):
+    def test_lane_measures_the_current_base_tip_and_the_base_branch_activity_feed(self):
         api = _FakeLaneApi(self)
         api.add_run(_gate_run())
         self.facts(api)
         self.assertIn("/repos/%s/git/ref/heads/main" % REPO, api.paths)
-        self.assertIn("/repos/%s/compare/%s...%s" % (REPO, BASE, BASE_TIP), api.paths)
+        self.assertIn("/repos/%s/activity" % REPO, api.paths)
+        self.assertEqual(api.activity_refs, ["refs/heads/main"])
+        self.assertFalse([p for p in api.paths if "/compare/" in p or "/git/commits/" in p], api.paths)
+
+    # ---- point 3 (owner decision t1810u): the newest activity entry must be a pr_merge to the current tip
+    def test_a_newest_push_or_force_push_refuses_even_when_older_than_the_run(self):
+        for kind in ("push", "force_push", "branch_creation", "merge_queue_merge", "", None):
+            self.assert_refused("gate_authority_unproven", _gate_run(), activity_type=kind)
+
+    def test_a_newest_entry_that_is_not_the_move_to_the_current_tip_refuses(self):
+        self.assert_refused("gate_authority_unproven", _gate_run(), activity_after="8" * 40)
+        self.assert_refused("gate_authority_unproven", _gate_run(), activity_after="")
+
+    def test_an_unreadable_activity_feed_refuses(self):
+        for feed in ([], {"message": "Not Found"}, "x", [None], [{"id": 1}], [{"id": 1, "timestamp": "yesterday"}]):
+            self.assert_refused("gate_authority_unproven", _gate_run(), activity=feed)
 
     def test_a_run_starting_in_the_same_second_as_a_review_is_stale(self):
         same = [{"state": "COMMENTED", "commit_id": HEAD, "body": LINE, "user": {"login": REVIEWER},
@@ -943,64 +990,69 @@ class GateAuthorityRunTest(unittest.TestCase):
                       {"status": "pending", "conclusion": None}, {"status": "requested", "conclusion": None}):
             self.assert_refused("gate_authority_not_green", _gate_run(**state))
 
-    # ---- r5: the deciding run's gate code must be byte-identical to the current base tip's
-    def _changed(self, *entries):
-        return {(BASE, BASE_TIP): list(entries)}
-
+    # ---- any base commit after the event means the gate did not see the current base
+    # The old lane compared the run's commit with the tip and refused only gate-code changes in between.  The
+    # run no longer carries the base, and a re-run cannot refresh it, so ANY newer base tip needs a new event.
     def test_gate_code_changed_on_the_base_since_the_run_refuses(self):
-        for name in GATE_CODE_FILES:
-            for status in ("modified", "added", "removed"):
-                self.assert_refused("gate_authority_stale_gate", _gate_run(),
-                                    compare_files=self._changed({"filename": name, "status": status}))
-        # a rename away from (or onto) gate code counts as a change to it
-        self.assert_refused("gate_authority_stale_gate", _gate_run(), compare_files=self._changed(
-            {"filename": "docs/old_gate.py", "previous_filename": ".github/scripts/lease_tamper.py",
-             "status": "renamed"}))
-        self.assert_refused("gate_authority_stale_gate", _gate_run(), compare_files=self._changed(
-            {"filename": ".github/workflows/review-rerun.yml", "previous_filename": "docs/x.yml",
-             "status": "renamed"}))
-        # still refused when unrelated files changed alongside
-        self.assert_refused("gate_authority_stale_gate", _gate_run(), compare_files=self._changed(
-            {"filename": "docs/readme.md", "status": "modified"},
-            {"filename": ".github/scripts/lease_tamper.py", "status": "modified"}))
+        for merge_at in ("2026-11-27T22:05:01Z", "2026-11-28T09:00:00Z"):
+            self.assert_refused("gate_authority_wrong_base", _gate_run(), merge_at=merge_at)
 
-    def test_other_base_changes_since_the_run_still_count(self):
-        unrelated = self._changed(*({"filename": n, "status": "modified"} for n in (
-            "docs/readme.md", "scripts/merge_lane_v5.py", ".github/workflows/ci.yml",
-            ".github/scripts-notes.md", ".github/workflows/gate-authority.yml.bak", "tests/test_x.py")))
-        self.assertTrue(self.verdict(_gate_run(), compare_files=unrelated)["merge"])
-        self.assertTrue(self.verdict(_gate_run(head_sha=BASE_TIP))["merge"])
-
-    def test_missing_malformed_or_truncated_compare_file_list_refuses(self):
-        for files in (MISSING, None, "x", {"filename": "docs/readme.md"},
-                      [{"status": "modified"}], [{"filename": None}], ["docs/readme.md"],
-                      [{"filename": "docs/f%d.md" % i, "status": "modified"} for i in range(300)]):
-            self.assert_refused("gate_authority_stale_gate", _gate_run(),
-                                compare_files={(BASE, BASE_TIP): files})
+    def test_other_base_changes_since_the_run_also_need_a_new_event(self):
+        self.assert_refused("gate_authority_wrong_base", _gate_run(), merge_at="2026-11-27T22:05:01Z")
+        fresh = _gate_run(id=9020, check_suite_id=505, created_at="2026-11-27T22:10:00Z",
+                          run_started_at="2026-11-27T22:10:00Z")
+        self.assertTrue(self.verdict(_gate_run(), fresh, merge_at="2026-11-27T22:05:01Z")["merge"])
 
     def test_a_pull_request_whose_base_is_not_main(self):
         release = "release/2026.11"
-        run = _gate_run(pull_requests=[{"number": 12, "head": {"sha": HEAD}, "base": {"ref": release,
-                                                                                     "sha": BASE}}])
-        on_release = {(BASE, RELEASE_TIP): "ahead"}
+        run = _gate_run(pull_requests=[{"number": 12, "head": {"sha": HEAD}, "base": {"ref": release, "sha": BASE}}])
         api = _FakeLaneApi(self)
         api.base_ref, api.base_tip = release, RELEASE_TIP
-        api.gate_compares.update(on_release)
         api.add_run(run)
         verdict = LANE.decide(self.facts(api))
         self.assertTrue(verdict["merge"], verdict)
         self.assertIn("/repos/%s/git/ref/heads/%s" % (REPO, release), api.paths)
         self.assertNotIn("/repos/%s/git/ref/heads/main" % REPO, api.paths)
-        self.assertIn("/repos/%s/compare/%s...%s" % (REPO, BASE, RELEASE_TIP), api.paths)
+        self.assertEqual(api.activity_refs, ["refs/heads/%s" % release])
         # a run that judged the PR against main does not count for a PR now based on release
-        self.assert_refused("gate_authority_wrong_base", _gate_run(), base_ref=release, base_tip=RELEASE_TIP,
-                            compares=on_release)
-        # a release-based run from a commit not on release's history does not count
-        self.assert_refused("gate_authority_wrong_base", run, base_ref=release, base_tip=RELEASE_TIP)
-        # and gate code changed on release since the run is still stale
-        self.assert_refused("gate_authority_stale_gate", run, base_ref=release, base_tip=RELEASE_TIP,
-                            compares=on_release, compare_files={(BASE, RELEASE_TIP): [
-                                {"filename": ".github/scripts/lease_tamper.py", "status": "modified"}]})
+        self.assert_refused("gate_authority_wrong_base", _gate_run(), base_ref=release, base_tip=RELEASE_TIP)
+        # the release merge landed after the run: the run did not see it
+        self.assert_refused("gate_authority_wrong_base", run, base_ref=release, base_tip=RELEASE_TIP,
+                            merge_at="2026-11-27T22:06:00Z")
+
+    # ---- D3: the refusal tells the operator the fix is a base merge (push), not a re-run.
+    # Operator consequence, stated here and in the contract: every lane merge into main moves the base tip, so it
+    # invalidates the gate proof of every OTHER open PR (their runs now pre-date the tip).  A re-run does not
+    # refresh it: it keeps the run's created_at.  Each such PR needs the base merged into its branch and pushed
+    # (a new pull_request_target event), then a fresh review at the new head if the review rule needs one.
+    def test_wrong_base_refusal_says_the_fix_is_a_base_merge_push_not_a_rerun(self):
+        later_tip = self.verdict(_gate_run(), merge_at="2026-11-27T22:05:01Z")
+        retarget = self.verdict(_gate_run(), events=[{"event": "base_ref_changed", "created_at": "2026-11-27T22:06:00Z"}])
+        for verdict in (later_tip, retarget):
+            self.assertFalse(verdict["merge"])
+            self.assertEqual(verdict["reason"], "gate_authority_wrong_base")
+            hint = verdict["hint"]
+            self.assertIn("merge the base", hint)
+            self.assertIn("push", hint)
+            self.assertIn("a re-run does not refresh the base", hint)
+            self.assertEqual(json.loads(json.dumps(verdict, sort_keys=True))["hint"], hint)
+        self.assertEqual(set(LANE.REASON_HINTS), {"gate_authority_wrong_base"})
+
+    def test_only_the_wrong_base_refusal_carries_that_hint(self):
+        for reason, verdict in (
+                ("gate_authority_not_green", self.verdict(_gate_run(conclusion="failure"))),
+                ("gate_authority_unproven", self.verdict()),
+                ("gate_authority_stale", self.verdict(_gate_run(run_started_at="2026-11-27T21:59:00Z"))),
+                ("gate_authority_spoofed", self.verdict(_gate_run(), head_checks=[
+                    {"name": "gate-authority", "status": "completed", "conclusion": "success", "head_sha": HEAD,
+                     "completed_at": "2026-11-27T22:10:00Z", "app": {"slug": "github-actions"},
+                     "check_suite": {"id": 777}}]))):
+            self.assertFalse(verdict["merge"])
+            self.assertEqual(verdict["reason"], reason)
+            self.assertNotIn("hint", verdict, reason)
+        merged = self.verdict(_gate_run())
+        self.assertTrue(merged["merge"])
+        self.assertNotIn("hint", merged)
 
     def test_gate_is_demanded_whenever_the_base_carries_the_gate_workflow(self):
         self.assert_refused("gate_authority_unproven", required=("ci-gate",))

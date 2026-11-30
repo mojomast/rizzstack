@@ -1,0 +1,61 @@
+{
+ "active_lock_reason": null,
+ "additions": 9,
+ "assignee": null,
+ "assignees": [],
+ "author_association": "CONTRIBUTOR",
+ "auto_merge": null,
+ "base": {
+  "label": "mojomast:main",
+  "ref": "main",
+  "repo": {
+   "full_name": "mojomast/rizzstack"
+  },
+  "sha": "f10ce4fb5e1ebe4b03978ec561505045d2ccf22f",
+  "user": {
+   "login": "mojomast"
+  }
+ },
+ "changed_files": 1,
+ "closed_at": "2026-11-29T15:03:03Z",
+ "comments": 0,
+ "commits": 1,
+ "created_at": "2026-11-28T19:38:58Z",
+ "deletions": 0,
+ "draft": false,
+ "head": {
+  "label": "mojomast:hermes/gaps-host-patches",
+  "ref": "hermes/gaps-host-patches",
+  "repo": {
+   "full_name": "mojomast/rizzstack"
+  },
+  "sha": "82e0c6d5ff0d7013408d7af66515ba34e9f9f849",
+  "user": {
+   "login": "mojomast"
+  }
+ },
+ "id": 5543881866,
+ "labels": [],
+ "locked": false,
+ "maintainer_can_modify": false,
+ "merge_commit_sha": "ce6afd90561d33b64001c46a656e0a0b9085e5b5",
+ "mergeable": null,
+ "mergeable_state": "unknown",
+ "merged": true,
+ "merged_at": "2026-11-29T15:03:03Z",
+ "merged_by": {
+  "login": "rizzstack-coordinator[bot]"
+ },
+ "milestone": null,
+ "number": 56,
+ "rebaseable": null,
+ "requested_reviewers": [],
+ "requested_teams": [],
+ "review_comments": 0,
+ "state": "closed",
+ "title": "docs(codemap): record the host-only app-identity patches and their hashes",
+ "updated_at": "2026-11-29T15:03:05Z",
+ "user": {
+  "login": "rizzstack-coordinator[bot]"
+ }
+}

@@ -1,0 +1,574 @@
+[
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "32d800b42ce35d6f98c70e3098a1393c19c34707",
+  "before": "ce6afd90561d33b64001c46a656e0a0b9085e5b5",
+  "id": 52386307385,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-29T20:05:57Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "ce6afd90561d33b64001c46a656e0a0b9085e5b5",
+  "before": "f10ce4fb5e1ebe4b03978ec561505045d2ccf22f",
+  "id": 52359894772,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-29T15:03:03Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "f10ce4fb5e1ebe4b03978ec561505045d2ccf22f",
+  "before": "1d3d46be4b3cdcfa9ef7ce26e67fc0dbed434cdd",
+  "id": 52274085657,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T19:33:56Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "1d3d46be4b3cdcfa9ef7ce26e67fc0dbed434cdd",
+  "before": "6d0493ba6e2003cde24dfdd70048eb43e7f3def3",
+  "id": 52271383483,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T19:01:17Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "6d0493ba6e2003cde24dfdd70048eb43e7f3def3",
+  "before": "8f3e55c6e43316eba3f10275f200d27863ed336f",
+  "id": 52257134386,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T16:13:58Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "8f3e55c6e43316eba3f10275f200d27863ed336f",
+  "before": "dee3740a5b2aaf0cf4264f06d0adffbbf1ce972a",
+  "id": 52256053427,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T16:01:28Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "dee3740a5b2aaf0cf4264f06d0adffbbf1ce972a",
+  "before": "f59633d7bec4bb95f162852ba84993f3173fc038",
+  "id": 52243044811,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T13:27:56Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "f59633d7bec4bb95f162852ba84993f3173fc038",
+  "before": "9a135b83c8a24a71a1896633466a5c456eae761d",
+  "id": 52242081696,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T13:15:54Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "9a135b83c8a24a71a1896633466a5c456eae761d",
+  "before": "e0a9685960b49a307aa419c329eff20ad5e4836c",
+  "id": 52216920610,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T07:39:32Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "e0a9685960b49a307aa419c329eff20ad5e4836c",
+  "before": "4d45e982264274e82c7a32275bfa4a9edc47bd53",
+  "id": 52216333737,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T07:30:59Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "4d45e982264274e82c7a32275bfa4a9edc47bd53",
+  "before": "661e5b304c3d1ff06862a511dd26aa3ead5ec7ba",
+  "id": 52216324706,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-28T07:30:52Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "661e5b304c3d1ff06862a511dd26aa3ead5ec7ba",
+  "before": "c363b45c7923ea7c0fe947c1c6f14259933541ed",
+  "id": 52167147627,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T20:29:07Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "c363b45c7923ea7c0fe947c1c6f14259933541ed",
+  "before": "833403cea55ea1e072c09d17d59641e186faa243",
+  "id": 52167137078,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T20:29:00Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "833403cea55ea1e072c09d17d59641e186faa243",
+  "before": "204b38b3345127847eb6fe70a4c20dbed76bd762",
+  "id": 52167131433,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T20:28:57Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "rizzstack-coordinator[bot]"
+  },
+  "after": "204b38b3345127847eb6fe70a4c20dbed76bd762",
+  "before": "316087f7da8ea01a206b4c6417c2a1599e84b35c",
+  "id": 52166239685,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T20:19:27Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "316087f7da8ea01a206b4c6417c2a1599e84b35c",
+  "before": "abf10291ca7cd21586631d28e610c79fa4123117",
+  "id": 52121292000,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T13:23:09Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "abf10291ca7cd21586631d28e610c79fa4123117",
+  "before": "3e76c77aeba336922b3cbc771569ed9f63303648",
+  "id": 52121208554,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T13:22:25Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "3e76c77aeba336922b3cbc771569ed9f63303648",
+  "before": "23e717ef4e77f0e6b816c2de28a4c7be12428d63",
+  "id": 52121145309,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T13:21:52Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "23e717ef4e77f0e6b816c2de28a4c7be12428d63",
+  "before": "ec72203d42d4f7252cf4a525d3b5e8746d1ae2df",
+  "id": 52067853641,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T04:31:27Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "ec72203d42d4f7252cf4a525d3b5e8746d1ae2df",
+  "before": "273e6bff0069b4eefc88298e7a76d90cc7ecec89",
+  "id": 52066823522,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T04:18:21Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "273e6bff0069b4eefc88298e7a76d90cc7ecec89",
+  "before": "99a5d11a07177949d63d1ecab0083421dc8bfe18",
+  "id": 52065393511,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T04:00:43Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "99a5d11a07177949d63d1ecab0083421dc8bfe18",
+  "before": "5a5d9292a3d8b206f64ce9987b7c1e14c4431dff",
+  "id": 52057278701,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-27T02:19:14Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "5a5d9292a3d8b206f64ce9987b7c1e14c4431dff",
+  "before": "7cb6351d5240ab7c38ac06c39ec14c4cd07b2ea3",
+  "id": 52027227661,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-26T20:24:29Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "7cb6351d5240ab7c38ac06c39ec14c4cd07b2ea3",
+  "before": "d89ecbe10fd95cadeb70709911fff963415ebb8f",
+  "id": 51981578303,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-26T13:44:48Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "d89ecbe10fd95cadeb70709911fff963415ebb8f",
+  "before": "f996ae82ce646b98699225b2b463ac60c6b47f6e",
+  "id": 51975711826,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-26T12:57:29Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "f996ae82ce646b98699225b2b463ac60c6b47f6e",
+  "before": "676c94954e025863021efc7505b190105a07f4ba",
+  "id": 51880178000,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-25T20:52:22Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "676c94954e025863021efc7505b190105a07f4ba",
+  "before": "86b829ae65a7937b4bd4b538df0367141cd7e985",
+  "id": 51856149173,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-25T17:27:19Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "86b829ae65a7937b4bd4b538df0367141cd7e985",
+  "before": "c8bddf867d46e0a554015b719755cd060f376bac",
+  "id": 51821860546,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-25T12:56:09Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "c8bddf867d46e0a554015b719755cd060f376bac",
+  "before": "6b2d3c6c1aa43525f035722b854595a7d0679c49",
+  "id": 51734079240,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T22:25:12Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "6b2d3c6c1aa43525f035722b854595a7d0679c49",
+  "before": "6ba36e460bb6ed1b918e175071b2e79b0db793b3",
+  "id": 51729081887,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T21:39:52Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "6ba36e460bb6ed1b918e175071b2e79b0db793b3",
+  "before": "1462c7b5f39d7b9b086d176e1116680b72ac4200",
+  "id": 51721871680,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T20:36:55Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "1462c7b5f39d7b9b086d176e1116680b72ac4200",
+  "before": "910e423677b9a9bd1008f5b7a8b9bab7f2875ae0",
+  "id": 51698960423,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T17:26:51Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "910e423677b9a9bd1008f5b7a8b9bab7f2875ae0",
+  "before": "d057e7d2c1271b03908b25b20ee8c2d03d33b274",
+  "id": 51695997776,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T17:03:59Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "d057e7d2c1271b03908b25b20ee8c2d03d33b274",
+  "before": "cf10751bbf6c8bd22d06bda7ae0d16833068889c",
+  "id": 51677494514,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T14:47:16Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "cf10751bbf6c8bd22d06bda7ae0d16833068889c",
+  "before": "258200299e5282fc1b41cf78ec236e556a430557",
+  "id": 51662005531,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T12:48:47Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "258200299e5282fc1b41cf78ec236e556a430557",
+  "before": "5ef2d443709cb1c2ec118f5005bb1ffada1ab9c9",
+  "id": 51644404498,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T10:19:39Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "5ef2d443709cb1c2ec118f5005bb1ffada1ab9c9",
+  "before": "10ef6cf9e0ed2cda421632bbb75f3dfbd280a97d",
+  "id": 51643096333,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T10:08:36Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "10ef6cf9e0ed2cda421632bbb75f3dfbd280a97d",
+  "before": "ecce02981feafccbdbfa825d055d05a9dd3a524b",
+  "id": 51642223972,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T10:01:19Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "ecce02981feafccbdbfa825d055d05a9dd3a524b",
+  "before": "7d094651c0372ecf9767cd80d1fb68b79e774c5b",
+  "id": 51638999645,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T09:33:57Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "7d094651c0372ecf9767cd80d1fb68b79e774c5b",
+  "before": "7832cb11f9f5cd1a1b8e1b8f6b3a1ca19a92ccbf",
+  "id": 51636274600,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T09:10:26Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "7832cb11f9f5cd1a1b8e1b8f6b3a1ca19a92ccbf",
+  "before": "4c88250b026654def62517dcfa77b05a3f659f45",
+  "id": 51636199460,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T09:09:48Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "4c88250b026654def62517dcfa77b05a3f659f45",
+  "before": "904dc9c7c91ceba882c4b5be6ab39a0d63c32a0a",
+  "id": 51636088109,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T09:08:49Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "904dc9c7c91ceba882c4b5be6ab39a0d63c32a0a",
+  "before": "45051af9085ba11b36d5af6916a48ffacb70028d",
+  "id": 51635974225,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T09:07:50Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "45051af9085ba11b36d5af6916a48ffacb70028d",
+  "before": "9baec533b2777ddf4780607bd22fe5adbaab76b8",
+  "id": 51630612871,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T08:19:51Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "9baec533b2777ddf4780607bd22fe5adbaab76b8",
+  "before": "fef4cb1d624f9a3452f942a53f4cdaf8a8a275e9",
+  "id": 51625903957,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-24T07:35:01Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "fef4cb1d624f9a3452f942a53f4cdaf8a8a275e9",
+  "before": "64befef058849a04378cd9de4468c9d1341fac10",
+  "id": 50903170600,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-18T21:28:59Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "64befef058849a04378cd9de4468c9d1341fac10",
+  "before": "ce215be0e07dda00a35152b4df5dd70008d5c91e",
+  "id": 50778887407,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-18T03:20:37Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "ce215be0e07dda00a35152b4df5dd70008d5c91e",
+  "before": "3f1c6f867219d8b4592fc2e03da7deccbabed277",
+  "id": 50765327441,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-18T00:47:57Z"
+ },
+ {
+  "activity_type": "pr_merge",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "3f1c6f867219d8b4592fc2e03da7deccbabed277",
+  "before": "f70754cce953117bf734588ec1a6f833b2009324",
+  "id": 50715855660,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-17T17:24:17Z"
+ },
+ {
+  "activity_type": "push",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "f70754cce953117bf734588ec1a6f833b2009324",
+  "before": "5bf517453ee48b3c29ac0d3a31d29968bccc8ce6",
+  "id": 50581167224,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-16T20:40:30Z"
+ },
+ {
+  "activity_type": "push",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "5bf517453ee48b3c29ac0d3a31d29968bccc8ce6",
+  "before": "2c599cb67500bb2301c546f6b2a09a32c35b5887",
+  "id": 50580804962,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-16T20:37:26Z"
+ },
+ {
+  "activity_type": "branch_creation",
+  "actor": {
+   "login": "mojomast"
+  },
+  "after": "2c599cb67500bb2301c546f6b2a09a32c35b5887",
+  "before": "0000000000000000000000000000000000000000",
+  "id": 50556399431,
+  "ref": "refs/heads/main",
+  "timestamp": "2026-11-16T17:13:25Z"
+ }
+]
