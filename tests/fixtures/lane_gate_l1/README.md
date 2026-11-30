@@ -27,15 +27,19 @@ it clones a recorded object and changes only the named field, and says so in the
 | check_suite_125252662876.json | check-suites/125252662876 (the pull_request-event suite; box, read-only) | bd4554ef2311c20f | 9de148f415d86251 |
 | pull_57.json | pulls/57 (the C1 lease PR, merged; box, read-only) | 7ca07ad7da85db03 | 5fcd6460537c4ab1 |
 | activity_main_at_32d800b4.json | activity?ref=refs/heads/main&per_page=100 (52 entries; main at 32d800b4; box, read-only) | 588d5b5b8659b245 | 3c4c9329d31c6ac5 |
-| commits_head_pulls_clean.json | **not recorded**: rebuilt from pulls/56 (recorded) in the pulls/{n} shape; one PR (#56) | - | - |
-| commits_head_pulls_sibling_closed.json | **not recorded**: rebuilt from pulls/56; #56 plus a second CLOSED PR (#99, id/number changed only) on the same head | - | - |
-| commits_head_pulls_unreadable.json | **not recorded**: a scrubbed 404 body (`{"message": "Not Found"}`, documentation_url removed) | - | - |
+| commits_pulls_bundlebees_576fc1ed.json | commits/576fc1ed.../pulls (a CLOSED PR's head; literal `[]`) | 4f53cda18c2baa0c | 37517e5f3dc66819 |
+| pulls_head_lease_preauth_conditions.json | pulls?state=all&head=mojomast:lease/preauth-conditions&per_page=100 (two CLOSED PRs: #59, #57) | acb334b3edd59eb1 | b2c27bdbbeaadf58 |
+| pulls_head_lease_ledger_watch.json | pulls?state=all&head=mojomast:lease/ledger-watch&per_page=100 (one OPEN PR: #198) | 69a77a6131124fc0 | 6421d82325c94e49 |
+| pulls_404_body.json | a real 404 response body (`documentation_url` removed) | 2d7a904f2d50ddea | 2ec3d3b2dd836615 |
 
-The A1 fixtures (`commits_head_pulls_*`) are the one exception to "nothing is hand-written": the box's materials
-contain no recording of `GET /repos/{repo}/commits/{head}/pulls` (only `pulls/56` and `pulls/57`). They are the
-recorded `pull_56.json` object — the same `pulls/{n}` response shape the endpoint returns — scrubbed as before,
-with the sibling a clone that changes only `id` and `number`. The unreadable case is a 404 body with the URL
-removed. The tests serve them as the paged endpoint response; a full page is cloned in test code.
+The A1 recordings (2026-11-29, read-only): `GET /repos/{repo}/pulls?state=all&head={owner}:{ref}&per_page=100`
+returned two CLOSED PRs on `lease/preauth-conditions` — #59 (created 21:48:05Z, merged 21:57:33Z) and #57 (the C1
+lease PR, created 19:55:52Z, merged 20:05:57Z) — and one OPEN PR on `lease/ledger-watch` (#198 on
+`mojomast/workflow`). `GET /repos/{repo}/commits/{head}/pulls` returned the literal `[]` for the closed PR head
+`576fc1ed…` (recorded on `mojomast/bundlebees`): for a commit that is not on the default branch GitHub lists only
+OPEN PRs there, so that endpoint cannot see the closed sibling. The 404 body is a real response. Scrubbed like the
+rest: `number`, `state`, `head.ref`, `head.sha`, `base.ref`, `base.sha` and the timestamps are kept; every URL,
+`node_id`, user login/avatar, repo name/owner, id, title and body is removed or `"scrubbed"`.
 
 Recording of the open C1 lease PR (#57, owner decision t1813u): the run files, the head's check runs, the runs list and the
 issue events were recorded by Hermes on 2026-11-29 (run 46303623366: attempt 1 a failure created 19:55:55Z, attempt 3 a

@@ -765,8 +765,15 @@ class _FakeLaneApi:
         if path.endswith("/check-runs"):
             self.assertion_head(path)
             return {"total_count": len(self.check_runs), "check_runs": self.check_runs}, ""
+        if re.fullmatch(r"/repos/[^/]+/[^/]+/pulls", path):
+            # A1: every PR on the PR's head branch, any state.  This fake's world has this PR only.
+            if query.get("head") != "%s:%s" % (REPO.split("/")[0], HEAD_BRANCH):
+                raise AssertionError("branch list read for another head: " + str(query))
+            return [{"number": 12, "state": "open", "head": {"sha": HEAD, "ref": HEAD_BRANCH},
+                     "base": {"ref": self.base_ref, "sha": BASE}}], ""
         if re.fullmatch(r"/repos/[^/]+/[^/]+/commits/[0-9a-f]{40}/pulls", path):
-            # A1: every PR that contains the head commit, any state.  This fake's world has this PR only.
+            # A1's additional check: the OPEN PRs GitHub lists for the head commit.  This fake's world has this
+            # PR only (an empty list is fine too; a closed sibling is invisible to this endpoint by design).
             if not path.endswith("/commits/%s/pulls" % HEAD):
                 raise AssertionError("pull requests read for something other than the PR head: " + path)
             return [{"number": 12, "head": {"sha": HEAD, "ref": HEAD_BRANCH},
