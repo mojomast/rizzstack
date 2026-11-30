@@ -1091,5 +1091,38 @@ class SiblingPrOnTheHeadTest(LaneGateL1Case):
             self.assertEqual(LANE.gate_authority_state(gate, HEAD, [])[:2], (False, "gate_authority_unproven"), value)
 
 
+class MalformedEntryShapeTest(LaneGateL1Case):
+    """A2/A3: shapes that cannot bind the run are named refusals -- never a crash and never an accidental trust."""
+
+    def entry(self):
+        return copy.deepcopy(self.api.run["pull_requests"][0])
+
+    def test_a_pull_requests_array_that_is_one_matching_dict_is_unproven(self):
+        self.assert_trusted()                       # control: the one-entry list is the trusted shape
+        self.api.run["pull_requests"] = self.entry()   # the entry dict itself, not the list GitHub returns
+        self.assert_refused("gate_authority_unproven")
+
+    def test_an_entry_whose_head_or_base_is_not_an_object_is_refused(self):
+        for field, bad, reason in (("head", "x", "gate_authority_unproven"),
+                                   ("head", [], "gate_authority_unproven"),
+                                   ("head", 7, "gate_authority_unproven"),
+                                   ("base", "x", "gate_authority_wrong_base"),
+                                   ("base", [], "gate_authority_wrong_base"),
+                                   ("base", 7, "gate_authority_wrong_base")):
+            self.setUp()
+            self.assert_trusted()                   # control: the one-entry run is the trusted gate
+            entry = self.entry()
+            entry[field] = bad
+            self.api.run["pull_requests"] = [entry]
+            self.assert_refused(reason)
+
+    def test_the_gate_authority_facts_docstring_describes_the_measured_facts(self):
+        # A3: the docstring still says every run's commit is compared with the base tip and that ancestry is
+        # proved.  After L1 the function measures head_pulls and the base activity and reads no compare.
+        doc = LANE.gate_authority_facts.__doc__ or ""
+        self.assertIn("head_pulls", doc)
+        self.assertNotIn("compared with the pull request's current base tip", doc)
+
+
 if __name__ == "__main__":
     unittest.main()
