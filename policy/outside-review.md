@@ -126,39 +126,55 @@ verdict is also recorded as signed REVIEW evidence (`hermes bundlebees tdd revie
 
 Since 2026-11-30 the role can also be filled by a **review host**: a separate machine running the
 reviewerbee package, which reviews with an OpenAI model through the operator's existing OpenCode
-login. Its model family is `openai`. It follows the routing, validation, posting and recording
-rules above, with these specifics.
+login. Its model family is `openai`. Its results aren't yet `rizzstack.review-verdict/1`
+verdicts, so the schema check in the validation list above can't apply; the host-specific checks
+below replace it. Routing, posting rules and recording otherwise follow the sections above.
 
 - **Request.** The coordinator connects over SSH with a key that is limited to one forced command
   and to the coordinator's source address. The only input is
-  `review <owner/repo> <pr number> <head sha>`. The coordinator can't supply evidence, claims or
-  instructions, so it can't shape the review; the host fetches the PR itself with a read-only
-  token. The same head returns a cached result. Requests run one at a time.
+  `review <owner/repo> <pr number> <head sha>`. The coordinator can't add a prompt, claims or
+  evidence of its own; the host fetches the PR itself with a read-only token. The PR's title, body
+  and files are still author-controlled, and the review treats them as untrusted. Requests run one
+  at a time.
+- **Repeats.** A repeat request returns the stored review only when the packed input is
+  byte-identical: same PR title and body, base, head, rubric, lessons and package version. If any
+  of them changed, the host reviews again.
 - **What the model sees.** One prompt, with no tools: the diff, selected changed-file text, PR
   title and body, mechanical checks, an optional codemap slice, the owner's rubric and the lessons
   scoped to that repository. Credential-shaped strings are replaced with `[REDACTED:<rule>]`. A
   private-key header, or the host's own token, stops the review before anything is sent.
 - **What it doesn't see yet.** Check runs, prior reviews, verify records, leases and contracts:
   the rest of the packet described in `skills/rizzstack-outside-review/SKILL.md`. The review lists
-  them under *Not checked*. A host approval doesn't mean they were verified; the gate's mechanical
-  checks still have to pass before the owner is asked.
+  them under *Not checked*. So the host's approval only counts where that evidence isn't needed.
+  A slice PR, a PR that adds or changes a lease or contract, and a PR whose review lists under
+  *Not checked* something a finding depends on are `needs_owner`: nothing is posted, and the
+  owner decides or a full-packet reviewer is dispatched.
 - **Output.** JSON with `ok`, `repo`, `pr`, `head`, `model`, `cached`, `verdict`, `review_sha256`,
   `redactions` and `review`. The review is Markdown that starts with `VERDICT: APPROVE` or
-  `VERDICT: REQUEST_CHANGES`, followed by Blocking, Non-blocking and Not checked. It is not yet a
-  `rizzstack.review-verdict/1` verdict, so the coordinator maps it as below.
+  `VERDICT: REQUEST_CHANGES`, followed by Blocking, Non-blocking and Not checked.
 - **Routing.** Not for a PR where any author family is `openai` (including coordinator commits
   when the coordinator runs an OpenAI model) or `unknown`: those go to the owner or another
   reviewer (`review_not_independent`).
-- **Validation, besides the list above.** `ok` is true, the review's first line is one of the two
-  `VERDICT:` lines, and the PR's live head still equals `head`. A non-empty `redactions` list
-  (rule, path, line; never the value) blocks posting an approval until the owner has said the
-  redacted strings are test fixtures or examples.
-- **Posting.** As `rizzstack-reviewer`, with the canonical first line and `model family openai`.
-  A change request takes its title from the first Blocking finding. The body is the review
-  verbatim, then model, cached, `review_sha256` and redactions. `post_mode` is `auto_reject` until
-  shadow calibration is complete.
+- **Validation.** All of these, or nothing is posted (re-request once, then report to the owner):
+  - `ok` is true, and `repo`, `pr` and `head` equal the request;
+  - the review's first line is `VERDICT: APPROVE` or `VERDICT: REQUEST_CHANGES`, and the JSON
+    `verdict` says the same (`APPROVE` or `REQUEST_CHANGES`); a mismatch is refused, never resolved
+    either way;
+  - `REQUEST_CHANGES` has at least one Blocking finding, and `APPROVE` has none;
+  - `redactions` is a list of `{rule, path, line, length}` entries, never values. A non-empty list
+    blocks posting an approval until the owner has said the redacted strings are test fixtures or
+    examples;
+  - the PR's live head still equals `head` at posting time.
+- **Posting.** With the canonical first line and `model family openai`; a change request takes its
+  title from the first Blocking finding. The body is the review verbatim, then model, cached,
+  `review_sha256` and redactions. Until the reviewer poster exists (`policy/identities.md`,
+  migration step 3), host verdicts are posted from the owner's account after the owner's yes for
+  each batch, the same way other outside reviews are posted today. The coordinator never posts
+  them under its own identity and never uses the reviewer key to relay them. Once the poster
+  exists, it posts them as `rizzstack-reviewer` with `post_mode` `auto_reject` until shadow
+  calibration is complete.
 - **Recording.** One campaign-record line per verdict, as above, with the host's `review_sha256`
-  in place of an attempt id.
+  in place of an attempt id, and the post status (including "withheld" and why).
 
 Two follow-ups make this backend a full peer of review bees: the host builds the standard packet
 (with bundlebees' review-packet builder) and returns a `rizzstack.review-verdict/1` verdict, so the
