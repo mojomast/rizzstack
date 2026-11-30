@@ -1148,6 +1148,57 @@ class SiblingPrOnTheHeadTest(LaneGateL1Case):
         self.api.head_branch_pulls = fixture("pulls_head_lease_preauth_conditions.json")
         self.assert_refused("gate_authority_unproven")                    # a sibling: the sibling rule decides first
 
+    # ---- the requests themselves, and the malformed entries of both lists
+
+    def test_both_pull_lists_are_requested_with_state_all_and_per_page_100(self):
+        self.assert_trusted()
+        branch_calls = self.branch_pull_calls()
+        commits_calls = self.commits_head_pull_calls()
+        self.assertTrue(branch_calls, self.api.calls)
+        self.assertTrue(commits_calls, self.api.calls)
+        self.assertEqual({path for path, _query in branch_calls}, {"/repos/%s/pulls" % REPO})
+        self.assertEqual({path for path, _query in commits_calls},
+                         {"/repos/%s/commits/%s/pulls" % (REPO, HEAD)})
+        # the exact query the lane must send: CLOSED siblings are invisible to state=open, and an
+        # unpaged read misses a sibling that only a later page carries
+        self.assertEqual(branch_calls[0][1],
+                         {"state": "all", "head": "%s:%s" % (OWNER, self.api.pr["head"]["ref"]),
+                          "per_page": "100"})
+        self.assertEqual(commits_calls[0][1], {"state": "all", "per_page": "100"})
+
+    def test_an_unreadable_commits_head_pull_list_is_unproven(self):
+        self.assert_trusted()                                             # control: the readable [] adds no refusal
+        self.api.fail = {"/commits/%s/pulls" % HEAD}                      # FetchError for the additional check
+        self.assert_refused("gate_authority_unproven")                    # never treated as an empty list
+
+    def test_a_branch_list_entry_that_is_not_an_object_is_unproven_not_dropped(self):
+        for payload in ([None], ["not-a-dict"]):
+            self.setUp()
+            self.assert_trusted()                                         # control: the recorded one-PR page
+            self.api.head_branch_pulls = payload
+            self.assert_refused("gate_authority_unproven")                # no entry is silently dropped
+
+    def test_a_branch_list_entry_without_a_numeric_number_is_unproven_not_dropped(self):
+        for payload in ([{"number": None}], [{"number": "99"}], [{"number": True}]):
+            self.setUp()
+            self.assert_trusted()                                         # control: the recorded one-PR page
+            self.api.head_branch_pulls = payload
+            self.assert_refused("gate_authority_unproven")                # a non-numeric number is unreadable
+
+    def test_a_commits_head_pull_entry_that_is_not_an_object_is_unproven_not_dropped(self):
+        for payload in ([None], ["not-a-dict"]):
+            self.setUp()
+            self.assert_trusted()                                         # control: the recorded [] adds no refusal
+            self.api.head_pulls = payload
+            self.assert_refused("gate_authority_unproven")                # no entry is silently dropped
+
+    def test_a_commits_head_pull_entry_without_a_numeric_number_is_unproven_not_dropped(self):
+        for payload in ([{"number": None}], [{"number": "99"}], [{"number": True}]):
+            self.setUp()
+            self.assert_trusted()                                         # control: the recorded [] adds no refusal
+            self.api.head_pulls = payload
+            self.assert_refused("gate_authority_unproven")                # a non-numeric number is unreadable
+
 
 class RecordedBranchPullsTest(LaneGateL1Case):
     """A1(b) on the real recordings: two CLOSED PRs on one head branch and one OPEN PR on another.
@@ -1155,13 +1206,62 @@ class RecordedBranchPullsTest(LaneGateL1Case):
     ``pulls_head_lease_preauth_conditions.json`` is what GitHub returned for
     ``pulls?state=all&head=mojomast:lease/preauth-conditions`` -- #59 and #57, both closed.  This test's PR is
     #57 (the C1 lease PR), so #59 is the closed sibling the commits endpoint cannot see.  The clean recording,
-    ``pulls_head_lease_ledger_watch.json``, holds the one open PR #198; the decision is exercised on the facts a
-    #198-shaped world would carry, with the recorded run re-pointed to the PR the recording names (number, head
-    sha, head branch and base only).
+    ``pulls_head_lease_ledger_watch.json``, holds the one OPEN PR #198 on lease/ledger-watch.  Its world is
+    built as a minimal, coherent facts document instead of re-pointing the #57 facts: the #57 document's base
+    activity is #57's merge, its head checks belong to #57's head and its run id and timestamps are #57's, so
+    changing only the branch list would refuse for reasons unrelated to the rule under test.  The recording
+    supplies the PR number, head sha, base sha and the one-entry branch page; the recorded gate run is
+    re-pointed to that head and branch (id and suite kept), and main's newest activity entry is the recorded
+    ``pr_merge`` re-pointed to the #198 base sha.
     """
 
     api_class = RecordedApi57
     number, head, run_id = NUMBER_57, HEAD_57, RUN_ID_57
+
+    def clean_gate(self, listing):
+        """The minimal facts document gate_authority_state reads for the #198-shaped world."""
+        pr = listing[0]
+        head, base_sha = pr["head"]["sha"], pr["base"]["sha"]
+        merge = copy.deepcopy(fixture("activity_main_at_32d800b4.json")[0])
+        merge["after"] = base_sha                                     # main moved to the base #198 names
+        entry = {"number": 198, "head": {"ref": "lease/ledger-watch", "sha": head},
+                 "base": {"ref": "main", "sha": base_sha}}
+        run = {
+            "id": RUN_ID_57,
+            "path": ".github/workflows/gate-authority.yml",
+            "event": "pull_request_target",
+            "app": "github-actions",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": head,
+            "head_branch": "lease/ledger-watch",
+            "check_suite_id": RUN_SUITE_57,
+            "created_at": "2026-11-30T02:10:00Z",                # after the recorded merge and #198's creation
+            "run_started_at": "2026-11-30T02:11:00Z",
+            "pull_requests": [entry],
+            "repository": {"full_name": REPO},
+            "head_repository": {"full_name": REPO},
+            # fields the RED shell of gate_authority_state reads too, so this document is not refused for a
+            # missing fact unrelated to the branch list
+            "compare_status": "ahead",
+            "compare_files_present": True,
+            "compare_files": [],
+        }
+        return {
+            "demanded": True,
+            "error": False,
+            "number": 198,
+            "repo": REPO,
+            "base_ref": "main",
+            "base_tip": base_sha,
+            "head_ref": "lease/ledger-watch",
+            "base_activity": merge,
+            "base_ref_changes": [],
+            "head_gate_checks": [{"check_suite_id": RUN_SUITE_57}],
+            "head_pulls": [copy.deepcopy(pr)],                    # an OPEN head lists its own PR
+            "head_branch_pulls": copy.deepcopy(listing),
+            "runs": [run],
+        }
 
     def test_the_recorded_two_closed_prs_on_the_head_branch_are_unproven(self):
         listing = fixture("pulls_head_lease_preauth_conditions.json")
@@ -1176,16 +1276,13 @@ class RecordedBranchPullsTest(LaneGateL1Case):
         listing = fixture("pulls_head_lease_ledger_watch.json")
         self.assertEqual([(pr["number"], pr["state"], pr["head"]["ref"]) for pr in listing],
                          [(198, "open", "lease/ledger-watch")])
-        head, base_sha = listing[0]["head"]["sha"], listing[0]["base"]["sha"]
-        gate = self.facts()["gate_authority"]
-        gate.update(number=198, head_ref="lease/ledger-watch",
-                    head_pulls=fixture("commits_pulls_bundlebees_576fc1ed.json"), head_branch_pulls=listing)
-        gate["runs"][0].update(head_sha=head, head_branch="lease/ledger-watch",
-                               pull_requests=[{"number": 198, "head": {"ref": "lease/ledger-watch", "sha": head},
-                                               "base": {"ref": "main", "sha": base_sha}}])
-        self.assertEqual(LANE.gate_authority_state(gate, head, []), (True, None, RUN_ID))
+        gate = self.clean_gate(listing)
+        head = listing[0]["head"]["sha"]
+        self.assertEqual(LANE.gate_authority_state(gate, head, []), (True, None, RUN_ID_57))
+        self.assertEqual(len(gate["runs"][0]["pull_requests"]), 1)       # the run still names this PR alone
         gate["head_branch_pulls"] = listing + [{**listing[0], "number": 199}]   # only the number changes
-        self.assertEqual(LANE.gate_authority_state(gate, head, [])[:2], (False, "gate_authority_unproven"))
+        self.assertEqual(LANE.gate_authority_state(gate, head, []),
+                         (False, "gate_authority_unproven", RUN_ID_57))
 
 
 class MalformedEntryShapeTest(LaneGateL1Case):
