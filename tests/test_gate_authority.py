@@ -422,7 +422,7 @@ def gate_workflow_violations(text):
         bad.append("trigger_not_pull_request_target_only")
     elif not GATE_REQUIRED_TYPES <= set(on["pull_request_target"]["types"]):
         bad.append("trigger_types_incomplete")
-    if doc.get("permissions") != {"contents": "read"}:
+    if doc.get("permissions") != {"contents": "read", "issues": "read"}:
         bad.append("permissions_not_contents_read")
     jobs = doc.get("jobs")
     if not (isinstance(jobs, dict) and set(jobs) == {"gate-authority"}):
