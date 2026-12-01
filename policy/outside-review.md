@@ -145,17 +145,27 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   private-key header, or the host's own token, stops the review before anything is sent.
 - **What it doesn't see yet.** Check runs, prior reviews, verify records, leases and contracts:
   the rest of the packet described in `skills/rizzstack-outside-review/SKILL.md`. The review lists
-  them under *Not checked*. So a host **approval** only counts where that evidence isn't needed.
-  It is `needs_owner` (nothing posted; the owner decides or a full-packet reviewer is dispatched)
-  when the PR is a slice, adds or changes a lease or contract, or its review lists under *Not
-  checked* something a finding depends on. It is also `needs_owner` when the coordinator can't
-  show, from the PR's reviews on GitHub and the campaign record, that every earlier change request
-  on the PR (from any reviewer) has been answered by a later approval or by the owner. The host
-  can't see blockers it never reviewed, so their absence from its review proves nothing. A host
-  **change request** stays postable: its blockers stand on the evidence it cites.
-- **Output.** JSON with `ok`, `repo`, `pr`, `head`, `model`, `cached`, `verdict`, `review_sha256`,
-  `redactions` and `review`. The review is Markdown that starts with `VERDICT: APPROVE` or
-  `VERDICT: REQUEST_CHANGES`, followed by Blocking, Non-blocking and Not checked.
+  them under *Not checked*. A host can't make a finding about evidence it never saw, so what it
+  lists can't decide whether its approval is enough. Two coordinator checks decide instead, from
+  trusted sources rather than from the review:
+  - **Required evidence.** From the gate's class and the changed paths: a slice, or a PR that adds
+    or changes a lease or contract, needs evidence the host doesn't have. A host approval for it is
+    `needs_owner` (nothing posted; the owner decides or a full-packet reviewer is dispatched). For
+    any other PR, the packed evidence is the whole basis of the review.
+  - **Earlier blockers.** Every Blocking finding of every earlier change request on the PR, from
+    any reviewer (its reviews on GitHub and the campaign record), gets an explicit disposition:
+    *resolved*, citing the commit and the changed lines the coordinator checked against it; or
+    *dismissed by the owner*, in the owner's own words on the PR. A later approval doesn't count as
+    a disposition by itself. Any blocker without one makes a host approval `needs_owner`. The
+    disposition table goes in the campaign record and in the body of the posted approval.
+
+  A host **change request** stays postable: its blockers stand on the evidence it cites.
+- **Output.** JSON with `ok`, `repo`, `pr`, `head`, `model`, `cached`, `verdict`, `prompt_sha256`,
+  `review_sha256`, `cache_key`, `redactions` and `review`. `prompt_sha256` is the SHA-256 of the
+  exact redacted prompt the host published to its broker (routing line included); `cache_key`
+  binds that digest to the repository, PR, head and model. The review is Markdown that starts
+  with `VERDICT: APPROVE` or `VERDICT: REQUEST_CHANGES`, followed by Blocking, Non-blocking and
+  Not checked.
 - **Routing.** Not for a PR where any author family is `openai` (including coordinator commits
   when the coordinator runs an OpenAI model) or `unknown`: those go to the owner or another
   reviewer (`review_not_independent`).
@@ -168,6 +178,8 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
     with numbered findings or the word `none`; a missing or unparseable section is refused, never
     read as empty;
   - `REQUEST_CHANGES` has at least one Blocking finding, and `APPROVE` has `none`;
+  - `prompt_sha256`, `review_sha256` and `cache_key` are present, each 64 lowercase hex
+    characters; a missing or malformed digest is refused;
   - `review_sha256` recomputes: SHA-256 over the ASCII bytes `review-v1`, one NUL byte, the 32
     raw bytes of `prompt_sha256` (hex-decoded), then the UTF-8 bytes of `review` exactly as
     returned;
@@ -177,8 +189,8 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   - the PR's live head still equals `head` at posting time.
 - **Posting.** With the canonical first line and `model family openai`; a change request takes its
   title from the first Blocking finding. The body is the review verbatim, then model, cached,
-  `review_sha256` and redactions. Until the reviewer poster exists (`policy/identities.md`,
-  migration step 3), host verdicts are posted from the owner's account after the owner's yes for
+  `prompt_sha256`, `review_sha256` and redactions, and for an approval the disposition table.
+  Until the reviewer poster exists (`policy/identities.md`, migration step 3), host verdicts are posted from the owner's account after the owner's yes for
   each batch, the same way other outside reviews are posted today. The coordinator never posts
   them under its own identity and never uses the reviewer key to relay them. Once the poster
   exists, it posts them as `rizzstack-reviewer` with `post_mode` `auto_reject` until shadow
