@@ -1734,3 +1734,68 @@ class GateClassLineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class _FakeApi:
+    """Minimal GitHub HTTP double: first URL substring match wins, else 404."""
+
+    def __init__(self, responses=None):
+        self.responses = dict(responses or {})
+        self.calls = []
+
+    def __call__(self, url, token):
+        self.calls.append(url)
+        for marker, value in self.responses.items():
+            if marker in url:
+                if isinstance(value, Exception):
+                    raise value
+                return value
+        raise lane.FetchError("%s: HTTP Error 404: Not Found" % url)
+
+
+class TestVerifyRecordScope(unittest.TestCase):
+    """ACDD merge-lane-verify-scope: shared verify records must not abort the lane.
+
+    The verify store is shared across repositories, and most records carry no
+    ``repo`` field.  A record that does not resolve in *this* repository is not
+    evidence about this pull request: it must be reported as not applicable,
+    never turned into ``facts_unavailable`` for the whole lane.  A record that
+    does resolve but whose compare cannot be read still fails closed.
+    """
+
+    REPO = "mojomast/rizzstack"
+
+    def collect(self, records, responses=None):
+        api = _FakeApi(responses)
+        compare = lane.collect_compare(
+            self.REPO, HEAD, records, "test-token", api_url="https://api.test", http=api
+        )
+        return compare, api
+
+    def test_foreign_sha_is_not_applicable(self):
+        compare, api = self.collect([{"sha": OLDER, "ok": True}])
+        self.assertEqual(len(api.calls), 1)
+        self.assertIn(OLDER, compare)
+        self.assertEqual(compare[OLDER]["status"], "not_applicable")
+
+    def test_foreign_repo_record_is_skipped(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/bundlebees"}]
+        )
+        self.assertEqual(compare, {})
+        self.assertEqual(api.calls, [])
+
+    def test_unreadable_existing_record_fails_closed(self):
+        # The sha resolves, so the compare is attempted and its failure is fatal.
+        with self.assertRaises(lane.FetchError):
+            self.collect(
+                [{"sha": OLDER, "ok": True}],
+                {"compare": lane.FetchError("https://api.test: HTTP Error 502")},
+            )
+
+    def test_matching_record_still_counts(self):
+        compare, _api = self.collect(
+            [{"sha": OLDER, "ok": True}],
+            {"compare": ({"status": "ahead", "files": [{"filename": "CHANGELOG.md"}]}, "")},
+        )
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+        self.assertEqual(compare[OLDER]["files"], ["CHANGELOG.md"])
