@@ -1,0 +1,381 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "regression": false,
+      "statement": "A contract that records approval_comment_id and approval_pr is accepted when the comment fetched by that id is authored by mojomast, sits on that pull request, and carries exactly the approved body for this contract.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_matching_owner_comment_is_accepted"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "regression": false,
+      "statement": "The comment body is compared after leading and trailing whitespace is trimmed.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_the_comment_body_is_trimmed_before_comparison"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "regression": false,
+      "statement": "A comment body naming another hash, another contract id, upper-case APPROVED, extra prose, or no colon is refused with contract_approval_mismatch.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_different_body_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "regression": false,
+      "statement": "A comment authored by the reviewer app, the coordinator app, an empty login or no login is refused with contract_approval_mismatch.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_non_owner_author_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "regression": false,
+      "statement": "A comment that belongs to a pull request other than the recorded approval_pr is refused with contract_approval_mismatch.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_comment_on_another_pull_request_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-006",
+      "regression": false,
+      "statement": "review.approved_by must contain the trimmed comment body verbatim; an approved_by without it is refused with contract_approval_mismatch.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_approved_by_must_quote_the_comment_verbatim"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-007",
+      "regression": false,
+      "statement": "review.approved_by must start with the literal prefix 'Kyle (owner) typed:'; a date before the colon is refused with contract_approval_mismatch.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_approved_by_must_use_the_literal_owner_prefix"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-008",
+      "regression": false,
+      "statement": "A contract carrying approval_pr without approval_comment_id, or approval_comment_id without approval_pr, is refused with contract_approval_missing.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_one_field_without_the_other_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-009",
+      "regression": false,
+      "statement": "A contract with neither approval field keeps the legacy path (status frozen/approved plus a non-empty approved_by) and makes no API call.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_contract_without_the_fields_keeps_the_legacy_path"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-010",
+      "regression": false,
+      "statement": "A strict contract evaluated without a token is refused with contract_approval_unreadable before any HTTP call is attempted.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_missing_token_refuses_before_any_call"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-011",
+      "regression": false,
+      "statement": "A transport failure or an unparseable response is refused with contract_approval_unreadable.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_transport_failure_refuses"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-012",
+      "regression": false,
+      "statement": "A response that is not a JSON object is refused with contract_approval_unreadable.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_non_object_response_refuses"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-013",
+      "regression": false,
+      "statement": "An approval_comment_id that is not 1-20 ASCII digits (superscript, 5000 digits, sign, spaces, empty, null, float, bool) is refused with contract_approval_mismatch and never raises.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_malformed_comment_id_refuses_without_raising"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-014",
+      "regression": false,
+      "statement": "approved_contract() itself runs the owner-comment check: a contract on base with a foreign author is refused, and the same contract with the owner comment returns the contract and path.",
+      "tests": [
+        "tests/test_owner_approvals.py::ApprovedContractWiringTest::test_approved_contract_runs_the_owner_comment_check"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-015",
+      "regression": false,
+      "statement": "approved_contract() called without a token refuses a strict contract with contract_approval_unreadable, so a local run cannot bypass the check.",
+      "tests": [
+        "tests/test_owner_approvals.py::ApprovedContractWiringTest::test_approved_contract_without_a_token_refuses_for_a_strict_contract"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-016",
+      "regression": false,
+      "statement": "independent_review() accepts a bot-posted owner-form approval that carries exactly one disclosure line naming the owner's review at the same head, and refuses the same relay without it.",
+      "tests": [
+        "tests/test_owner_approvals.py::RelayedOwnerApprovalTest::test_a_disclosed_relay_is_accepted_and_an_undisclosed_one_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-017",
+      "regression": false,
+      "statement": "A relay body carrying two disclosure lines is refused.",
+      "tests": [
+        "tests/test_owner_approvals.py::RelayedOwnerApprovalTest::test_two_disclosure_lines_are_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-018",
+      "regression": false,
+      "statement": "A disclosure naming a review recorded at a different commit is refused.",
+      "tests": [
+        "tests/test_owner_approvals.py::RelayedOwnerApprovalTest::test_a_disclosure_naming_another_commit_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-019",
+      "regression": false,
+      "statement": "A disclosure naming a review authored by a login other than mojomast is refused.",
+      "tests": [
+        "tests/test_owner_approvals.py::RelayedOwnerApprovalTest::test_a_disclosure_naming_a_non_owner_review_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-020",
+      "regression": false,
+      "statement": "A relay whose body differs above the disclosure line from the named owner review is refused.",
+      "tests": [
+        "tests/test_owner_approvals.py::RelayedOwnerApprovalTest::test_a_relay_body_edited_above_the_disclosure_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-021",
+      "regression": false,
+      "statement": "Both gate jobs can read issue comments: gate-authority.yml and the lease-tamper job in gitleaks.yml declare issues: read.",
+      "tests": [
+        "tests/test_owner_approvals.py::SharedPolicyAndWorkflowTest::test_both_gate_jobs_can_read_issue_comments"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-022",
+      "regression": true,
+      "statement": "The canonical bot approval form (APPROVE (independent review - rizzstack-reviewer, model family openai) at <head>) is still accepted.",
+      "tests": [
+        "tests/test_owner_approvals.py::RelayedOwnerApprovalTest::test_the_bot_canonical_form_still_counts"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-023",
+      "regression": true,
+      "statement": "The shared policy block remains byte-identical to tests/fixtures/shared_policy.sha256 in both the gate and the merge lane.",
+      "tests": [
+        "tests/test_owner_approvals.py::SharedPolicyAndWorkflowTest::test_the_shared_policy_block_is_byte_identical"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-024",
+      "regression": true,
+      "statement": "The gate-authority exact-shape check admits both the legacy contents-only permission set and the contents+issues set, so the must-fail workflow fixtures stay single-violation files while the real workflow gains the issue-comment read the owner-approval check needs.",
+      "tests": [
+        "tests/test_gate_authority.py::BasePinnedGateWorkflowTest::test_workflow_is_exactly_the_base_pinned_gate"
+      ],
+      "verification": "test"
+    }
+  ],
+  "assumptions": [
+    "The owner comment is read from the GitHub API with the workflow token; both gate jobs get issues: read.",
+    "The contract is read from the base branch, so a recorded approval predates every head built on it; no head-time ordering comparison is needed.",
+    "The canonical contract hash is the compact, key-sorted, ASCII JSON of the body without the review block (bundlebees contract identity), so editing review.approval_comment_id does not change the hash the owner approved."
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "force-push",
+      "branch deletion",
+      "edit approved tests",
+      "ruleset or settings changes",
+      "app or key changes",
+      "marking red-evidence or any new check required (owner-only)"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "dependencies": [],
+  "evidence_required": [
+    "red",
+    "green",
+    "review",
+    "security"
+  ],
+  "id": "owner-comment-approvals",
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "lease_tamper.verify_owner_approval"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "lease_tamper.approved_contract"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "lease_tamper.resolve_contract"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "lease_tamper.approvals_at_head"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "lease_tamper.approval_chain"
+    },
+    {
+      "change": "modify",
+      "kind": "file",
+      "name": "gate-authority.yml"
+    },
+    {
+      "change": "modify",
+      "kind": "file",
+      "name": "gitleaks.yml"
+    }
+  ],
+  "notes": [
+    "verify_owner_approval(repo, document, token=None, api_url=DEFAULT_API_URL, http=None) returns the comment dict for a strict contract, None for a legacy contract, and raises GateError with reason contract_approval_missing / contract_approval_unreadable / contract_approval_mismatch.",
+    "Legacy rule: the gate resolves contracts from the base branch, so demanding a comment id from every contract would refuse every contract already on base and make every existing lease unrunnable. The strict form applies only when approval_pr and approval_comment_id are both present; the freeze tool must write both for new contracts. An unconditional dated cutover remains an owner decision.",
+    "review.approved_by must start with the literal 'Kyle (owner) typed:' and contain the trimmed comment body verbatim.",
+    "The disclosure predicate is ported from scripts/merge_lane_v5.py _relay_disclosure_ok: exactly one disclosure line at the end, two newlines after a byte-identical owner body, the named review at the same commit_id with owner login and owner form. The shared policy block is not touched.",
+    "The gate compares the comment bytes and never executes them; the id is bounded ASCII decimal before any URL is built.",
+    "Both workflows gain issues: read; tests/test_gate_authority.py's exact-shape expectation is updated in the same RED commit."
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "an approved frozen contract carrying approval_pr and approval_comment_id is accepted only when that comment body is exactly 'approved: <id> <64-hex>' by mojomast on that PR",
+      "any mismatch, unreadable fetch, missing token, or malformed comment id refuses",
+      "a contract with neither approval field keeps the legacy prose path with no API call",
+      "a bot-posted owner-form approval counts only with exactly one disclosure line naming the owner review at the same head",
+      "the canonical bot approval form still counts",
+      "the shared policy block is unchanged"
+    ],
+    "summary": "The base gate accepts an owner-form contract approval only from the owner's own comment on the lease pull request that carried the contract, includes the W1b relay-disclosure rule in the same review predicate, and leaves every contract already on base runnable."
+  },
+  "review": {
+    "status": "approved",
+    "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67 (RED 86118c772bb3cd3bdcdc28f5ed21ae0b829278ca on red/owner-comment-approvals-r2). Freeze it and proceed.",
+    "approved_at": "2026-12-01T17:08:33Z",
+    "contract_sha256": "5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67",
+    "test_collection": {
+      "manifest_sha256": "b8e6c9c4b29c9479af806494c509cd69067286dff1c28b14edeaa68aaeac1c05",
+      "source_rev": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
+      "collected": 87
+    }
+  },
+  "risk": {
+    "blast_radius": "Every gate run in rizzstack: both the base gate and the lease-tamper job resolve contracts, and both workflows gain a token permission",
+    "reasons": [
+      "the change is under .github/** and .github/scripts/lease_tamper.py, which are T3 gate paths",
+      "the gate now makes an authenticated API request to read an owner approval comment"
+    ],
+    "tier": "high"
+  },
+  "scope": {
+    "assigned_files": [
+      ".github/scripts/lease_tamper.py",
+      ".github/workflows/gate-authority.yml",
+      ".github/workflows/gitleaks.yml"
+    ],
+    "prohibited": [
+      "policy/**",
+      "scripts/**",
+      "bundlebees_plugin/**",
+      "conftest.py",
+      ".github/scripts/check_ci_gate.py",
+      ".github/scripts/gate_drill.py",
+      ".github/scripts/gate_drill.lock.json",
+      ".github/workflows/codemap.yml",
+      ".github/workflows/review-rerun.yml"
+    ],
+    "read_only": [
+      "tests/test_lease_tamper.py",
+      "tests/fixtures/shared_policy.sha256",
+      ".rizzstack/contracts/**",
+      ".rizzstack/leases/**"
+    ],
+    "test_files": [
+      "tests/test_owner_approvals.py",
+      "tests/test_gate_authority.py"
+    ]
+  },
+  "source_rev": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
+  "supersedes": [],
+  "targets": [
+    {
+      "base": "5833668105380a96b3626655ec9bc5bd3e3602c1",
+      "red": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
+      "red_branch": "red/owner-comment-approvals-r2",
+      "repo": "mojomast/rizzstack"
+    }
+  ],
+  "tdd": {
+    "applicable": true,
+    "test_first": true
+  },
+  "title": "Owner-comment contract approvals and the disclosed owner relay in the base gate",
+  "verification": {
+    "commands": [
+      "python3 -m unittest tests.test_owner_approvals -v",
+      "python3 -m unittest tests.test_gate_authority -v"
+    ],
+    "independent": true
+  }
+}

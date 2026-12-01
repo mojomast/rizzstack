@@ -1,0 +1,49 @@
+{
+ "branch": "feat/owner-comment-approvals",
+ "contract_id": "owner-comment-approvals",
+ "contract_sha256": "5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67",
+ "derived_from": {
+  "approved_at": "2026-12-01T17:08:33Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67 (RED 86118c772bb3cd3bdcdc28f5ed21ae0b829278ca on red/owner-comment-approvals-r2). Freeze it and proceed.",
+  "contract": ".rizzstack/contracts/5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67.json"
+ },
+ "id": "owner-comment-approvals",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-01T17:08:33Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67 (RED 86118c772bb3cd3bdcdc28f5ed21ae0b829278ca on red/owner-comment-approvals-r2). Freeze it and proceed.",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   ".github/scripts/lease_tamper.py",
+   ".github/workflows/gate-authority.yml",
+   ".github/workflows/gitleaks.yml"
+  ],
+  "prohibited": [
+   "policy/**",
+   "scripts/**",
+   "bundlebees_plugin/**",
+   "conftest.py",
+   ".github/scripts/check_ci_gate.py",
+   ".github/scripts/gate_drill.py",
+   ".github/scripts/gate_drill.lock.json",
+   ".github/workflows/codemap.yml",
+   ".github/workflows/review-rerun.yml"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   "tests/fixtures/shared_policy.sha256",
+   ".rizzstack/contracts/**",
+   ".rizzstack/leases/**"
+  ],
+  "test_files": [
+   "tests/test_owner_approvals.py",
+   "tests/test_gate_authority.py"
+  ]
+ },
+ "slice": "OWNER-COMMENT-APPROVALS",
+ "source_rev": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
+ "verify_sha": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca"
+}
