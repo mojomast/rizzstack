@@ -158,6 +158,10 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
     *dismissed by the owner*, in the owner's own words on the PR. A later approval doesn't count as
     a disposition by itself. Any blocker without one makes a host approval `needs_owner`. The
     disposition table goes in the campaign record and in the body of the posted approval.
+  - **Complete sources.** Both checks need complete inputs: the gate's class line at the head,
+    the full changed-path list, every page of the PR's reviews, and a readable campaign record.
+    If any of them is missing, malformed or cut short, the host approval is `needs_owner`; an
+    empty disposition table proves nothing unless the sources behind it were complete.
 
   A host **change request** stays postable: its blockers stand on the evidence it cites.
 - **Output.** JSON with `ok`, `repo`, `pr`, `head`, `model`, `cached`, `verdict`, `prompt_sha256`,
@@ -180,6 +184,11 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   - `REQUEST_CHANGES` has at least one Blocking finding, and `APPROVE` has `none`;
   - `prompt_sha256`, `review_sha256` and `cache_key` are present, each 64 lowercase hex
     characters; a missing or malformed digest is refused;
+  - `cache_key` recomputes from the request, not from the reply: SHA-256 of the UTF-8 bytes of
+    `["packed-v1", "<repo>", <pr>, "<head>", "<model>", "<prompt_sha256>"]` followed by one
+    newline (JSON with `", "` separators; `pr` as a number), using the requested repo, PR and
+    head. `model` must be the host's configured full-review model, or its light model when every
+    changed path is a lease, contract, docs-parity or slop-baseline file;
   - `review_sha256` recomputes: SHA-256 over the ASCII bytes `review-v1`, one NUL byte, the 32
     raw bytes of `prompt_sha256` (hex-decoded), then the UTF-8 bytes of `review` exactly as
     returned;
@@ -187,6 +196,11 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
     blocks posting an approval until the owner has said the redacted strings are test fixtures or
     examples;
   - the PR's live head still equals `head` at posting time.
+
+  These checks show that the review, the prompt digest, the request and the model belong
+  together. They can't show what the prompt contained: the coordinator never sees it, so for that
+  it relies on the host, its packer and its redaction. Records call these digests *consistent*,
+  not proof of the prompt's content.
 - **Posting.** With the canonical first line and `model family openai`; a change request takes its
   title from the first Blocking finding. The body is the review verbatim, then model, cached,
   `prompt_sha256`, `review_sha256` and redactions, and for an approval the disposition table.
@@ -195,8 +209,8 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   them under its own identity and never uses the reviewer key to relay them. Once the poster
   exists, it posts them as `rizzstack-reviewer` with `post_mode` `auto_reject` until shadow
   calibration is complete.
-- **Recording.** One campaign-record line per verdict, as above, with the host's verified
-  `review_sha256` and `prompt_sha256` in place of an attempt id, and the post status (including
+- **Recording.** One campaign-record line per verdict, as above, with the host's checked
+  `review_sha256`, `prompt_sha256` and `cache_key` in place of an attempt id, and the post status (including
   "withheld" and why).
 
 Two follow-ups make this backend a full peer of review bees: the host builds the standard packet
