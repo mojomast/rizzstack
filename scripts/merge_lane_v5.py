@@ -726,6 +726,55 @@ def _text(value):
     return value if isinstance(value, str) else ""
 
 
+def head_gate_check_untrusted(check_runs, workflow_runs):
+    """True when any gate-authority check at the head is not the repo's gate.
+
+    A check run is trusted only when all three facts agree: its suite joins a
+    workflow run of ``GATE_AUTHORITY_PATH``, that run's event is
+    ``GATE_AUTHORITY_EVENT``, and the check's app slug is
+    ``GATE_AUTHORITY_APP``.  Anything missing or unreadable is untrusted.  Every
+    candidate is examined, so a trusted run never masks an untrusted one.
+    """
+    if not isinstance(check_runs, list):
+        return True
+    candidates = [
+        run for run in check_runs
+        if isinstance(run, dict)
+        and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
+    ]
+    if not candidates:
+        return False
+    if not isinstance(workflow_runs, list):
+        return True
+    suites = {}
+    for run in workflow_runs:
+        if not isinstance(run, dict):
+            return True
+        suite_id = run.get("check_suite_id")
+        if suite_id is None:
+            return True
+        suites.setdefault(str(suite_id), []).append(run)
+    for check in candidates:
+        suite = check.get("check_suite")
+        if not isinstance(suite, dict) or suite.get("id") is None:
+            return True
+        app = check.get("app")
+        if not isinstance(app, dict):
+            return True
+        if _text(app.get("slug")).strip().lower() != GATE_AUTHORITY_APP:
+            return True
+        joined = suites.get(str(suite.get("id")))
+        if not joined:
+            return True
+        if not any(
+            _text(run.get("path")).strip() == GATE_AUTHORITY_PATH
+            and _text(run.get("event")).strip() == GATE_AUTHORITY_EVENT
+            for run in joined
+        ):
+            return True
+    return False
+
+
 def _first_line(body):
     return next((line.strip() for line in _text(body).splitlines() if line.strip()), "")
 
@@ -1438,6 +1487,24 @@ def fetch_compare(repo_slug, older, newer, token, api_url=DEFAULT_API_URL, http=
     return payload
 
 
+def fetch_workflow_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None):
+    """Every workflow run in the repository, for check-suite joins."""
+    url = "%s/repos/%s/actions/runs?per_page=100" % (api_url, repo_slug)
+    runs = []
+    for _ in range(MAX_PAGES):
+        payload, link = _get(url, token, http)
+        if not isinstance(payload, dict):
+            raise FetchError("%s did not return workflow runs" % url)
+        page = payload.get("workflow_runs")
+        if not isinstance(page, list):
+            raise FetchError("%s did not return workflow runs" % url)
+        runs.extend(item for item in page if isinstance(item, dict))
+        url = _next_page(link)
+        if not url:
+            return runs
+    raise FetchError("the workflow-run lookup did not terminate")
+
+
 def fetch_gate_authority_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None):
     """The gate-authority workflow's ``pull_request_target`` runs."""
     url = "%s/repos/%s/actions/workflows/%s/runs?event=%s&per_page=100" % (
@@ -1951,12 +2018,20 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
     reviews = fetch_reviews(repo_slug, number, token, api_url, http)
     files = fetch_pull_request_files(repo_slug, number, token, api_url, http)
     runs = fetch_check_runs(repo_slug, head, token, api_url, http)
-    head_gate_check = any(
-        isinstance(run, dict)
+    head_gate_checks = [
+        run for run in runs
+        if isinstance(run, dict)
         and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
         and _sha(run.get("head_sha")) == head
-        for run in runs
-    )
+    ]
+    if head_gate_checks:
+        try:
+            workflow_runs = fetch_workflow_runs(repo_slug, token, api_url, http)
+        except FetchError:
+            workflow_runs = None
+        head_gate_check = head_gate_check_untrusted(head_gate_checks, workflow_runs)
+    else:
+        head_gate_check = False
     required_list = list(
         required_checks if required_checks is not None
         else required_checks_from_rulesets(repo_slug, repo=repo)
