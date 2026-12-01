@@ -1805,21 +1805,22 @@ def load_verify_records(directory):
 def collect_compare(repo_slug, head, records, token, api_url=DEFAULT_API_URL, http=None):
     """Compare entries for every distinct ok record sha that is not the head.
 
-    Only records written for this repository are compared: a record with no
-    repo, an empty or whitespace-only repo, or another repository's repo is
-    skipped before any API call, exactly as ``record_provenance_matches``
-    normalises both sides with ``strip().lower()``.
+    Only a record written for the repository under review is compared: the
+    shared verify store holds records for every repository, and a foreign or
+    repo-less record would 404 the whole lane.  Both sides are normalised with
+    ``strip().lower()``, the same rule ``record_provenance_matches`` applies.
+    Every compare made for a same-repository record still fails closed.
     """
-    compare = {}
     wanted_repo = _text(repo_slug).strip().lower()
+    compare = {}
     for record in records:
         sha = record.get("sha")
         if record.get("ok") is not True or sha in (None, head) or sha in compare:
             continue
         record_repo = _text(record.get("repo")).strip().lower()
-        if not record_repo or record_repo != wanted_repo:
+        if not record_repo or not wanted_repo or record_repo != wanted_repo:
             continue
-        document = fetch_compare(repo_slug, sha, head, token, api_url, http)
+        document = fetch_compare(wanted_repo, sha, head, token, api_url, http)
         entry = {"status": _text(document.get("status")).strip().lower()}
         # A compare with no ``files`` key is inconclusive, not identical: only
         # GitHub's explicit ``files: null`` proves the trees are identical.
