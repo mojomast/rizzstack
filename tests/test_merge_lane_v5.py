@@ -1936,5 +1936,75 @@ class TestRelayDisclosure(unittest.TestCase):
         self.assertEqual(self.logins([self.bot_form()]), [self.BOT])
 
 
+
+class CollectFactsGateTests(unittest.TestCase):
+    """W1c r2: the veto is decided inside collect_facts(), not by the helper alone.
+
+    The helper is only half the rule.  These cases drive the whole fact
+    collector through an HTTP double, so a malformed or mixed check-run
+    response cannot clear the veto by being filtered out before it is read.
+    """
+
+    REPO = "mojomast/rizzstack"
+    SUITE = 111
+    TRUSTED_RUN = {"id": 9, "check_suite_id": SUITE,
+                   "path": ".github/workflows/gate-authority.yml", "event": "pull_request_target"}
+
+    def facts(self, check_runs, workflow_runs=None):
+        api = _FakeApi({
+            "/pulls/71/reviews": [],
+            "/pulls/71/files": [],
+            "/pulls/71": {"number": 71, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}},
+            "/commits/%s/check-runs" % HEAD: {"check_runs": check_runs},
+            "/actions/runs": {"workflow_runs": workflow_runs if workflow_runs is not None else []},
+        })
+        out = lane.collect_facts(
+            self.REPO, 71, None, "test-token", api_url="https://api.test", http=api,
+            pr={"number": 71, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}},
+            required_checks=[],
+        )
+        return out, api
+
+    def gate(self, check_runs, workflow_runs=None):
+        out, _ = self.facts(check_runs, workflow_runs)
+        gate = out["gate_authority"] if isinstance(out, dict) else None
+        self.assertIsNotNone(gate, "collect_facts returned no gate facts")
+        return gate.get("head_check_present")
+
+    def trusted_check(self, suite=SUITE, app="github-actions"):
+        return {"name": "gate-authority", "head_sha": HEAD, "check_suite": {"id": suite},
+                "app": {"slug": app}}
+
+    def test_a_malformed_gate_record_holds_the_veto(self):
+        """A gate-named record with no readable head_sha is untrusted, not absent."""
+        malformed = {"name": "gate-authority", "head_sha": None,
+                     "check_suite": {"id": self.SUITE}, "app": {"slug": "github-actions"}}
+        self.assertTrue(self.gate([malformed]))
+
+    def test_a_malformed_record_beside_a_trusted_run_still_holds_the_veto(self):
+        """The veto-overwrite case: one malformed record must not be erased by a trusted one."""
+        malformed = {"name": "gate-authority", "head_sha": "not-a-sha",
+                     "check_suite": {"id": self.SUITE}, "app": {"slug": "github-actions"}}
+        self.assertTrue(self.gate([self.trusted_check(), malformed], [self.TRUSTED_RUN]))
+
+    def test_mixed_trusted_and_untrusted_records_refuse(self):
+        untrusted = self.trusted_check(suite=222)
+        runs = [self.TRUSTED_RUN, dict(self.TRUSTED_RUN, check_suite_id=222, event="pull_request")]
+        self.assertTrue(self.gate([self.trusted_check(), untrusted], runs))
+
+    def test_a_trusted_head_run_clears_only_the_head_check_veto(self):
+        out, _ = self.facts([self.trusted_check()], [self.TRUSTED_RUN])
+        self.assertFalse(out["gate_authority"]["head_check_present"])
+
+    def test_the_workflow_lookup_is_bounded_to_the_candidate_suites(self):
+        """No whole-history scan: the lookup names the suite it is joining."""
+        _, api = self.facts([self.trusted_check()], [self.TRUSTED_RUN])
+        scans = [url for url in api.calls if "/actions/runs" in url]
+        self.assertTrue(scans, "collect_facts made no workflow-run lookup")
+        for url in scans:
+            self.assertIn("check_suite_id=%d" % self.SUITE, url)
+            self.assertNotIn("per_page=100", url.replace("check_suite_id=%d" % self.SUITE, ""))
+
+
 if __name__ == "__main__":
     unittest.main()
