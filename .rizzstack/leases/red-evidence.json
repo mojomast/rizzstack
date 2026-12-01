@@ -1,0 +1,50 @@
+{
+ "branch": "feat/red-evidence",
+ "contract_id": "red-evidence",
+ "contract_sha256": "ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d",
+ "derived_from": {
+  "approved_at": "2026-12-01T13:27:01Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d (RED 0d42520ea556580d10a2a6d91efaece64f0e15c9 on red/red-evidence). Freeze it and proceed.",
+  "contract": ".rizzstack/contracts/ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d.json"
+ },
+ "id": "red-evidence",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-01T13:27:01Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d (RED 0d42520ea556580d10a2a6d91efaece64f0e15c9 on red/red-evidence). Freeze it and proceed.",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   ".github/scripts/red_evidence.py",
+   ".github/workflows/red-evidence.yml"
+  ],
+  "test_files": [
+   "tests/test_red_evidence.py"
+  ],
+  "prohibited": [
+   ".rizzstack/**",
+   "policy/**",
+   "tests/**",
+   "conftest.py",
+   ".github/scripts/lease_tamper.py",
+   ".github/scripts/check_ci_gate.py",
+   ".github/scripts/gate_drill.py",
+   ".github/scripts/gate_drill.lock.json",
+   ".github/workflows/gitleaks.yml",
+   ".github/workflows/gate-authority.yml",
+   ".github/workflows/codemap.yml",
+   ".github/workflows/review-rerun.yml",
+   "scripts/**"
+  ],
+  "read_only": [
+   "tests/test_red_evidence.py",
+   ".rizzstack/contracts/**",
+   ".rizzstack/leases/**"
+  ]
+ },
+ "slice": "RED-EVIDENCE",
+ "source_rev": "0d42520ea556580d10a2a6d91efaece64f0e15c9",
+ "verify_sha": "0d42520ea556580d10a2a6d91efaece64f0e15c9"
+}
