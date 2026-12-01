@@ -139,10 +139,10 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
 - **Repeats.** A repeat request returns the stored review (`cached` true) only when the packed
   input is byte-identical: same PR title and body, base, head, rubric, lessons and package
   version. If any of them changed, the host reviews again. The coordinator can't recompute the
-  packed input, so it can't tell a fresh cache hit from a stale one. A host **approval** is
-  therefore postable only from a reply with `cached` false, and only if the PR's title, body and
-  base, read by the coordinator just before the request and again before posting, are unchanged.
-  Otherwise the approval is `needs_owner`.
+  packed input, and neither `cached` nor its own reads before and after a request show which
+  title, body and base the host actually fetched: they can change and change back in between.
+  Until the host returns digests of the PR metadata it packed, and the coordinator matches them
+  to its own snapshot, a host **approval** is `needs_owner`. Host change requests stay postable.
 - **What the model sees.** One prompt, with no tools: the diff, selected changed-file text, PR
   title and body, mechanical checks, an optional codemap slice, the owner's rubric and the lessons
   scoped to that repository. Credential-shaped strings are replaced with `[REDACTED:<rule>]`. A
@@ -156,10 +156,12 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
     or changes a lease or contract, needs evidence the host doesn't have. A host approval for it is
     `needs_owner` (nothing posted; the owner decides or a full-packet reviewer is dispatched). So
     is one for a PR whose correctness rests on CI results the host can't judge: a change to
-    `.github/**`, `scripts/merge_lane_*`, the vendored `lease_tamper.py` or the deploy path. For
-    any other PR, the coordinator itself confirms, from the check runs at the head, that every
-    required check except the review gate has passed; a missing, pending or failing one makes the
-    approval `needs_owner`.
+    `.github/**`, `scripts/merge_lane_*`, the vendored `lease_tamper.py` or the deploy path, or
+    to any path the gate's own tier line names under `gate_lane_script`. For any other PR, the
+    coordinator reads the list of required checks from the base branch's rules on GitHub
+    (rulesets and branch protection), not from the runs present at the head, and confirms each one
+    except the review gate has a successful run at the head. If the list can't be read, or a
+    required check has no successful run, the approval is `needs_owner`.
   - **Earlier blockers.** Every Blocking finding of every earlier change request on the PR, from
     any reviewer (its reviews on GitHub and the campaign record), gets an explicit disposition:
     *resolved*, citing the commit and the changed lines the coordinator checked against it; or
