@@ -1,0 +1,370 @@
+{
+ "acceptance_criteria": [
+  {
+   "id": "AC-001",
+   "regression": false,
+   "statement": "A non-regression AC test whose only report line is a parent PASSED is not red evidence: the evaluation is not ok and names red_not_demonstrated for that test.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_parent_passed_line_is_not_red_evidence"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-002",
+   "regression": false,
+   "statement": "A SUBFAILED subtest line is red evidence even when a parent PASSED line is also present.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_subfailed_subtest_is_red_evidence"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-003",
+   "regression": false,
+   "statement": "A FAILED line is red evidence.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_failed_line_is_red_evidence"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-004",
+   "regression": false,
+   "statement": "An ERROR line at a test id (a setup or teardown error) is not red evidence: nothing failed behaviourally, so the report is refused and names red_not_demonstrated.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_an_error_is_not_red_evidence"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-005",
+   "regression": false,
+   "statement": "A collection error (an ERROR line naming the module, not a test id) leaves the non-regression test uncollected and refuses the report as red_uncollected.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_collection_error_is_never_red_evidence"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-006",
+   "regression": false,
+   "statement": "A non-regression AC test with no report entry refuses the report as uncollected rather than counting any other failure.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_an_uncollected_red_test_fails_closed"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-007",
+   "regression": false,
+   "statement": "A regression AC test that fails at the RED commit fails the report and is named regression_failed.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_failing_regression_pin_fails_the_report"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-008",
+   "regression": false,
+   "statement": "A report with a demonstrated non-regression failure and a passing regression pin is accepted with no problems.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_passing_regression_pin_is_accepted"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-009",
+   "regression": false,
+   "statement": "A contract with no non-regression test criterion fails as an empty RED set (red_set_empty).",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_contract_with_no_red_test_fails"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-010",
+   "regression": false,
+   "statement": "The rendered summary names the contract id, its canonical sha256, the RED commit, and one expected/observed row per criterion test.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_the_summary_names_contract_hash_red_and_every_case"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-011",
+   "regression": false,
+   "statement": "A fully correct report (one subtest failure per non-regression test, every regression pin passing) is accepted and yields one criterion row per AC.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_a_correct_report_is_accepted"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-012",
+   "regression": false,
+   "statement": "An empty, blank, garbage or header-only report fails closed with no_report_cases.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceEvaluationTests::test_an_empty_or_malformed_report_fails_closed"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-013",
+   "regression": true,
+   "statement": "Reporting-only: the ci-gate job in gitleaks.yml does not list red-evidence in its needs, so the new check cannot block a merge on its own.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceWorkflowTests::test_it_is_reported_and_not_required"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-014",
+   "regression": false,
+   "statement": "The workflow exists, runs on pull_request (never pull_request_target), and declares a job id red-evidence whose name is red-evidence with a bounded timeout.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceWorkflowTests::test_it_is_a_pull_request_report_with_a_stable_name"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-015",
+   "regression": false,
+   "statement": "The workflow uses no secrets and its top-level permissions grant no write scope.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceWorkflowTests::test_it_is_read_only_and_uses_no_secrets"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-016",
+   "regression": false,
+   "statement": "Every action in the workflow is pinned to a full 40-hex commit sha and every checkout sets persist-credentials: false.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceWorkflowTests::test_every_action_is_pinned_and_the_token_is_dropped"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-017",
+   "regression": false,
+   "statement": "The RED target is validated before any test code runs: the contract source_rev must equal the object name of a refs/heads/red/* branch tip; a commit that is not such a tip, or is not a 40-hex sha, resolves to no target.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceTargetTests::test_a_red_branch_tip_is_a_valid_red_target"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-018",
+   "regression": false,
+   "statement": "The contract list comes from the pull request's name-status diff as data: only added .rizzstack/contracts/<64-hex>.json paths are read; a modified contract, a lease file, a test file or a non-hash name is ignored.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceTargetTests::test_only_added_contract_json_files_are_read"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-019",
+   "regression": false,
+   "statement": "The test run's child environment is rebuilt from a fixed allowlist and carries no GITHUB_TOKEN, GH_TOKEN or ACTIONS_RUNTIME_TOKEN, so pull-request-supplied test code cannot read the runner's token.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceTargetTests::test_the_test_child_environment_carries_no_token"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-020",
+   "regression": false,
+   "statement": "Test code is not trusted: the runner writes pytest's machine-readable result to a junit file outside the worktree and executes pytest from an argv list, so a test cannot overwrite the evidence in place.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceR3Tests::test_the_junit_path_is_outside_the_worktree",
+    "tests/test_red_evidence.py::RedEvidenceR3Tests::test_pytest_is_run_from_argv_with_the_junit_file"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-021",
+   "regression": false,
+   "statement": "A regression pin that reports a parent PASSED line and a SUBFAILED subtest has not passed, so the report fails with regression_subfailed for that test.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceR3Tests::test_a_regression_pin_with_a_subfailed_fails_the_report"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-022",
+   "regression": false,
+   "statement": "A result line that looks like a pytest record but cannot be parsed fails the report closed with malformed_record.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceR3Tests::test_a_malformed_result_record_fails_closed"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-023",
+   "regression": false,
+   "statement": "An unknown but harmless line (the pytest summary) is ignored and does not by itself fail the report.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceR3Tests::test_a_harmless_unknown_line_is_ignored"
+   ],
+   "verification": "test"
+  }
+ ],
+ "assumptions": [
+  "pytest is run with -rA so the short test summary carries one line per case, including SUBFAILED lines from pytest-subtests.",
+  "A test id is matched as an exact nodeid, or as a prefix followed by '[' for its subtests.",
+  "The RED revision is the tip of a refs/heads/red/* branch in the repository; the job fetches it by sha and runs it in a temporary worktree.",
+  "The contract list comes from the pull request's added .rizzstack/contracts/*.json files, read at the head as git objects; the runner never checks out the head.",
+  "The runner is ephemeral and holds only the read-only workflow token; the test child process gets a rebuilt allowlisted environment."
+ ],
+ "authorization": {
+  "human_gates": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish"
+  ],
+  "not_authorized": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "force-push",
+   "branch deletion",
+   "edit approved tests",
+   "ruleset or settings changes",
+   "marking red-evidence a required check (owner-only; after three correct contract runs)"
+  ]
+ },
+ "contract_version": "acdd/1",
+ "evidence_required": [
+  "red",
+  "green",
+  "review",
+  "security"
+ ],
+ "id": "red-evidence",
+ "interfaces": [
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "red_evidence.parse_report"
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "red_evidence.evaluate"
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "red_evidence.render_summary"
+  },
+  {
+   "change": "add",
+   "kind": "file",
+   "name": "red-evidence.yml"
+  }
+ ],
+ "notes": [
+  "Problem codes the evaluator returns in result['problems']: red_not_demonstrated:<test id>, red_uncollected:<test id>, regression_failed:<test id>, red_set_empty, no_report_cases, red_target_unresolved.",
+  "Report line grammar: OUTCOME followed by whitespace and the nodeid, where OUTCOME is PASSED, FAILED, ERROR, SKIPPED, XFAIL, XPASS, SUBPASSED(...) or SUBFAILED(...). Only FAILED and SUBFAILED demonstrate missing behaviour; lines that do not match are ignored.",
+  "result carries ok (bool), contract_id, contract_sha256 (the canonical hash: compact key-sorted ASCII JSON without the review block), red (the contract source_rev), criteria (one row per criterion test with id, test, expected, observed, ok) and problems (sorted list).",
+  "resolve_red_target(source_rev, refs_text) takes git for-each-ref --format='%(refname) %(objectname)' refs/heads/red/ output and returns the refname whose objectname equals source_rev, or None. The runner refuses with red_target_unresolved before running anything when it is None.",
+  "added_contract_paths(name_status_text) takes git diff --name-status output and returns the paths with status A that match .rizzstack/contracts/[0-9a-f]{64}.json.",
+  "child_env(ambient) returns only PATH, HOME and LANG from the ambient mapping; the test process never inherits GITHUB_TOKEN, GH_TOKEN or ACTIONS_RUNTIME_TOKEN.",
+  "Every git call uses an argv list; contract text (id, source_rev, test ids, title) is validated against a strict pattern and never interpolated into a shell. Summary text escapes contract-derived strings.",
+  "Reporting-only is the owner's decision of 2026-12-01: the required-check decision comes back after three correct runs on contract pull requests.",
+  "r3 sets targets=[{repo, red, base, red_branch}] with source_rev = targets[0].red, as every merge-lane contract does: r2 left targets null, which is what the review host reported as 'RED target ... NONE' - a real defect, not a host gap. base is the RED commit's parent.",
+  "r3 drops tests/** from scope.prohibited: lease_tamper checks prohibited against a slice's changed paths, but test_files is matched first, so the overlap could only ever mislabel a test change as prohibited rather than as a frozen-test change. read_only still protects tests/test_red_evidence.py.",
+  "base is the r3 branch point (89b4ea6b, the r2 RED tip). The r3 branch carries two commits, so base is the parent of the first r3 commit, not of the tip; the tip (df882811) is source_rev and targets[0].red."
+ ],
+ "outcome": {
+  "observable_behavior": [
+   "a non-regression test whose only line is a parent PASSED is not red evidence and the report fails",
+   "a SUBFAILED subtest is red evidence even when the parent line prints PASSED",
+   "a FAILED line is red evidence; an ERROR line is not, and a collection error leaves the test uncollected",
+   "a non-regression test absent from the report fails closed as uncollected",
+   "a regression pin that fails at the RED commit fails the report",
+   "a contract with no non-regression test fails as an empty RED set",
+   "an empty or malformed report fails closed instead of passing",
+   "the summary names the contract id, its canonical sha256, the RED commit, and one expected/observed row per criterion test",
+   "the RED revision must be the tip of a refs/heads/red/* branch, validated before any test code runs",
+   "only added .rizzstack/contracts/<64-hex>.json paths from the name-status diff are read, as data",
+   "the test child environment is rebuilt from an allowlist and carries no token",
+   "the workflow is a pull_request job named red-evidence, read-only, pinned, and not in ci-gate's needs"
+  ],
+  "summary": "A rizzstack workflow job `red-evidence` runs each contract's tests at its RED commit and reports a check: every non-regression AC test failed at case level (a SUBFAILED subtest counts; a parent PASSED line does not), every regression AC test passed, and an empty or uncollectable RED set fails the job. The job reports; it is not a required check."
+ },
+ "review": {
+  "approved_at": "2026-12-01T15:23:31Z",
+  "approved_by": "Kyle (owner) typed 2026-12-01: r3 re-cut under the standing approval of 2026-12-01 - targets set with source_rev = red; the two real review defects as tests; scope.prohibited corrected",
+  "contract_sha256": "9545852c7f933c3b3f8188c104565c389d8d66ac5e4a479d769515942b456f90",
+  "status": "approved",
+  "test_collection": {
+   "collected": 24,
+   "manifest_sha256": "e70453ea00927f4036257fa3d3d93010c2826b985ed61f13d61947d413967d8a",
+   "source_rev": "df882811d0e890e1a737452a61a7dab52e1e1047"
+  }
+ },
+ "risk": {
+  "blast_radius": "CI only: the job reports a check and cannot block a merge until the owner makes it required",
+  "reasons": [
+   "the change is under .github/**, which is T3 on its own",
+   "the job executes test code from a contract-named commit on a runner"
+  ],
+  "tier": "high"
+ },
+ "scope": {
+  "assigned_files": [
+   ".github/scripts/red_evidence.py",
+   ".github/workflows/red-evidence.yml"
+  ],
+  "prohibited": [
+   ".rizzstack/**",
+   "policy/**",
+   "conftest.py",
+   ".github/scripts/lease_tamper.py",
+   ".github/scripts/check_ci_gate.py",
+   ".github/scripts/gate_drill.py",
+   ".github/scripts/gate_drill.lock.json",
+   ".github/workflows/gitleaks.yml",
+   ".github/workflows/gate-authority.yml",
+   ".github/workflows/codemap.yml",
+   ".github/workflows/review-rerun.yml",
+   "scripts/**"
+  ],
+  "read_only": [
+   "tests/test_red_evidence.py",
+   ".rizzstack/contracts/**",
+   ".rizzstack/leases/**"
+  ],
+  "test_files": [
+   "tests/test_red_evidence.py"
+  ]
+ },
+ "source_rev": "df882811d0e890e1a737452a61a7dab52e1e1047",
+ "supersedes": [
+  "7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a"
+ ],
+ "targets": [
+  {
+   "base": "89b4ea6be458e3ee28bf49908695ce061dd0c7bb",
+   "red": "df882811d0e890e1a737452a61a7dab52e1e1047",
+   "red_branch": "red/red-evidence-r3",
+   "repo": "mojomast/rizzstack"
+  }
+ ],
+ "tdd": {
+  "applicable": true,
+  "test_first": true
+ },
+ "title": "red-evidence: a reported check that a contract's RED set fails case by case",
+ "verification": {
+  "commands": [
+   "python3 -m unittest tests.test_red_evidence -v",
+   "python3 -m unittest tests.test_ci_workflows -v"
+  ],
+  "independent": true
+ }
+}

@@ -1,17 +1,17 @@
 {
  "branch": "feat/red-evidence",
  "contract_id": "red-evidence",
- "contract_sha256": "7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a",
+ "contract_sha256": "9545852c7f933c3b3f8188c104565c389d8d66ac5e4a479d769515942b456f90",
  "derived_from": {
-  "approved_at": "2026-12-01T13:33:30Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence 7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a (RED 89b4ea6be458e3ee28bf49908695ce061dd0c7bb on red/red-evidence-r2). Freeze it and proceed.",
-  "contract": ".rizzstack/contracts/7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a.json"
+  "approved_at": "2026-12-01T15:24:11Z",
+  "approved_by": "Kyle (owner) typed 2026-12-01: r3 re-cut under the standing approval of 2026-12-01 (corrections and stronger tests, same assigned files) - targets set with source_rev = red, the two real review defects as tests, scope.prohibited corrected. Contract 9545852c7f933c3b3f8188c104565c389d8d66ac5e4a479d769515942b456f90",
+  "contract": ".rizzstack/contracts/9545852c7f933c3b3f8188c104565c389d8d66ac5e4a479d769515942b456f90.json"
  },
  "id": "red-evidence",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-01T13:33:30Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence 7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a (RED 89b4ea6be458e3ee28bf49908695ce061dd0c7bb on red/red-evidence-r2). Freeze it and proceed.",
+  "approved_at": "2026-12-01T15:24:11Z",
+  "approved_by": "Kyle (owner) typed 2026-12-01: r3 re-cut under the standing approval of 2026-12-01 (corrections and stronger tests, same assigned files) - targets set with source_rev = red, the two real review defects as tests, scope.prohibited corrected. Contract 9545852c7f933c3b3f8188c104565c389d8d66ac5e4a479d769515942b456f90",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
@@ -20,13 +20,9 @@
    ".github/scripts/red_evidence.py",
    ".github/workflows/red-evidence.yml"
   ],
-  "test_files": [
-   "tests/test_red_evidence.py"
-  ],
   "prohibited": [
    ".rizzstack/**",
    "policy/**",
-   "tests/**",
    "conftest.py",
    ".github/scripts/lease_tamper.py",
    ".github/scripts/check_ci_gate.py",
@@ -42,9 +38,12 @@
    "tests/test_red_evidence.py",
    ".rizzstack/contracts/**",
    ".rizzstack/leases/**"
+  ],
+  "test_files": [
+   "tests/test_red_evidence.py"
   ]
  },
  "slice": "RED-EVIDENCE",
- "source_rev": "89b4ea6be458e3ee28bf49908695ce061dd0c7bb",
- "verify_sha": "89b4ea6be458e3ee28bf49908695ce061dd0c7bb"
+ "source_rev": "df882811d0e890e1a737452a61a7dab52e1e1047",
+ "verify_sha": "df882811d0e890e1a737452a61a7dab52e1e1047"
 }
