@@ -215,6 +215,24 @@
         "tests/test_gate_authority.py::BasePinnedGateWorkflowTest::test_workflow_is_exactly_the_base_pinned_gate"
       ],
       "verification": "test"
+    },
+    {
+      "id": "AC-025",
+      "regression": false,
+      "statement": "A matching owner comment whose recorded approval_pr resolves to a plain issue rather than a pull request is refused with contract_approval_mismatch.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_matching_comment_on_a_plain_issue_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-026",
+      "regression": false,
+      "statement": "A matching owner comment is refused with contract_approval_mismatch when the recorded approval_pr's file list does not add .rizzstack/contracts/<contract sha256>.json (absent, renamed, modified, removed or under another directory).",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_matching_comment_on_a_pr_that_did_not_add_the_contract_is_refused"
+      ],
+      "verification": "test"
     }
   ],
   "assumptions": [
@@ -292,11 +310,12 @@
   ],
   "notes": [
     "verify_owner_approval(repo, document, token=None, api_url=DEFAULT_API_URL, http=None) returns the comment dict for a strict contract, None for a legacy contract, and raises GateError with reason contract_approval_missing / contract_approval_unreadable / contract_approval_mismatch.",
-    "Legacy rule: the gate resolves contracts from the base branch, so demanding a comment id from every contract would refuse every contract already on base and make every existing lease unrunnable. The strict form applies only when approval_pr and approval_comment_id are both present; the freeze tool must write both for new contracts. An unconditional dated cutover remains an owner decision.",
+    "Legacy rule: the gate resolves contracts from the base branch, so demanding a comment id from every contract would refuse every contract already on base and make every existing lease unrunnable. The strict form applies only when approval_pr and approval_comment_id are both present. This lease delivers opt-in gate-side verification only: making the freeze tool write both fields for every new contract is a separate bundlebees change, outside this contract's scope. A contract added to base without the fields after this lands therefore keeps the legacy path; that residual hand-edit hole is disclosed here, and an unconditional dated cutover remains an owner decision.",
     "review.approved_by must start with the literal 'Kyle (owner) typed:' and contain the trimmed comment body verbatim.",
     "The disclosure predicate is ported from scripts/merge_lane_v5.py _relay_disclosure_ok: exactly one disclosure line at the end, two newlines after a byte-identical owner body, the named review at the same commit_id with owner login and owner form. The shared policy block is not touched.",
     "The gate compares the comment bytes and never executes them; the id is bounded ASCII decimal before any URL is built.",
-    "Both workflows gain issues: read; tests/test_gate_authority.py's exact-shape expectation is updated in the same RED commit."
+    "Both workflows gain issues: read; tests/test_gate_authority.py's exact-shape expectation is updated in the same RED commit.",
+    "The approval target is resolved as a pull request before the file check: GET /repos/{repo}/issues/{approval_pr} must return an object carrying a pull_request marker (a plain issue refuses with contract_approval_mismatch), then GET /repos/{repo}/pulls/{approval_pr}/files?per_page=100 is read across pages (Link rel=next, MAX_PAGES) and must contain an entry with status 'added' and filename '.rizzstack/contracts/<contract sha256>.json'. A well-formed non-PR or a file list without that added entry refuses with contract_approval_mismatch; a transport or parse failure on either read refuses with contract_approval_unreadable."
   ],
   "outcome": {
     "observable_behavior": [
@@ -305,20 +324,10 @@
       "a contract with neither approval field keeps the legacy prose path with no API call",
       "a bot-posted owner-form approval counts only with exactly one disclosure line naming the owner review at the same head",
       "the canonical bot approval form still counts",
-      "the shared policy block is unchanged"
+      "the shared policy block is unchanged",
+      "a matching owner comment is refused when its recorded pull request is a plain issue or did not add the contract file"
     ],
     "summary": "The base gate accepts an owner-form contract approval only from the owner's own comment on the lease pull request that carried the contract, includes the W1b relay-disclosure rule in the same review predicate, and leaves every contract already on base runnable."
-  },
-  "review": {
-    "status": "approved",
-    "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67 (RED 86118c772bb3cd3bdcdc28f5ed21ae0b829278ca on red/owner-comment-approvals-r2). Freeze it and proceed.",
-    "approved_at": "2026-12-01T17:08:33Z",
-    "contract_sha256": "5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67",
-    "test_collection": {
-      "manifest_sha256": "b8e6c9c4b29c9479af806494c509cd69067286dff1c28b14edeaa68aaeac1c05",
-      "source_rev": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
-      "collected": 87
-    }
   },
   "risk": {
     "blast_radius": "Every gate run in rizzstack: both the base gate and the lease-tamper job resolve contracts, and both workflows gain a token permission",
@@ -356,13 +365,13 @@
       "tests/test_gate_authority.py"
     ]
   },
-  "source_rev": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
+  "source_rev": "34cd8b349a703d833273f202fdacf3bfe81431af",
   "supersedes": [],
   "targets": [
     {
       "base": "5833668105380a96b3626655ec9bc5bd3e3602c1",
-      "red": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
-      "red_branch": "red/owner-comment-approvals-r2",
+      "red": "34cd8b349a703d833273f202fdacf3bfe81431af",
+      "red_branch": "red/owner-comment-approvals-r3",
       "repo": "mojomast/rizzstack"
     }
   ],
@@ -377,5 +386,16 @@
       "python3 -m unittest tests.test_gate_authority -v"
     ],
     "independent": true
+  },
+  "review": {
+    "status": "approved",
+    "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0 (RED 34cd8b349a703d833273f202fdacf3bfe81431af on red/owner-comment-approvals-r3, r2 carrying the review's two lease-PR findings). Freeze it and proceed.",
+    "approved_at": "2026-12-01T17:55:47Z",
+    "contract_sha256": "1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0",
+    "test_collection": {
+      "manifest_sha256": "951e6cbd91e1dae4e6070aa964fc757e1f999aa334ad1973f672b608d137415d",
+      "source_rev": "34cd8b349a703d833273f202fdacf3bfe81431af",
+      "collected": 89
+    }
   }
 }

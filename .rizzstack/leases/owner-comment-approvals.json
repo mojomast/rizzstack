@@ -1,17 +1,17 @@
 {
  "branch": "feat/owner-comment-approvals",
  "contract_id": "owner-comment-approvals",
- "contract_sha256": "5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67",
+ "contract_sha256": "1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0",
  "derived_from": {
-  "approved_at": "2026-12-01T17:08:33Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67 (RED 86118c772bb3cd3bdcdc28f5ed21ae0b829278ca on red/owner-comment-approvals-r2). Freeze it and proceed.",
-  "contract": ".rizzstack/contracts/5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67.json"
+  "approved_at": "2026-12-01T17:55:47Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0 (RED 34cd8b349a703d833273f202fdacf3bfe81431af on red/owner-comment-approvals-r3, r2 carrying the review's two lease-PR findings). Freeze it and proceed.",
+  "contract": ".rizzstack/contracts/1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0.json"
  },
  "id": "owner-comment-approvals",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-01T17:08:33Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 5ceefe59236d538f8d6c1eae05166597d3782267f4bf421f223806ad66cf2d67 (RED 86118c772bb3cd3bdcdc28f5ed21ae0b829278ca on red/owner-comment-approvals-r2). Freeze it and proceed.",
+  "approved_at": "2026-12-01T17:55:47Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0 (RED 34cd8b349a703d833273f202fdacf3bfe81431af on red/owner-comment-approvals-r3, r2 carrying the review's two lease-PR findings). Freeze it and proceed.",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
@@ -44,6 +44,6 @@
   ]
  },
  "slice": "OWNER-COMMENT-APPROVALS",
- "source_rev": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca",
- "verify_sha": "86118c772bb3cd3bdcdc28f5ed21ae0b829278ca"
+ "source_rev": "34cd8b349a703d833273f202fdacf3bfe81431af",
+ "verify_sha": "34cd8b349a703d833273f202fdacf3bfe81431af"
 }
