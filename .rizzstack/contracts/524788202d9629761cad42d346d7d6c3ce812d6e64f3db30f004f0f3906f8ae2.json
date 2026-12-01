@@ -1,0 +1,205 @@
+{
+ "acceptance_criteria": [
+  {
+   "id": "AC-001",
+   "regression": false,
+   "statement": "An owner-form approval posted by rizzstack-reviewer[bot] carries no disclosure line, so it is not an independent approval at the head.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_undisclosed_relay_is_refused"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-002",
+   "regression": false,
+   "statement": "A relay whose disclosure line names a different review, or names a review that is not an owner-form approval at this same head, is not an independent approval.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_disclosure_naming_another_review_is_refused",
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_disclosure_naming_a_review_off_head_is_refused"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-003",
+   "regression": true,
+   "statement": "An owner-form approval relayed by the bot with exactly one disclosure line naming the owner's original review at this head is still an independent approval.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_correct_relay_is_accepted"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-004",
+   "regression": true,
+   "statement": "The bot's own review form (no relay) is still an independent approval.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_bot_form_approval_is_accepted"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-005",
+   "regression": false,
+   "statement": "Two or more disclosure lines on one relay make it not an independent approval.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_two_disclosure_lines_are_refused"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-006",
+   "regression": false,
+   "statement": "The named original must be by OWNER_LOGIN: a disclosure naming an owner-form review at this head authored by any other login \u2014 the coordinator bot or another human \u2014 is not an independent approval.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_disclosure_naming_a_bot_review_is_refused",
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_disclosure_naming_another_human_review_is_refused"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-007",
+   "regression": false,
+   "statement": "The relay must be verbatim: the relay body minus the blank line and the single disclosure line must equal the original review's body byte for byte, so a relay edited above the disclosure is not an independent approval.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestRelayDisclosure::test_edited_relay_body_is_refused"
+   ],
+   "verification": "test"
+  }
+ ],
+ "assumptions": [
+  "The relay line is appended after the owner's body and kept byte-identical, so the disclosure can be parsed as the only extra block.",
+  "The owner's original review is present in the reviews facts for the head and carries the owner login and the owner-form first line.",
+  "The original review's body is compared byte for byte after stripping exactly one trailing blank line and the single disclosure line; any edit above it refuses."
+ ],
+ "authorization": {
+  "human_gates": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "post"
+  ],
+  "not_authorized": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "force-push",
+   "branch deletion",
+   "edit approved tests",
+   "ruleset or settings changes",
+   "app or key changes",
+   "opening pull requests without owner go-ahead"
+  ]
+ },
+ "contract_version": "acdd/1",
+ "dependencies": [],
+ "evidence_required": [
+  "red",
+  "green",
+  "review",
+  "security"
+ ],
+ "id": "merge-lane-relay-disclosure",
+ "interfaces": [
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "approvals_at_head"
+  },
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "newest_approval_at_head"
+  },
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "approval_chain"
+  }
+ ],
+ "notes": [
+  "The RED tests exercise approvals_at_head, the predicate the lane actually uses, so the fix is wired by construction rather than by a helper only tests call.",
+  "W3 will extend the same rule to lease_tamper.py (gate-authority) in the owner-comment approvals change and ship it in one vendor sync; until then gate-authority accepts an undisclosed bot relay and relays stay on the owner's typed yes only.",
+  "At baseline: 7 failed (AC-001, AC-002 x2, AC-005, AC-006 x2, AC-007), 2 passed (AC-003, AC-004)."
+ ],
+ "outcome": {
+  "observable_behavior": [
+   "an owner-form approval by the bot with no disclosure line is refused",
+   "a disclosure naming another review id is refused",
+   "a disclosure naming a review that is not at this head is refused",
+   "two or more disclosure lines are refused",
+   "exactly one correct disclosure line is accepted",
+   "the bot's own form is still accepted",
+   "a disclosure naming a review by any login other than the owner is refused",
+   "a relay whose body differs from the original above the disclosure is refused"
+  ],
+  "summary": "approvals_at_head accepts a bot-posted owner-form approval only when the body carries exactly one disclosure line naming an owner-form review of the same head; anything else is not an approval."
+ },
+ "review": {
+  "approved_at": "2026-12-01T05:53:35Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: merge-lane-relay-disclosure 524788202d9629761cad42d346d7d6c3ce812d6e64f3db30f004f0f3906f8ae2 (RED 42606d49a0ef21cbd6c46e89be2448757a680026 on red/merge-lane-relay-disclosure-r2). Freeze it and proceed.",
+  "contract_sha256": "524788202d9629761cad42d346d7d6c3ce812d6e64f3db30f004f0f3906f8ae2",
+  "status": "approved",
+  "test_collection": {
+   "collected": 168,
+   "manifest_sha256": "079fc16e36d11d0fd2955062e77bf62e32f0eb00eb546b9e7440a14b9053222d",
+   "source_rev": "42606d49a0ef21cbd6c46e89be2448757a680026"
+  }
+ },
+ "risk": {
+  "blast_radius": "Only approvals authored by the bot whose first line is the owner form are re-examined; the bot's own form and every owner-authored review are untouched. A missing or ambiguous disclosure fails closed (no approval), which can only refuse a merge, never permit one.",
+  "reasons": [
+   "T3: scripts/merge_lane_* is a gate-lane path",
+   "changes when a bot-posted review counts as an independent approval"
+  ],
+  "tier": "high"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "source_rev": "42606d49a0ef21cbd6c46e89be2448757a680026",
+ "targets": [
+  {
+   "base": "b60fb0b7a9ef11b4db16b39502056e07445af29f",
+   "red": "42606d49a0ef21cbd6c46e89be2448757a680026",
+   "red_branch": "red/merge-lane-relay-disclosure-r2",
+   "repo": "mojomast/rizzstack"
+  }
+ ],
+ "tdd": {
+  "applicable": true,
+  "test_first": true
+ },
+ "title": "merge-lane: an owner-form approval relayed by the bot counts only when its disclosure line names the owner's review at the head",
+ "verification": {
+  "commands": [
+   "env -u PYTHONPATH python3 -m unittest discover -s tests -p test_merge_lane_v5.py -v"
+  ],
+  "independent": true
+ }
+}
