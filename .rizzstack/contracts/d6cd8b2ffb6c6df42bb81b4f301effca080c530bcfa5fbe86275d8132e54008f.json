@@ -1,0 +1,184 @@
+{
+ "acceptance_criteria": [
+  {
+   "id": "AC-001",
+   "regression": false,
+   "statement": "A verify record with no repo field, or whose repo is empty or whitespace-only after strip(), is skipped before any compare call: zero calls, no entry.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_record_without_repo_is_skipped",
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_record_with_empty_repo_is_skipped"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-002",
+   "regression": false,
+   "statement": "A verify record naming another repository is skipped before any compare call: zero calls, no entry.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_foreign_repo_record_is_skipped"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-003",
+   "regression": true,
+   "statement": "A same-repository record whose compare returns 404 or 502 still raises FetchError.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_same_repo_compare_errors_still_raise"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-004",
+   "regression": true,
+   "statement": "A same-repository record keeps its status and files entry exactly as today.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_same_repo_record_keeps_its_entry"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-005",
+   "regression": true,
+   "statement": "Repository matching uses strip().lower() on both the record's repo and the repo under review, exactly as record_provenance_matches does: \" MojoMast/Rizzstack \" counts as mojomast/rizzstack for either operand, and a caller-supplied repo of either \"MojoMast/Rizzstack\" or \" MojoMast/Rizzstack \" matches a record of \"mojomast/rizzstack\".",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_repo_matching_is_case_insensitive",
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_padded_record_repo_is_compared",
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_caller_repo_is_normalised_too",
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_padded_caller_repo_is_normalised"
+   ],
+   "verification": "test"
+  }
+ ],
+ "assumptions": [
+  "The verify store is shared across repositories and most records carry no repo field.",
+  "record_provenance_matches already refuses a record without repo, or with another repo, so fetching those records can never change a slice decision \u2014 only abort the lane.",
+  "Some records carry padded or mixed-case repo values; the normalisation must match record_provenance_matches (strip().lower() on both operands) or the lane would disagree with the provenance check it mirrors."
+ ],
+ "authorization": {
+  "human_gates": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "post"
+  ],
+  "not_authorized": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "force-push",
+   "branch deletion",
+   "edit approved tests",
+   "ruleset or settings changes",
+   "app or key changes",
+   "opening pull requests without owner go-ahead"
+  ]
+ },
+ "contract_version": "acdd/1",
+ "dependencies": [],
+ "evidence_required": [
+  "red",
+  "green",
+  "review",
+  "security"
+ ],
+ "id": "merge-lane-verify-scope-r6",
+ "interfaces": [
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "collect_compare"
+  }
+ ],
+ "notes": [
+  "Directly supersedes 4f349764\u2026 (r4). Chain: b45544ea\u2026 (r1) \u2192 29da2e42\u2026 (r3, owner-approved) \u2192 52e1f05e\u2026 (frozen, never merged; differs from 29da2e42 only in source_rev and notes) \u2192 4f349764\u2026 (r4) \u2192 this contract.",
+  "r5 changes AC-005 only: the caller side must be normalised too, and test_padded_caller_repo_is_normalised proves it. Everything else is r4 verbatim.",
+  "source_rev is the RED commit: ACDD collects the approved tests at source_rev, and main 6379aa69 does not contain them yet.",
+  "RED is deliberate_failing for the three skip tests only. The six normalisation and regression tests, including both padded cases, PASS at RED by design: they guard against lowercase-only or record-only-trim implementations, which would drop a record the provenance check accepts. They must stay green at GREEN.",
+  "Freeze collects ids only, it does not run them.",
+  "r6 flips AC-005 to regression: true and changes nothing else. The four AC-005 tests pass at source_rev by design: they are guards against a lowercase-only or record-only-trim implementation, not evidence of the missing behaviour. The RED gate only treats criteria with regression: true as non-RED (tdd.py::_red_set), so the guards must be declared as regression tests for the RED set to be satisfiable; AC-001 and AC-002 remain the failing RED set."
+ ],
+ "outcome": {
+  "observable_behavior": [
+   "a record with no repo field produces no compare call and no entry",
+   "a record whose repo is empty or whitespace-only after strip() produces no compare call and no entry",
+   "a record naming another repository produces no compare call and no entry",
+   "a same-repository record whose compare returns 404 or 502 still raises FetchError",
+   "a same-repository record keeps its {status, files} entry exactly as today",
+   "repo comparison applies strip().lower() to both operands: \" MojoMast/Rizzstack \" counts as mojomast/rizzstack",
+   "no not_applicable status exists: an unresolvable same-repo sha stays a hard error"
+  ],
+  "summary": "collect_compare normalises both repositories with strip().lower() \u2014 the same rule record_provenance_matches applies \u2014 and skips, before making any compare call, every record whose repo is absent, blank or different. The compare path for same-repo records is unchanged."
+ },
+ "review": {
+  "approved_at": "2026-12-01T04:49:30Z",
+  "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r6 d6cd8b2ffb6c6df42bb81b4f301effca080c530bcfa5fbe86275d8132e54008f",
+  "contract_sha256": "d6cd8b2ffb6c6df42bb81b4f301effca080c530bcfa5fbe86275d8132e54008f",
+  "status": "approved",
+  "test_collection": {
+   "collected": 159,
+   "manifest_sha256": "a9b462e8aa37f00c8b168696440e14dd911b3d6c54885158dfd3ed2c79d05cec",
+   "source_rev": "ce6a1531302e8b70cc7bc2bf0e41ae19276ac8ed"
+  }
+ },
+ "risk": {
+  "blast_radius": "collect_compare stops fetching records that record_provenance_matches would refuse anyway \u2014 no repo field, blank repo, or another repository. That can only remove fetches and aborts, never add them; every compare it still makes keeps today's fail-closed behaviour.",
+  "reasons": [
+   "T3: scripts/merge_lane_* is a gate-lane path",
+   "changes which verify records the merge lane fetches when deciding a slice"
+  ],
+  "tier": "high"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "source_rev": "ce6a1531302e8b70cc7bc2bf0e41ae19276ac8ed",
+ "supersedes": [
+  "f7665a711994730d291279eb0f31efe75075713686f800f7714083fc8dcaa955"
+ ],
+ "targets": [
+  {
+   "base": "6379aa690162f0788075957835ee050ee34eee4d",
+   "red": "ce6a1531302e8b70cc7bc2bf0e41ae19276ac8ed",
+   "red_branch": "red/merge-lane-verify-scope-r5",
+   "repo": "mojomast/rizzstack"
+  }
+ ],
+ "tdd": {
+  "applicable": true,
+  "test_first": true
+ },
+ "title": "merge-lane: collect_compare skips records that are not for the repository under review, before any compare call",
+ "verification": {
+  "commands": [
+   "env -u PYTHONPATH python3 -m unittest discover -s tests -p test_merge_lane_v5.py -v"
+  ],
+  "independent": true
+ }
+}
