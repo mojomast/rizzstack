@@ -834,6 +834,10 @@ def _text(value):
     return value if isinstance(value, str) else ""
 
 
+def _positive_int(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
 def _first_line(body):
     return next((line.strip() for line in _text(body).splitlines() if line.strip()), "")
 
@@ -1469,11 +1473,14 @@ def _next_page(link_header):
 
 def _get(url, token, http=None):
     try:
-        return (http or _http_json)(url, token)
+        result = (http or _http_json)(url, token)
     except FetchError:
         raise
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise FetchError("%s: %s" % (url, exc))
+    if isinstance(result, tuple) and len(result) == 2:
+        return result
+    return result, ""
 
 
 def _paged(url, token, http=None):
@@ -1569,6 +1576,33 @@ def fetch_gate_authority_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=No
     raise FetchError("the workflow-run lookup did not terminate")
 
 
+def fetch_workflow_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None,
+                        check_suite_id=None):
+    """Workflow runs, bounded to one candidate check suite when one is named.
+
+    The page walk is capped at ``MAX_PAGES``: a ``Link: rel=next`` that never
+    ends is a refusal, not an unbounded history scan.
+    """
+    url = "%s/repos/%s/actions/runs" % (api_url, repo_slug)
+    if check_suite_id is not None:
+        if not _positive_int(check_suite_id):
+            raise FetchError("a workflow-run lookup needs a positive integer check suite id")
+        url = "%s?check_suite_id=%d" % (url, check_suite_id)
+    runs = []
+    for _ in range(MAX_PAGES):
+        payload, link = _get(url, token, http)
+        if not isinstance(payload, dict):
+            raise FetchError("%s did not return workflow runs" % url)
+        page = payload.get("workflow_runs")
+        if not isinstance(page, list):
+            raise FetchError("%s did not return workflow runs" % url)
+        runs.extend(item for item in page if isinstance(item, dict))
+        url = _next_page(link)
+        if not url:
+            return runs
+    raise FetchError("the workflow-run lookup did not terminate")
+
+
 def fetch_check_suite(repo_slug, suite_id, token, api_url=DEFAULT_API_URL, http=None):
     url = "%s/repos/%s/check-suites/%s" % (api_url, repo_slug, int(suite_id))
     payload, _link = _get(url, token, http)
@@ -1607,6 +1641,70 @@ def _run_pull_request_entry(run, number):
 
 def _full_name(value):
     return _text((value or {}).get("full_name") if isinstance(value, dict) else value).strip().lower()
+
+
+def _workflow_runs_for_suite(workflow_runs, suite_id):
+    """The workflow runs joined to a suite id, rejecting unreadable links."""
+    if not isinstance(workflow_runs, list):
+        return []
+    joined = []
+    for run in workflow_runs:
+        if not isinstance(run, dict):
+            continue
+        linked = run.get("check_suite_id")
+        if _positive_int(linked) and linked == suite_id:
+            joined.append(run)
+    return joined
+
+
+def head_gate_check_untrusted(check_runs, workflow_runs, head=None):
+    """True when a gate-named head check is not the trusted gate run.
+
+    A check run named ``gate-authority`` is trusted only when its suite is a
+    positive integer, its app is ``github-actions``, and every workflow run
+    joined to that suite has the gate's path and ``pull_request_target`` event.
+    A record with no readable name cannot be excluded before validation, so it
+    is hostile evidence too.  One untrusted record is never masked by a trusted
+    one; no gate-named record at all is simply absent.
+    """
+    if not isinstance(check_runs, list):
+        return True
+    wanted = _sha(head) if head is not None else None
+    untrusted = False
+    for run in check_runs:
+        if not isinstance(run, dict):
+            untrusted = True
+            continue
+        name = run.get("name")
+        if not isinstance(name, str) or not name.strip():
+            untrusted = True
+            continue
+        if name.strip() != GATE_AUTHORITY_NAME:
+            continue
+        if head is not None and _sha(run.get("head_sha")) != wanted:
+            untrusted = True
+            continue
+        suite = run.get("check_suite")
+        suite_id = suite.get("id") if isinstance(suite, dict) else None
+        if not _positive_int(suite_id):
+            untrusted = True
+            continue
+        app = run.get("app")
+        slug = app.get("slug") if isinstance(app, dict) else None
+        if _text(slug).strip() != GATE_AUTHORITY_APP:
+            untrusted = True
+            continue
+        joined = _workflow_runs_for_suite(workflow_runs, suite_id)
+        if not joined:
+            untrusted = True
+            continue
+        if any(
+            _text(item.get("path")).strip() != GATE_AUTHORITY_PATH
+            or _text(item.get("event")).strip() != GATE_AUTHORITY_EVENT
+            for item in joined
+        ):
+            untrusted = True
+    return untrusted
 
 
 def gate_authority_facts(repo_slug, number, pr, runs, token, api_url=DEFAULT_API_URL, http=None,
@@ -2059,12 +2157,26 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
     reviews = fetch_reviews(repo_slug, number, token, api_url, http)
     files = fetch_pull_request_files(repo_slug, number, token, api_url, http)
     runs = fetch_check_runs(repo_slug, head, token, api_url, http)
-    head_gate_check = any(
-        isinstance(run, dict)
-        and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
-        and _sha(run.get("head_sha")) == head
-        for run in runs
-    )
+    candidate_suites = []
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        if _text(run.get("name")).strip() != GATE_AUTHORITY_NAME:
+            continue
+        suite = run.get("check_suite")
+        suite_id = suite.get("id") if isinstance(suite, dict) else None
+        if _positive_int(suite_id) and suite_id not in candidate_suites:
+            candidate_suites.append(suite_id)
+    workflow_runs = []
+    for suite_id in candidate_suites:
+        try:
+            workflow_runs.extend(
+                fetch_workflow_runs(repo_slug, token, api_url, http, check_suite_id=suite_id)
+            )
+        except FetchError:
+            workflow_runs = None
+            break
+    head_gate_check = head_gate_check_untrusted(runs, workflow_runs, head)
     required_list = list(
         required_checks if required_checks is not None
         else required_checks_from_rulesets(repo_slug, repo=repo)
