@@ -1,0 +1,223 @@
+"""Contract for the red-evidence report (wave 2).
+
+The ``red-evidence`` job checks out each contract's RED commit, runs the
+contract's tests, and reports whether the RED set failed case by case while
+the regression pins kept passing.  It reports a check; it is not a required
+check, and nothing here decides a merge.
+
+Every case drives the pure evaluator, so the rule that a parent ``PASSED``
+line is not red evidence is proven without running pytest.
+"""
+
+import hashlib
+import importlib.util
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / ".github" / "scripts" / "red_evidence.py"
+WORKFLOW = ROOT / ".github" / "workflows" / "red-evidence.yml"
+CI = ROOT / ".github" / "workflows" / "gitleaks.yml"
+
+TEST_ID = "tests/test_red_evidence.py::RedEvidenceFixture::test_red_case"
+REGRESSION_ID = "tests/test_red_evidence.py::RedEvidenceFixture::test_pin"
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("red_evidence_under_test", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def contract_document(criteria, red="a" * 40, contract_id="red-evidence"):
+    return {
+        "contract_version": "acdd/1",
+        "id": contract_id,
+        "title": "red-evidence",
+        "source_rev": red,
+        "scope": {
+            "assigned_files": [".github/scripts/red_evidence.py"],
+            "test_files": ["tests/test_red_evidence.py"],
+            "prohibited": [],
+            "read_only": [],
+        },
+        "acceptance_criteria": criteria,
+    }
+
+
+def red_criterion(test_id=TEST_ID, ac="AC-001"):
+    return {"id": ac, "verification": "test", "regression": False, "tests": [test_id]}
+
+
+def regression_criterion(test_id=REGRESSION_ID, ac="AC-002"):
+    return {"id": ac, "verification": "test", "regression": True, "tests": [test_id]}
+
+
+def report(*lines):
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def canonical_hash(document):
+    body = {key: value for key, value in document.items() if key != "review"}
+    text = json.dumps(body, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class RedEvidenceEvaluationTests(unittest.TestCase):
+    def evaluate(self, document, text):
+        return load_module().evaluate(document, text)
+
+    def test_a_parent_passed_line_is_not_red_evidence(self):
+        document = contract_document([red_criterion()])
+        result = self.evaluate(document, report("PASSED %s - ok" % TEST_ID))
+        self.assertFalse(result["ok"])
+        self.assertIn("red_not_demonstrated:%s" % TEST_ID, result["problems"])
+        row = [item for item in result["criteria"] if item["test"] == TEST_ID][0]
+        self.assertFalse(row["ok"])
+        self.assertEqual(row["observed"], ["PASSED"])
+
+    def test_a_subfailed_subtest_is_red_evidence(self):
+        document = contract_document([red_criterion()])
+        result = self.evaluate(
+            document,
+            report(
+                "PASSED %s - parent" % TEST_ID,
+                "SUBFAILED(p1) %s[p1] - AssertionError" % TEST_ID,
+            ),
+        )
+        self.assertTrue(result["ok"], result["problems"])
+        row = [item for item in result["criteria"] if item["test"] == TEST_ID][0]
+        self.assertTrue(row["ok"])
+        self.assertIn("SUBFAILED", " ".join(row["observed"]))
+
+    def test_a_failed_line_is_red_evidence(self):
+        document = contract_document([red_criterion()])
+        result = self.evaluate(document, report("FAILED %s - AssertionError" % TEST_ID))
+        self.assertTrue(result["ok"], result["problems"])
+
+    def test_an_uncollected_red_test_fails_closed(self):
+        document = contract_document([red_criterion()])
+        result = self.evaluate(document, report("PASSED tests/other.py::test_other - ok"))
+        self.assertFalse(result["ok"])
+        self.assertIn("red_uncollected:%s" % TEST_ID, result["problems"])
+
+    def test_a_failing_regression_pin_fails_the_report(self):
+        document = contract_document(
+            [red_criterion(), regression_criterion()]
+        )
+        result = self.evaluate(
+            document,
+            report(
+                "FAILED %s - boom" % TEST_ID,
+                "FAILED %s - broke the pin" % REGRESSION_ID,
+            ),
+        )
+        self.assertFalse(result["ok"])
+        self.assertIn("regression_failed:%s" % REGRESSION_ID, result["problems"])
+
+    def test_a_passing_regression_pin_is_accepted(self):
+        document = contract_document([red_criterion(), regression_criterion()])
+        result = self.evaluate(
+            document,
+            report(
+                "SUBFAILED(p) %s[p] - nope" % TEST_ID,
+                "PASSED %s - ok" % REGRESSION_ID,
+            ),
+        )
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertEqual(result["problems"], [])
+
+    def test_a_contract_with_no_red_test_fails(self):
+        document = contract_document([regression_criterion()])
+        result = self.evaluate(document, report("PASSED %s - ok" % REGRESSION_ID))
+        self.assertFalse(result["ok"])
+        self.assertIn("red_set_empty", result["problems"])
+
+    def test_the_summary_names_contract_hash_red_and_every_case(self):
+        document = contract_document([red_criterion(), regression_criterion()])
+        result = self.evaluate(
+            document,
+            report(
+                "FAILED %s - AssertionError" % TEST_ID,
+                "PASSED %s - ok" % REGRESSION_ID,
+            ),
+        )
+        summary = load_module().render_summary(result)
+        self.assertIn("red-evidence", summary)
+        self.assertIn(canonical_hash(document), summary)
+        self.assertIn(document["source_rev"], summary)
+        self.assertIn("AC-001", summary)
+        self.assertIn("AC-002", summary)
+        self.assertIn("expected", summary)
+        self.assertIn("observed", summary)
+
+    def test_a_correct_report_is_accepted(self):
+        document = contract_document([red_criterion(), regression_criterion()])
+        result = self.evaluate(
+            document,
+            report(
+                "SUBFAILED(case) %s[case] - AssertionError" % TEST_ID,
+                "PASSED %s - ok" % REGRESSION_ID,
+            ),
+        )
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertEqual(len(result["criteria"]), 2)
+
+    def test_an_empty_or_malformed_report_fails_closed(self):
+        document = contract_document([red_criterion(), regression_criterion()])
+        for text in ("", "\n\n", "this is not a pytest report\n", "FAILED\n"):
+            result = self.evaluate(document, text)
+            self.assertFalse(result["ok"], repr(text))
+            self.assertIn("no_report_cases", result["problems"], repr(text))
+
+    def test_an_error_counts_as_red_evidence(self):
+        document = contract_document([red_criterion()])
+        result = self.evaluate(document, report("ERROR %s - collection error" % TEST_ID))
+        self.assertTrue(result["ok"], result["problems"])
+
+
+class RedEvidenceWorkflowTests(unittest.TestCase):
+    def text(self):
+        self.assertTrue(WORKFLOW.is_file(), "missing .github/workflows/red-evidence.yml")
+        return WORKFLOW.read_text(encoding="utf-8")
+
+    def test_it_is_a_pull_request_report_with_a_stable_name(self):
+        text = self.text()
+        self.assertIn("pull_request:", text)
+        self.assertNotIn("pull_request_target", text)
+        self.assertRegex(text, r"(?m)^  red-evidence:\s*$")
+        self.assertRegex(text, r"(?m)^    name:\s*red-evidence\s*$")
+        self.assertRegex(text, r"timeout-minutes:\s*\d+")
+
+    def test_it_is_read_only_and_uses_no_secrets(self):
+        text = self.text()
+        self.assertNotIn("secrets.", text)
+        block = re.search(r"(?m)^permissions:\s*\n((?:[ \t]+.*\n)+)", text)
+        self.assertIsNotNone(block)
+        self.assertNotIn("write", block.group(1))
+
+    def test_every_action_is_pinned_and_the_token_is_dropped(self):
+        text = self.text()
+        for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", text):
+            if ref.startswith("./"):
+                continue
+            self.assertRegex(ref, r"@[0-9a-f]{40}$", ref)
+        for block in re.findall(
+            r"(?ms)^\s*-?\s*uses:\s*actions/checkout@[^\n]*\n((?:\s+.*\n)+?)(?=\s*-|\Z)",
+            text,
+        ):
+            self.assertIn("persist-credentials: false", block)
+
+    def test_it_is_reported_and_not_required(self):
+        """Reporting-only: ci-gate must not need the new job yet."""
+        ci = CI.read_text(encoding="utf-8")
+        gate = ci.split("  ci-gate:", 1)[1]
+        needs = gate.split("needs:", 1)[1].split("runs-on:", 1)[0]
+        self.assertNotIn("red-evidence", needs)
+
+
+if __name__ == "__main__":
+    unittest.main()
