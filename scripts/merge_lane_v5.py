@@ -706,15 +706,32 @@ _SHARED_APPROVALS_AT_HEAD = approvals_at_head
 _SHARED_APPROVAL_CHAIN = approval_chain
 
 
+_BOUNDED_ID = re.compile(r"[0-9]{1,20}")
+
+
+def _bounded_id(value):
+    """An untrusted id as int, or None when it is not bounded ASCII decimal.
+
+    ``str.isdigit()`` accepts characters ``int()`` cannot parse (superscripts),
+    and ``\\d+`` matches arbitrarily long runs, so a malformed review could
+    raise instead of being refused.  Anything outside 1-20 ASCII digits is a
+    non-match.
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not _BOUNDED_ID.fullmatch(text):
+        return None
+    return int(text)
+
+
 def _review_id(review):
     value = review.get("id") if isinstance(review, dict) else None
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
         return value
-    if isinstance(value, str) and value.strip().isdigit():
-        return int(value.strip())
-    return None
+    return _bounded_id(value)
 
 
 def _review_uses_owner_form(review):
@@ -736,7 +753,9 @@ def _relay_disclosure_ok(reviews, review, kind):
     original_body = prefix[:-2]
     if original_body.endswith("\n"):
         return False
-    named_id = int(match.group(1))
+    named_id = _bounded_id(match.group(1))
+    if named_id is None:
+        return False
     at_head = _policy_text((review or {}).get("commit_id")).strip().lower()
     if not at_head:
         return False
