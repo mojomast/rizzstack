@@ -1,0 +1,47 @@
+{
+ "branch": "fix/merge-lane-gate-authority",
+ "contract_id": "merge-lane-gate-authority",
+ "contract_sha256": "32609acef193f0e96af41d1bdded0ac8dd32fba5c18b1bd41db04159badd3651",
+ "derived_from": {
+  "approved_at": "2026-12-01T17:48:39Z",
+  "approved_by": "Kyle (owner) typed: New lane slice W1c (merge-lane gate-authority detection), first in the queue: head_check_present must count only gate-authority check runs that do NOT match the trusted identity (event pull_request_target, path .github/workflows/gate-authority.yml, app github-actions); match it via the run's check suite or workflow run, not by name. RED tests: a trusted pull_request_target run attached to head is accepted (regression for the #71 shape); a same-named check from another workflow, event or app at head still refuses; unreadable run metadata refuses. Contract, lease PR, slice under the standing approval.",
+  "contract": ".rizzstack/contracts/32609acef193f0e96af41d1bdded0ac8dd32fba5c18b1bd41db04159badd3651.json"
+ },
+ "id": "merge-lane-gate-authority",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-01T17:48:39Z",
+  "approved_by": "Kyle (owner) typed: New lane slice W1c (merge-lane gate-authority detection), first in the queue: head_check_present must count only gate-authority check runs that do NOT match the trusted identity (event pull_request_target, path .github/workflows/gate-authority.yml, app github-actions); match it via the run's check suite or workflow run, not by name. RED tests: a trusted pull_request_target run attached to head is accepted (regression for the #71 shape); a same-named check from another workflow, event or app at head still refuses; unreadable run metadata refuses. Contract, lease PR, slice under the standing approval.",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py",
+   "scripts/merge_lane_v4.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "slice": "W1C",
+ "source_rev": "0db8f59f8e89dd467e9789d141f57b64082ebd40",
+ "verify_sha": "0db8f59f8e89dd467e9789d141f57b64082ebd40"
+}
