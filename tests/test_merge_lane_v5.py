@@ -1839,6 +1839,102 @@ class TestVerifyRecordScope(unittest.TestCase):
         self.assertEqual(len(api.calls), 1)
         self.assertEqual(compare[OLDER]["status"], "ahead")
 
+class TestRelayDisclosure(unittest.TestCase):
+    """ACDD merge-lane-relay-disclosure: a relayed owner-form approval must be disclosed.
+
+    The bot posts the owner's approval verbatim plus exactly one line naming the
+    original review.  The merge lane has never checked that line, so an
+    undisclosed owner-form approval by the bot, one naming some other review, a
+    review by a different login, or a body that was edited above the disclosure
+    all count as independent approvals at the head.
+    """
+
+    HEAD = "a" * 40
+    OTHER = "b" * 40
+    OWNER = "mojomast"
+    BOT = "rizzstack-reviewer[bot]"
+    OWNER_REVIEW_ID = 6125733648
+
+    def owner_review(self, commit=None, review_id=None, login=None):
+        commit = commit or self.HEAD
+        return {
+            "id": review_id or self.OWNER_REVIEW_ID,
+            "user": {"login": login or self.OWNER},
+            "state": "COMMENTED",
+            "body": "APPROVE (independent review \u2014 owner, human) at " + commit,
+            "commit_id": commit,
+            "submitted_at": "2026-12-01T05:38:23Z",
+        }
+
+    def disclosure(self, named_id=None):
+        named_id = self.OWNER_REVIEW_ID if named_id is None else named_id
+        return (
+            "Relayed by the coordinator as rizzstack-reviewer[bot] on the owner's typed yes; "
+            "original review %d by mojomast." % named_id
+        )
+
+    def relay(self, lines=1, named_id=None, original=None):
+        original = original or self.owner_review()
+        line = self.disclosure(named_id)
+        return {
+            "id": 6125737606,
+            "user": {"login": self.BOT},
+            "state": "COMMENTED",
+            "body": original["body"] + "\n\n" + "\n".join([line] * lines),
+            "commit_id": self.HEAD,
+            "submitted_at": "2026-12-01T05:38:54Z",
+        }
+
+    def bot_form(self):
+        return {
+            "id": 6125737607,
+            "user": {"login": self.BOT},
+            "state": "COMMENTED",
+            "body": "APPROVE (independent review \u2014 rizzstack-reviewer, model family openai) at "
+            + self.HEAD,
+            "commit_id": self.HEAD,
+            "submitted_at": "2026-12-01T05:38:55Z",
+        }
+
+    def approvals(self, reviews):
+        return lane.approvals_at_head(reviews, self.HEAD, lane.REVIEW_APPROVE_INDEPENDENT)
+
+    def logins(self, reviews):
+        return [item.get("user", {}).get("login") for item in self.approvals(reviews)]
+
+    def test_undisclosed_relay_is_refused(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay(lines=0)]), [])
+
+    def test_disclosure_naming_another_review_is_refused(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay(named_id=999)]), [])
+
+    def test_disclosure_naming_a_review_off_head_is_refused(self):
+        off = self.owner_review(commit=self.OTHER, review_id=6125000000)
+        self.assertEqual(self.logins([off, self.relay(named_id=6125000000)]), [])
+
+    def test_two_disclosure_lines_are_refused(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay(lines=2)]), [])
+
+    def test_disclosure_naming_a_bot_review_is_refused(self):
+        other = self.owner_review(review_id=6125000001, login="rizzstack-coordinator[bot]")
+        self.assertEqual(self.logins([other, self.relay(named_id=6125000001)]), [])
+
+    def test_disclosure_naming_another_human_review_is_refused(self):
+        other = self.owner_review(review_id=6125000002, login="someone-else")
+        self.assertEqual(self.logins([other, self.relay(named_id=6125000002)]), [])
+
+    def test_edited_relay_body_is_refused(self):
+        original = self.owner_review()
+        edited = dict(original)
+        edited["body"] = original["body"].replace("human", "hurnan")
+        self.assertEqual(self.logins([original, self.relay(original=edited)]), [])
+
+    def test_correct_relay_is_accepted(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay()]), [self.BOT])
+
+    def test_bot_form_approval_is_accepted(self):
+        self.assertEqual(self.logins([self.bot_form()]), [self.BOT])
+
 
 if __name__ == "__main__":
     unittest.main()
