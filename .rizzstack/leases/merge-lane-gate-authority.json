@@ -1,5 +1,5 @@
 {
- "branch": "fix/merge-lane-gate-authority",
+ "branch": "fix/merge-lane-gate-authority-r2",
  "contract_id": "merge-lane-gate-authority",
  "contract_sha256": "09d648cf576d8cb4272b9673fa70cc91a46c9293830fc3b57882f08de3694e59",
  "derived_from": {
