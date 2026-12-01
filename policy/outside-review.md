@@ -136,9 +136,13 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   evidence of its own; the host fetches the PR itself with a read-only token. The PR's title, body
   and files are still author-controlled, and the review treats them as untrusted. Requests run one
   at a time.
-- **Repeats.** A repeat request returns the stored review only when the packed input is
-  byte-identical: same PR title and body, base, head, rubric, lessons and package version. If any
-  of them changed, the host reviews again.
+- **Repeats.** A repeat request returns the stored review (`cached` true) only when the packed
+  input is byte-identical: same PR title and body, base, head, rubric, lessons and package
+  version. If any of them changed, the host reviews again. The coordinator can't recompute the
+  packed input, so it can't tell a fresh cache hit from a stale one. A host **approval** is
+  therefore postable only from a reply with `cached` false, and only if the PR's title, body and
+  base, read by the coordinator just before the request and again before posting, are unchanged.
+  Otherwise the approval is `needs_owner`.
 - **What the model sees.** One prompt, with no tools: the diff, selected changed-file text, PR
   title and body, mechanical checks, an optional codemap slice, the owner's rubric and the lessons
   scoped to that repository. Credential-shaped strings are replaced with `[REDACTED:<rule>]`. A
@@ -150,8 +154,12 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   trusted sources rather than from the review:
   - **Required evidence.** From the gate's class and the changed paths: a slice, or a PR that adds
     or changes a lease or contract, needs evidence the host doesn't have. A host approval for it is
-    `needs_owner` (nothing posted; the owner decides or a full-packet reviewer is dispatched). For
-    any other PR, the packed evidence is the whole basis of the review.
+    `needs_owner` (nothing posted; the owner decides or a full-packet reviewer is dispatched). So
+    is one for a PR whose correctness rests on CI results the host can't judge: a change to
+    `.github/**`, `scripts/merge_lane_*`, the vendored `lease_tamper.py` or the deploy path. For
+    any other PR, the coordinator itself confirms, from the check runs at the head, that every
+    required check except the review gate has passed; a missing, pending or failing one makes the
+    approval `needs_owner`.
   - **Earlier blockers.** Every Blocking finding of every earlier change request on the PR, from
     any reviewer (its reviews on GitHub and the campaign record), gets an explicit disposition:
     *resolved*, citing the commit and the changed lines the coordinator checked against it; or
