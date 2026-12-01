@@ -17,8 +17,12 @@ GitHub.
   and claims, never the author's transcript.
 - **Advisory lanes are not reviewers.** Scheduled lanes that read PRs may comment findings. They
   never post a first line starting `APPROVE`, and nothing they write counts as a review.
-- **The owner may review in person.** For the gate, a human review counts as independent
-  only with the independent form: `APPROVE (independent review — owner, human) at <sha>`.
+- **The owner may review in person.** A human review counts as independent only with the
+  independent form: `APPROVE (independent review — owner, human) at <sha>`. In the six product
+  repos, whose gates still trust review text, that form posted from the owner's account counts. In
+  rizzstack, `gate-authority` counts an independent approval only from `rizzstack-reviewer[bot]`
+  (`policy/identities.md`), so the owner's review is relayed there, with the same first line and
+  on the owner's typed yes.
   `APPROVE (owner) at <sha>` is an **owner attestation**: the lane requires it on sensitive
   paths, on top of the independent review. It never satisfies the non-slice review rule on its
   own (`independent_review()` in the gate accepts only `approve_independent`).
@@ -214,11 +218,14 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
 - **Posting.** With the canonical first line and `model family openai`; a change request takes its
   title from the first Blocking finding. The body is the review verbatim, then model, cached,
   `prompt_sha256`, `review_sha256` and redactions, and for an approval the disposition table.
-  Until the reviewer poster exists (`policy/identities.md`, migration step 3), host verdicts are posted from the owner's account after the owner's yes for
-  each batch, the same way other outside reviews are posted today. The coordinator never posts
-  them under its own identity and never uses the reviewer key to relay them. Once the poster
-  exists, it posts them as `rizzstack-reviewer` with `post_mode` `auto_reject` until shadow
-  calibration is complete.
+  Where a posted verdict counts depends on the repository's gate (`policy/identities.md`). In
+  rizzstack, `gate-authority` counts an approval only from `rizzstack-reviewer[bot]`: until the
+  reviewer poster exists, the coordinator relays each verdict there with the reviewer key, one
+  verdict at a time and only on the owner's typed yes for that verdict. In the six product repos,
+  which still trust review text, verdicts are posted from the owner's account on the owner's yes.
+  The coordinator never posts a verdict under its own identity and never relays one without that
+  yes. Once the poster exists, it posts them as `rizzstack-reviewer` with `post_mode`
+  `auto_reject` until shadow calibration is complete.
 - **Recording.** One campaign-record line per verdict, as above, with the host's checked
   `review_sha256`, `prompt_sha256` and `cache_key` in place of an attempt id, and the post status (including
   "withheld" and why).
