@@ -1,17 +1,17 @@
 {
  "branch": "fix/merge-lane-gate-authority",
  "contract_id": "merge-lane-gate-authority",
- "contract_sha256": "32609acef193f0e96af41d1bdded0ac8dd32fba5c18b1bd41db04159badd3651",
+ "contract_sha256": "09d648cf576d8cb4272b9673fa70cc91a46c9293830fc3b57882f08de3694e59",
  "derived_from": {
-  "approved_at": "2026-12-01T17:48:39Z",
-  "approved_by": "Kyle (owner) typed: New lane slice W1c (merge-lane gate-authority detection), first in the queue: head_check_present must count only gate-authority check runs that do NOT match the trusted identity (event pull_request_target, path .github/workflows/gate-authority.yml, app github-actions); match it via the run's check suite or workflow run, not by name. RED tests: a trusted pull_request_target run attached to head is accepted (regression for the #71 shape); a same-named check from another workflow, event or app at head still refuses; unreadable run metadata refuses. Contract, lease PR, slice under the standing approval.",
-  "contract": ".rizzstack/contracts/32609acef193f0e96af41d1bdded0ac8dd32fba5c18b1bd41db04159badd3651.json"
+  "approved_at": "2026-12-01T21:41:13Z",
+  "approved_by": "Kyle (owner) typed: #75: (a). Cut W1c r2: a bounded per-suite workflow-run lookup (/actions/runs?check_suite_id=<id> per candidate; missing or contradictory still refuses), plus RED tests that drive malformed records and mixed trusted/untrusted records through collect_facts(), including the veto-overwrite case you fixed at 017b83bc. Contract re-cut, lease PR, then the slice on the lease branch, under the standing approval.",
+  "contract": ".rizzstack/contracts/09d648cf576d8cb4272b9673fa70cc91a46c9293830fc3b57882f08de3694e59.json"
  },
  "id": "merge-lane-gate-authority",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-01T17:48:39Z",
-  "approved_by": "Kyle (owner) typed: New lane slice W1c (merge-lane gate-authority detection), first in the queue: head_check_present must count only gate-authority check runs that do NOT match the trusted identity (event pull_request_target, path .github/workflows/gate-authority.yml, app github-actions); match it via the run's check suite or workflow run, not by name. RED tests: a trusted pull_request_target run attached to head is accepted (regression for the #71 shape); a same-named check from another workflow, event or app at head still refuses; unreadable run metadata refuses. Contract, lease PR, slice under the standing approval.",
+  "approved_at": "2026-12-01T21:41:13Z",
+  "approved_by": "Kyle (owner) typed: #75: (a). Cut W1c r2: a bounded per-suite workflow-run lookup (/actions/runs?check_suite_id=<id> per candidate; missing or contradictory still refuses), plus RED tests that drive malformed records and mixed trusted/untrusted records through collect_facts(), including the veto-overwrite case you fixed at 017b83bc. Contract re-cut, lease PR, then the slice on the lease branch, under the standing approval.",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
@@ -42,6 +42,6 @@
   ]
  },
  "slice": "W1C",
- "source_rev": "0db8f59f8e89dd467e9789d141f57b64082ebd40",
- "verify_sha": "0db8f59f8e89dd467e9789d141f57b64082ebd40"
+ "source_rev": "da1de0868299a0a317b7db41affae76f2e5b1307",
+ "verify_sha": "da1de0868299a0a317b7db41affae76f2e5b1307"
 }

@@ -1,0 +1,210 @@
+{
+ "acceptance_criteria": [
+  {
+   "id": "AC-001",
+   "regression": false,
+   "statement": "A gate-authority check run at the pull request's head sha whose check suite belongs to a workflow run of .github/workflows/gate-authority.yml with event pull_request_target and app github-actions is trusted, so it does not set head_check_present and the gate reads as proven.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::HeadGateTrustTests::test_a_trusted_pull_request_target_run_at_head_is_accepted"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-002",
+   "regression": false,
+   "statement": "A check run named gate-authority at the head whose workflow run has a different path, a different event, no matching workflow run, or a different app is still untrusted and refuses.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::HeadGateTrustTests::test_a_same_named_check_from_another_workflow_or_event_still_refuses"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-003",
+   "regression": false,
+   "statement": "Unreadable run metadata (no workflow-run list, a non-list, a run without a suite link, a check run without a suite, a check run without an app) fails closed and refuses.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::HeadGateTrustTests::test_unreadable_run_metadata_refuses"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-004",
+   "regression": false,
+   "statement": "A gate-named check run at the head with no readable head_sha holds the veto inside collect_facts(): it is untrusted evidence, never an absent one.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::CollectFactsGateTests::test_a_malformed_gate_record_holds_the_veto"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-005",
+   "regression": false,
+   "statement": "A malformed gate record beside a trusted run still holds the veto, so emptying the candidate list can never overwrite the refusal with a pass.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::CollectFactsGateTests::test_a_malformed_record_beside_a_trusted_run_still_holds_the_veto"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-006",
+   "regression": false,
+   "statement": "One trusted head run beside one untrusted gate-named run refuses: a trusted run never masks an untrusted one.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::CollectFactsGateTests::test_mixed_trusted_and_untrusted_records_refuse"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-007",
+   "regression": false,
+   "statement": "A trusted head run clears only the head-check veto: collect_facts reports head_check_present false and every other gate predicate is untouched.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::CollectFactsGateTests::test_a_trusted_head_run_clears_only_the_head_check_veto"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-008",
+   "regression": false,
+   "statement": "The workflow-run lookup is bounded to the candidate suite (check_suite_id=<id>) instead of scanning the repository history.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::CollectFactsGateTests::test_the_workflow_lookup_is_bounded_to_the_candidate_suites"
+   ],
+   "verification": "test"
+  }
+ ],
+ "assumptions": [
+  "The GitHub check-runs API returns each run's check_suite.id and the app slug, and the workflow-runs API returns each run's check_suite_id, path and event; the lane joins on the suite id.",
+  "Trust is a positive match against all three facts (path, event, app), never the absence of evidence: anything unreadable is untrusted.",
+  "A trusted run at the head is the expected shape in this repo because gate-authority.yml triggers on pull_request_target and checks out the base commit."
+ ],
+ "authorization": {
+  "human_gates": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "post"
+  ],
+  "not_authorized": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "force-push",
+   "branch deletion",
+   "edit approved tests",
+   "ruleset or settings changes",
+   "app or key changes",
+   "opening pull requests without owner go-ahead"
+  ]
+ },
+ "contract_version": "acdd/1",
+ "dependencies": [],
+ "evidence_required": [
+  "red",
+  "green",
+  "review",
+  "security"
+ ],
+ "id": "merge-lane-gate-authority",
+ "interfaces": [
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "head_gate_check_untrusted"
+  },
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "collect_facts"
+  }
+ ],
+ "notes": [
+  "Why: the lane refused #71 at 8f517057 with gate_authority_unproven because collect_facts set head_check_present for any check run named gate-authority at the head sha (lines 1954-1958) and gate_authority_state refuses on that flag (line 1623). The repo's gate runs on pull_request_target and checks out the base commit, but GitHub attaches that run's check run to the head sha, so the condition was true for every PR and the lane could never merge in this repo.",
+  "Fix: head_gate_check_untrusted(check_runs, workflow_runs) joins each gate-authority check run at the head to its workflow run through the check-suite id and trusts it only when path == .github/workflows/gate-authority.yml, event == pull_request_target and the check run's app slug is github-actions. collect_facts then sets head_check_present from that helper instead of by name alone.",
+  "Fail closed: missing, unreadable or unmatchable metadata means untrusted, so the change can only move a PR from refused to provable when all three facts match; it never makes an unreadable gate provable.",
+  "At baseline: 3 failed (all three cases, because the helper does not exist), 159 passed.",
+  "r2 closes the two round-2 findings: the workflow-run lookup is bounded per candidate suite (check_suite_id=<id>; MAX_PAGES no longer turns another page into a refusal when the match was on page one), and the collector-level cases prove a malformed or mixed response cannot clear the veto. The veto-overwrite bug fixed at 017b83bc is now covered by AC-005.",
+  "Slice note: the fix commits 03ca1517 and 017b83bc already sit on fix/merge-lane-gate-authority; the r2 slice continues on that branch and adds the bounded lookup.",
+  "RED branch name: red/w1c-gate-authority-r3 carries both the three approved head-trust cases and the five new collector cases in one commit whose parent is the declared base; the earlier red/w1c-gate-authority-r2 attempt omitted the approved cases and was abandoned before any lease named it."
+ ],
+ "outcome": {
+  "observable_behavior": [
+   "the gate's own head run no longer sets head_check_present",
+   "a same-named check from another workflow, event or app still refuses",
+   "unreadable metadata still refuses"
+  ],
+  "summary": "A gate-authority check run at the head is treated as hostile only when it cannot be matched to the repo's own pull_request_target gate workflow; anything unreadable still refuses."
+ },
+ "review": {
+  "approved_at": "2026-12-01T21:41:13Z",
+  "approved_by": "Kyle (owner) typed: #75: (a). Cut W1c r2: a bounded per-suite workflow-run lookup (/actions/runs?check_suite_id=<id> per candidate; missing or contradictory still refuses), plus RED tests that drive malformed records and mixed trusted/untrusted records through collect_facts(), including the veto-overwrite case you fixed at 017b83bc. Contract re-cut, lease PR, then the slice on the lease branch, under the standing approval.",
+  "contract_sha256": "09d648cf576d8cb4272b9673fa70cc91a46c9293830fc3b57882f08de3694e59",
+  "status": "approved",
+  "test_collection": {
+   "collected": 167,
+   "manifest_sha256": "a50ab2387d53f28e5ff4e422878249c85fca06394e24673cd328f19952d11bd0",
+   "source_rev": "da1de0868299a0a317b7db41affae76f2e5b1307"
+  }
+ },
+ "risk": {
+  "blast_radius": "Only the head_check_present computation changes; every other fact the lane requires (base-pinned run, conclusion, review timing, gate code on base) is untouched, and an unreadable or unmatched run still refuses.",
+  "reasons": [
+   "scripts/merge_lane_* is a gate-lane path",
+   "changes which gate evidence the lane will accept"
+  ],
+  "tier": "high"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py",
+   "scripts/merge_lane_v4.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "source_rev": "da1de0868299a0a317b7db41affae76f2e5b1307",
+ "supersedes": [
+  "32609acef193f0e96af41d1bdded0ac8dd32fba5c18b1bd41db04159badd3651"
+ ],
+ "targets": [
+  {
+   "base": "bbecc880dc28091d3b5305648f09bb9dba9c728f",
+   "red": "da1de0868299a0a317b7db41affae76f2e5b1307",
+   "red_branch": "red/w1c-gate-authority-r3",
+   "repo": "mojomast/rizzstack"
+  }
+ ],
+ "tdd": {
+  "applicable": true,
+  "test_first": true
+ },
+ "title": "merge-lane: a trusted gate-authority run at the head is not hostile evidence",
+ "verification": {
+  "commands": [
+   "env -u PYTHONPATH python3 -m unittest discover -s tests -p test_merge_lane_v5.py -v"
+  ],
+  "independent": true
+ }
+}
