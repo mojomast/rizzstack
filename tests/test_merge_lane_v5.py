@@ -1732,5 +1732,104 @@ class GateClassLineTests(unittest.TestCase):
             self.assertIsNone(lane.tier_from_gate(record), line)
 
 
+class _FakeApi:
+    """Minimal GitHub HTTP double: first URL substring match wins, else 404."""
+
+    def __init__(self, responses=None):
+        self.responses = dict(responses or {})
+        self.calls = []
+
+    def __call__(self, url, token):
+        self.calls.append(url)
+        for marker, value in self.responses.items():
+            if marker in url:
+                if isinstance(value, Exception):
+                    raise value
+                return value
+        raise lane.FetchError("%s: HTTP Error 404: Not Found" % url)
+
+
+class TestVerifyRecordScope(unittest.TestCase):
+    """ACDD merge-lane-verify-scope-r4: only a same-repository record is fetched.
+
+    collect_compare() used to compare every ok record in the shared store, so a
+    record written for another repository — or one with no repo field at all,
+    which record_provenance_matches() refuses anyway — could abort the whole
+    lane with facts_unavailable on a 404.  The fix skips those before any
+    compare call; every compare it does make still fails closed.
+    """
+
+    REPO = "mojomast/rizzstack"
+
+    def collect(self, records, responses=None, repo=None):
+        api = _FakeApi(responses)
+        compare = lane.collect_compare(
+            repo or self.REPO, HEAD, records, "test-token", api_url="https://api.test", http=api
+        )
+        return compare, api
+
+    def test_record_without_repo_is_skipped(self):
+        compare, api = self.collect([{"sha": OLDER, "ok": True}])
+        self.assertEqual(compare, {})
+        self.assertEqual(api.calls, [])
+
+    def test_foreign_repo_record_is_skipped(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/bundlebees"}]
+        )
+        self.assertEqual(compare, {})
+        self.assertEqual(api.calls, [])
+
+    def test_same_repo_compare_errors_still_raise(self):
+        for message in ("HTTP Error 404: Not Found", "HTTP Error 502: Bad Gateway"):
+            with self.subTest(message=message):
+                with self.assertRaises(lane.FetchError):
+                    self.collect(
+                        [{"sha": OLDER, "ok": True, "repo": "mojomast/rizzstack"}],
+                        {"compare": lane.FetchError("https://api.test: " + message)},
+                    )
+
+    def test_same_repo_record_keeps_its_entry(self):
+        compare, _api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/rizzstack"}],
+            {"compare": ({"status": "ahead", "files": [{"filename": "CHANGELOG.md"}]}, "")},
+        )
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+        self.assertEqual(compare[OLDER]["files"], ["CHANGELOG.md"])
+
+    def test_repo_matching_is_case_insensitive(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "MojoMast/Rizzstack"}],
+            {"compare": ({"status": "ahead", "files": None}, "")},
+        )
+        self.assertEqual(len(api.calls), 1)
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+        self.assertIsNone(compare[OLDER]["files"])
+
+    def test_record_with_empty_repo_is_skipped(self):
+        for value in ("", "   ", "\t"):
+            with self.subTest(repo=value):
+                compare, api = self.collect([{"sha": OLDER, "ok": True, "repo": value}])
+                self.assertEqual(compare, {})
+                self.assertEqual(api.calls, [])
+
+    def test_padded_record_repo_is_compared(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": " MojoMast/Rizzstack "}],
+            {"compare": ({"status": "ahead", "files": None}, "")},
+        )
+        self.assertEqual(len(api.calls), 1)
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+
+    def test_caller_repo_is_normalised_too(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/rizzstack"}],
+            {"compare": ({"status": "ahead", "files": None}, "")},
+            repo="MojoMast/Rizzstack",
+        )
+        self.assertEqual(len(api.calls), 1)
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+
+
 if __name__ == "__main__":
     unittest.main()
