@@ -219,12 +219,12 @@ below replace it. Routing, posting rules and recording otherwise follow the sect
   title from the first Blocking finding. The body is the review verbatim, then model, cached,
   `prompt_sha256`, `review_sha256` and redactions, and for an approval the disposition table.
   Where a posted verdict counts depends on the repository's gate (`policy/identities.md`). In
-  rizzstack, `gate-authority` counts an approval only from `rizzstack-reviewer[bot]`: until the
-  reviewer poster exists, the coordinator relays each verdict there with the reviewer key, one
-  verdict at a time and only on the owner's typed yes for that verdict. In the six product repos,
-  which still trust review text, verdicts are posted from the owner's account on the owner's yes.
-  The coordinator never posts a verdict under its own identity and never relays one without that
-  yes. Once the poster exists, it posts them as `rizzstack-reviewer` with `post_mode`
+  rizzstack, `gate-authority` counts an approval only from `rizzstack-reviewer[bot]`. In all seven
+  factory repos the coordinator relays each verdict as `rizzstack-reviewer[bot]` — one verdict at a
+  time and only on the owner's typed yes for that verdict — until the reviewer poster exists. In the
+  six product repos, which still trust review text, a post from the owner's account on the owner's
+  yes is equally acceptable. The coordinator never posts a verdict under its own identity and never
+  relays one without that yes. Once the poster exists, it posts them as `rizzstack-reviewer` with `post_mode`
   `auto_reject` until shadow calibration is complete.
 - **Recording.** One campaign-record line per verdict, as above, with the host's checked
   `review_sha256`, `prompt_sha256` and `cache_key` in place of an attempt id, and the post status (including
