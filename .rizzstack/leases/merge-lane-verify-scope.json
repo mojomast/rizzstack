@@ -1,17 +1,17 @@
 {
  "branch": "fix/merge-lane-verify-scope",
- "contract_id": "merge-lane-verify-scope-r4",
- "contract_sha256": "4f349764f9f8db6db9226e544662c17e1d612ecbb70f0d4b07766d3307bc50ad",
+ "contract_id": "merge-lane-verify-scope-r5",
+ "contract_sha256": "f7665a711994730d291279eb0f31efe75075713686f800f7714083fc8dcaa955",
  "derived_from": {
-  "approved_at": "2026-12-01T04:04:17Z",
-  "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r4 4f349764f9f8db6db9226e544662c17e1d612ecbb70f0d4b07766d3307bc50ad (RED 076e13390f77394766edc8a7329b55154e800fbb on red/merge-lane-verify-scope-r4)",
-  "contract": ".rizzstack/contracts/4f349764f9f8db6db9226e544662c17e1d612ecbb70f0d4b07766d3307bc50ad.json"
+  "approved_at": "2026-12-01T04:17:10Z",
+  "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r5 f7665a711994730d291279eb0f31efe75075713686f800f7714083fc8dcaa955 (RED ce6a1531302e8b70cc7bc2bf0e41ae19276ac8ed on red/merge-lane-verify-scope-r5)",
+  "contract": ".rizzstack/contracts/f7665a711994730d291279eb0f31efe75075713686f800f7714083fc8dcaa955.json"
  },
- "id": "merge-lane-verify-scope-r4",
+ "id": "merge-lane-verify-scope-r5",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-01T04:04:17Z",
-  "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r4 4f349764f9f8db6db9226e544662c17e1d612ecbb70f0d4b07766d3307bc50ad (RED 076e13390f77394766edc8a7329b55154e800fbb on red/merge-lane-verify-scope-r4)",
+  "approved_at": "2026-12-01T04:17:10Z",
+  "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r5 f7665a711994730d291279eb0f31efe75075713686f800f7714083fc8dcaa955 (RED ce6a1531302e8b70cc7bc2bf0e41ae19276ac8ed on red/merge-lane-verify-scope-r5)",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
@@ -41,6 +41,6 @@
   ]
  },
  "slice": "MERGE-LANE-VERIFY-SCOPE",
- "source_rev": "076e13390f77394766edc8a7329b55154e800fbb",
- "verify_sha": "076e13390f77394766edc8a7329b55154e800fbb"
+ "source_rev": "ce6a1531302e8b70cc7bc2bf0e41ae19276ac8ed",
+ "verify_sha": "ce6a1531302e8b70cc7bc2bf0e41ae19276ac8ed"
 }
