@@ -2247,7 +2247,7 @@ def _tier_always_three(path):
     if _tier_is_test_path(path):
         return False
     normal = _tier_normalise(path).lower()
-    if not normal.endswith((".py", ".pyi", ".ts", ".tsx", ".js", ".mjs", ".jsx", ".cjs", ".mts")):
+    if not normal.endswith((".py", ".pyi", ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx", ".cjs")):
         return False
     return any(fnmatch.fnmatchcase(normal, pattern) for pattern in TIER_ALWAYS_THREE)
 
@@ -2348,7 +2348,7 @@ def _tier_is_unknown_kind(path):
 def _tier_capability_reasons(path, content):
     base = _tier_basename(path).lower()
     is_py = base.endswith((".py", ".pyi"))
-    is_js = base.endswith((".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"))
+    is_js = base.endswith((".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx", ".cjs"))
     reasons = []
     for lang, reason, pattern in TIER_CAPABILITY_PATTERNS:
         if (lang == "py" and not is_py) or (lang == "js" and not is_js):
