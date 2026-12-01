@@ -1,0 +1,71 @@
+{
+ "branch": "feat/lane-gate-l1-r2c",
+ "contract_id": "lane-gate-l1",
+ "contract_sha256": "5497b29d370bf4db23818c0c89f14ce6ad6f00dd0ee12bb8829df3c3620fabd0",
+ "derived_from": {
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 5497b29d (LANE-GATE-L1 r2c, full 5497b29d370bf4db23818c0c89f14ce6ad6f00dd0ee12bb8829df3c3620fabd0, RED 9735b9e7), 2026-11-30",
+  "contract": ".rizzstack/contracts/5497b29d370bf4db23818c0c89f14ce6ad6f00dd0ee12bb8829df3c3620fabd0.json"
+ },
+ "id": "lane-gate-l1",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 5497b29d (LANE-GATE-L1 r2c, full 5497b29d370bf4db23818c0c89f14ce6ad6f00dd0ee12bb8829df3c3620fabd0, RED 9735b9e7), 2026-11-30",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".rizzstack/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "**/conftest.py",
+   "pyproject.toml"
+  ],
+  "read_only": [
+   "policy/**",
+   "contracts/**",
+   ".github/**",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "tests/test_merge_lane_v5.py",
+   "tests/test_preauth_*.py"
+  ],
+  "test_files": [
+   "tests/fixtures/lane_gate_l1/README.md",
+   "tests/fixtures/lane_gate_l1/activity_main_at_32d800b4.json",
+   "tests/fixtures/lane_gate_l1/check_runs_2012e91f.json",
+   "tests/fixtures/lane_gate_l1/check_runs_2012e91f_before.json",
+   "tests/fixtures/lane_gate_l1/check_runs_all_82e0c6d5.json",
+   "tests/fixtures/lane_gate_l1/check_suite_124931336077.json",
+   "tests/fixtures/lane_gate_l1/check_suite_124931336353.json",
+   "tests/fixtures/lane_gate_l1/check_suite_125252662861.json",
+   "tests/fixtures/lane_gate_l1/check_suite_125252662876.json",
+   "tests/fixtures/lane_gate_l1/commits_pulls_bundlebees_576fc1ed.json",
+   "tests/fixtures/lane_gate_l1/compare_82e0c6d5_ce6afd90.json",
+   "tests/fixtures/lane_gate_l1/compare_82e0c6d5_f10ce4fb.json",
+   "tests/fixtures/lane_gate_l1/gate_authority_runs_list.json",
+   "tests/fixtures/lane_gate_l1/gate_authority_runs_list_pr57.json",
+   "tests/fixtures/lane_gate_l1/git_ref_main_at_ce6afd90.json",
+   "tests/fixtures/lane_gate_l1/issue_events_56.json",
+   "tests/fixtures/lane_gate_l1/issue_events_57.json",
+   "tests/fixtures/lane_gate_l1/pull_56.json",
+   "tests/fixtures/lane_gate_l1/pull_57.json",
+   "tests/fixtures/lane_gate_l1/pulls_404_body.json",
+   "tests/fixtures/lane_gate_l1/pulls_head_lease_ledger_watch.json",
+   "tests/fixtures/lane_gate_l1/pulls_head_lease_preauth_conditions.json",
+   "tests/fixtures/lane_gate_l1/run_46182271556.json",
+   "tests/fixtures/lane_gate_l1/run_46303623366_attempt1.json",
+   "tests/fixtures/lane_gate_l1/run_46303623366_attempt3.json",
+   "tests/test_gate_authority.py",
+   "tests/test_lane_gate_l1.py"
+  ]
+ },
+ "slice": "LANE-GATE-L1",
+ "source_rev": "9735b9e7f6a9631b2dec2a0bcfced01ff0f9bd21",
+ "verify_sha": "9735b9e7f6a9631b2dec2a0bcfced01ff0f9bd21"
+}

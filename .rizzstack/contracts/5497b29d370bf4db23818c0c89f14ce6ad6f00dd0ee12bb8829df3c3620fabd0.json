@@ -1,0 +1,474 @@
+{
+ "acceptance_criteria": [
+  {
+   "id": "AC-001",
+   "statement": "Point 1, run identity: the trusted run is found by event pull_request_target, path .github/workflows/gate-authority.yml, app github-actions, repository and head_repository equal to the repo, and head_sha equal to the PR head (exact 40-hex equality); the newest such run bound to this PR (AC-007) decides, whatever the order of the listing; every suite of a gate run of the head passes the full trusted-run test; no run is gate_authority_unproven; the recorded PR #56 run 46182271556 is trusted at the base tip it saw (its pull_requests[] entry is the one recorded on the open C1 lease PR's run, with only the number, head and base replaced), and the recorded open PR #57 run 46303623366 is trusted at the base tip it saw (see AC-007).",
+   "tests": [
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_the_recorded_pr56_run_is_the_trusted_gate_at_the_base_tip_it_saw",
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_the_head_carries_gate_authority_check_runs_and_that_alone_is_not_a_refusal",
+    "tests/test_lane_gate_l1.py::RunIdentityTest::test_the_newest_run_for_the_head_decides",
+    "tests/test_lane_gate_l1.py::RunIdentityTest::test_a_run_that_is_not_green_does_not_count",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_proven_gate_run_for_the_exact_head_merges",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_lane_reads_the_gate_from_workflow_runs_not_head_check_runs",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_runs_from_another_workflow_event_app_or_repository_do_not_count",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_the_newest_run_for_the_head_decides",
+    "tests/test_lane_gate_l1.py::TrustedSuiteTest::test_a_second_suite_from_a_trusted_run_is_counted",
+    "tests/test_lane_gate_l1.py::TrustedSuiteTest::test_a_suite_whose_run_fails_any_trusted_run_criterion_is_not_counted",
+    "tests/test_lane_gate_l1.py::TrustedSuiteTest::test_a_suite_with_no_run_in_the_listing_is_not_counted",
+    "tests/test_lane_gate_l1.py::TrustedSuiteTest::test_the_newest_trusted_run_decides_in_either_order",
+    "tests/test_lane_gate_l1.py::TrustedSuiteTest::test_a_newer_run_that_is_not_trusted_never_decides"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-002",
+   "statement": "Point 2, spoof: the blanket refusal on any gate-authority head check is removed (the recorded head carries three genuine attempts in the run's suite and is trusted). A gate-authority check run on the head (read with filter=all, any attempt, any app, even when older than the genuine one) whose check suite is not the suite of one of the head's gate workflow runs, or whose suite is unreadable, is gate_authority_spoofed; a near-miss name is not a gate check; with no trusted run it is gate_authority_unproven; a gate that is not demanded still refuses a same-named head check.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_a_same_named_check_from_the_pull_request_suite_refuses",
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_the_spoof_is_found_even_when_it_is_older_than_the_genuine_check",
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_the_gate_checks_of_every_gate_run_of_the_head_are_not_a_spoof",
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_a_same_named_check_from_another_app_refuses",
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_a_same_named_check_with_no_readable_suite_refuses",
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_a_check_with_a_near_miss_name_is_not_a_gate_check",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_same_named_check_from_another_suite_on_the_head_commit_refuses"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-003",
+   "statement": "Point 3, base pin by the activity feed (owner decision t1810u; replaces the committer-date rule): the lane reads the current base tip and GET /repos/{repo}/activity?ref=refs/heads/<the PR's base ref>. The feed's newest entry must have after == the tip and activity_type == pr_merge, and the run's created_at (the event time) must be strictly after that entry's timestamp. A run created at or before it is gate_authority_wrong_base (stale: main moved on, including the recorded #56 run against the tip that #56 itself created); timestamps with an offset compare as instants; run_started_at is never used. Unreadable or inconsistent is gate_authority_unproven: the feed cannot be read or is not a list or is empty, an entry or its timestamp or id is unreadable, the newest entry's after is not the tip (the feed has not caught up, or main moved elsewhere), or the newest type is not exactly pr_merge (push, force_push, ...). Older push entries on the page do not matter. A PR on a non-main base reads that branch's feed. The lane reads no commit date and no compare. Refusals for a stale run carry the hint that the fix is a base merge push, not a re-run; every lane merge invalidates every other open PR's gate proof.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::BasePinTest::test_a_rerun_does_not_refresh_the_base_the_event_pinned",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_gate_code_changed_on_the_base_since_the_run_refuses",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_other_base_changes_since_the_run_also_need_a_new_event",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_pull_request_whose_base_is_not_main",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_wrong_base_refusal_says_the_fix_is_a_base_merge_push_not_a_rerun",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_only_the_wrong_base_refusal_carries_that_hint",
+    "tests/test_lane_gate_l1.py::BasePinTest::test_a_run_created_after_the_merge_that_moved_main_to_the_tip_counts",
+    "tests/test_lane_gate_l1.py::BasePinTest::test_a_stale_run_a_later_merge_moved_main_after_the_run_was_created_refuses",
+    "tests/test_lane_gate_l1.py::BasePinTest::test_a_merge_in_the_same_second_as_the_run_refuses",
+    "tests/test_lane_gate_l1.py::BasePinTest::test_activity_timestamps_with_an_offset_are_compared_as_instants",
+    "tests/test_lane_gate_l1.py::BasePinTest::test_the_lane_measures_the_tip_and_reads_the_activity_feed_not_a_commit_date",
+    "tests/test_lane_gate_l1.py::GateStateFactsTest::test_every_unreadable_part_of_the_base_activity_fact_is_unproven",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_older_push_entries_on_the_recorded_page_do_not_matter",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_the_whole_tip_sha_must_match_not_a_prefix",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_the_newest_entry_helper_returns_none_unless_it_can_tell",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_the_feed_reader_refuses_a_payload_that_is_not_a_list",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_the_newest_entry_is_told_by_time_not_by_position",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_entries_in_the_same_second_are_told_apart_by_id",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_run_created_before_the_merge_that_moved_the_base_to_its_tip_refuses",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_run_created_after_the_merge_that_moved_the_base_to_its_tip_counts",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_lane_measures_the_current_base_tip_and_the_base_branch_activity_feed",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_newest_push_or_force_push_refuses_even_when_older_than_the_run",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_newest_entry_that_is_not_the_move_to_the_current_tip_refuses",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_an_unreadable_activity_feed_refuses"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-004",
+   "statement": "Retarget guard (complements the pull_requests[] base-ref binding of AC-007, which names the base ref only as of the event): a base_ref_changed issue event dated after the run's created_at is gate_authority_wrong_base; one before it, and other event kinds, do not matter; an unreadable event list or an unreadable event date is gate_authority_unproven.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::RetargetGuardTest::test_the_recorded_events_have_no_retarget",
+    "tests/test_lane_gate_l1.py::RetargetGuardTest::test_a_retarget_after_the_run_was_created_refuses",
+    "tests/test_lane_gate_l1.py::RetargetGuardTest::test_a_retarget_before_the_run_was_created_still_counts",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_retarget_after_the_run_refuses"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-005",
+   "statement": "Point 4, fail closed: every existing refusal survives: an unreadable run or suite listing, base tip, head check listing or run suite is gate_authority_unproven; a run that is not completed and successful is gate_authority_not_green; an unreadable run_started_at, or a review submitted at or after it, is gate_authority_stale; the gate is demanded whenever the base carries the workflow; each measured fact corrupted in turn on the recorded facts is refused.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::FailClosedCarriedTest::test_a_review_submitted_after_the_run_started_makes_the_run_stale",
+    "tests/test_lane_gate_l1.py::FailClosedCarriedTest::test_a_review_in_the_same_second_the_run_started_is_stale",
+    "tests/test_lane_gate_l1.py::FailClosedCarriedTest::test_an_unreadable_run_started_at_is_stale",
+    "tests/test_lane_gate_l1.py::GateStateFactsTest::test_the_measured_facts_are_trusted_as_recorded",
+    "tests/test_lane_gate_l1.py::GateStateFactsTest::test_the_run_must_be_completed_as_well_as_successful",
+    "tests/test_lane_gate_l1.py::GateStateFactsTest::test_a_gate_that_is_not_demanded_reads_its_head_checks_as_measured",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_run_must_start_after_the_newest_decisive_review",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_run_starting_in_the_same_second_as_a_review_is_stale",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_queued_or_waiting_run_is_not_green"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-006",
+   "statement": "Reads: collect_facts reads the head's check runs with filter=all in addition to the default listing, and never reads a compare of the run's commit with the base tip.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_the_lane_reads_no_compare_for_the_gate_run",
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_the_lane_reads_the_head_check_runs_for_every_attempt"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-007",
+   "statement": "Binding (owner decision t1809u, reverses 'never read run.pull_requests[]'): while the PR is open the trusted run's pull_requests[] must have EXACTLY ONE entry (R1, owner t1818u: two or more entries are gate_authority_unproven even if one matches, whatever their order or content, and this is decided before the base-ref rule; the newest run that names this PR decides, so a newer two-entry run cannot be skipped for an older one-entry run), and that entry must be this PR's: number, head.sha equal to the PR head and base.ref equal to the PR's base ref (main for a PR into main). An empty, missing, malformed or non-matching array is gate_authority_unproven (the recorded empty array of a closed PR is refused); an entry with the right number but another head.sha is unproven; with the right number, another base ref is gate_authority_wrong_base; an entry for another PR number never counts, and a newer green run of a sibling PR with the same head cannot override this PR's own red run. The head_sha and trusted-run checks of AC-001 stay. Recorded, not derived (owner t1813u): the C1 lease PR #57's own gate run 46303623366, recorded by Hermes while the PR was open, has pull_requests[] = #57, base main@ce6afd90, head 2012e91f; attempt 1 failed and attempt 3 succeeded after the relay with the same created_at (2026-11-29T19:55:55Z) and a newer run_started_at (20:04:02Z), so a re-run keeps created_at, the newest attempt decides and the pin is created_at. After #57 merged (the recorded pr_merge of 2026-11-29T20:05:57Z) the same run is gate_authority_wrong_base; GitHub then shows the array as [] and that is unproven. Complemented by AC-014 (A1, the PR head's pull-request list): a sibling PR on the same head is refused there as gate_authority_unproven before this AC's run is judged; the R1 tests of this AC are unchanged.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_the_run_pull_requests_array_must_name_this_pr_head_and_base",
+    "tests/test_lane_gate_l1.py::TrustedSuiteTest::test_a_newer_green_run_for_a_sibling_pr_with_the_same_head_never_decides",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_run_for_another_pull_request_or_another_head_does_not_count",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_run_naming_another_base_ref_refuses",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_a_newer_green_run_for_a_sibling_pr_with_the_same_head_never_decides",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_the_recorded_open_pr_run_is_the_trusted_gate",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_a_rerun_keeps_created_at_and_only_the_newest_attempt_decides",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_the_pin_is_created_at_never_run_started_at_for_the_rerun",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_once_57_merged_the_same_run_is_stale_against_the_recorded_merge_entry",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_the_run_must_name_pr_57_its_head_and_base",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_the_heads_gate_check_belongs_to_the_runs_suite_and_a_copy_in_another_suite_is_a_spoof",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_one_entry_naming_this_pr_is_trusted",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_a_second_entry_is_unproven_even_when_one_matches_in_either_order",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_three_entries_are_unproven_wherever_the_matching_one_sits",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_more_than_one_entry_is_unproven_not_wrong_base_even_when_the_matching_entry_names_another_base",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_a_second_entry_with_the_right_head_and_base_for_another_number_is_still_unproven",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_the_newest_run_naming_this_pr_decides_so_a_two_entry_run_cannot_be_skipped_for_an_older_one",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_a_run_for_another_pr_alone_is_still_ignored_not_counted_as_a_second_entry",
+    "tests/test_lane_gate_l1.py::ExactlyOneEntryTest::test_the_pure_decision_refuses_a_second_entry_too",
+    "tests/test_lane_gate_l1.py::OpenPrExactlyOneEntryTest::test_the_recorded_array_has_exactly_one_entry_and_is_trusted",
+    "tests/test_lane_gate_l1.py::OpenPrExactlyOneEntryTest::test_the_recorded_entry_with_a_clone_for_another_number_or_two_is_unproven"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-008",
+   "regression": true,
+   "statement": "Point 1, run identity: the trusted run is found by event pull_request_target, path .github/workflows/gate-authority.yml, app github-actions, repository and head_repository equal to the repo, and head_sha equal to the PR head (exact 40-hex equality); the newest such run bound to this PR (AC-007) decides, whatever the order of the listing; every suite of a gate run of the head passes the full trusted-run test; no run is gate_authority_unproven; the recorded PR #56 run 46182271556 is trusted at the base tip it saw (its pull_requests[] entry is the one recorded on the open C1 lease PR's run, with only the number, head and base replaced), and the recorded open PR #57 run 46303623366 is trusted at the base tip it saw (see AC-007).",
+   "tests": [
+    "tests/test_lane_gate_l1.py::RunIdentityTest::test_the_run_must_be_for_the_pr_head_sha",
+    "tests/test_lane_gate_l1.py::RunIdentityTest::test_a_run_from_another_workflow_event_app_or_repository_is_not_the_gate",
+    "tests/test_lane_gate_l1.py::RunIdentityTest::test_no_run_at_all_is_unproven",
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_the_recorded_run_names_the_pr_head_not_the_base_tip"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-009",
+   "regression": true,
+   "statement": "Point 2, spoof: the blanket refusal on any gate-authority head check is removed (the recorded head carries three genuine attempts in the run's suite and is trusted). A gate-authority check run on the head (read with filter=all, any attempt, any app, even when older than the genuine one) whose check suite is not the suite of one of the head's gate workflow runs, or whose suite is unreadable, is gate_authority_spoofed; a near-miss name is not a gate check; with no trusted run it is gate_authority_unproven; a gate that is not demanded still refuses a same-named head check.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_recorded_heads_can_carry_two_gate_suites_from_two_events",
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_a_spoof_with_no_trusted_run_is_unproven",
+    "tests/test_lane_gate_l1.py::SpoofedSuiteTest::test_the_head_check_listing_failing_is_unproven_not_trusted"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-010",
+   "regression": true,
+   "statement": "Point 3, base pin by the activity feed (owner decision t1810u; replaces the committer-date rule): the lane reads the current base tip and GET /repos/{repo}/activity?ref=refs/heads/<the PR's base ref>. The feed's newest entry must have after == the tip and activity_type == pr_merge, and the run's created_at (the event time) must be strictly after that entry's timestamp. A run created at or before it is gate_authority_wrong_base (stale: main moved on, including the recorded #56 run against the tip that #56 itself created); timestamps with an offset compare as instants; run_started_at is never used. Unreadable or inconsistent is gate_authority_unproven: the feed cannot be read or is not a list or is empty, an entry or its timestamp or id is unreadable, the newest entry's after is not the tip (the feed has not caught up, or main moved elsewhere), or the newest type is not exactly pr_merge (push, force_push, ...). Older push entries on the page do not matter. A PR on a non-main base reads that branch's feed. The lane reads no commit date and no compare. Refusals for a stale run carry the hint that the fix is a base merge push, not a re-run; every lane merge invalidates every other open PR's gate proof.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::BasePinTest::test_an_unreadable_run_created_at_is_unproven",
+    "tests/test_lane_gate_l1.py::BasePinTest::test_an_unreadable_newest_timestamp_or_any_unreadable_entry_is_unproven",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_the_recorded_page_is_newest_first_and_carries_the_types_the_lane_tells_apart",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_a_newest_push_or_force_push_refuses_even_when_it_is_older_than_the_run",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_only_exactly_pr_merge_passes",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_a_push_to_main_after_the_last_merge_is_refused",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_a_newest_entry_that_is_not_the_move_to_the_tip_refuses",
+    "tests/test_lane_gate_l1.py::ActivityFeedTest::test_an_unreadable_feed_is_unproven"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-011",
+   "regression": true,
+   "statement": "Retarget guard (complements the pull_requests[] base-ref binding of AC-007, which names the base ref only as of the event): a base_ref_changed issue event dated after the run's created_at is gate_authority_wrong_base; one before it, and other event kinds, do not matter; an unreadable event list or an unreadable event date is gate_authority_unproven.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::RetargetGuardTest::test_unreadable_events_are_unproven"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-012",
+   "regression": true,
+   "statement": "Point 4, fail closed: every existing refusal survives: an unreadable run or suite listing, base tip, head check listing or run suite is gate_authority_unproven; a run that is not completed and successful is gate_authority_not_green; an unreadable run_started_at, or a review submitted at or after it, is gate_authority_stale; the gate is demanded whenever the base carries the workflow; each measured fact corrupted in turn on the recorded facts is refused.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::FailClosedCarriedTest::test_an_unreadable_suite_or_run_listing_or_tip_is_unproven",
+    "tests/test_lane_gate_l1.py::FailClosedCarriedTest::test_a_run_with_no_check_suite_is_unproven",
+    "tests/test_lane_gate_l1.py::FailClosedCarriedTest::test_a_gate_that_is_not_demanded_is_not_required",
+    "tests/test_lane_gate_l1.py::FailClosedCarriedTest::test_a_gate_that_is_not_demanded_still_refuses_a_same_named_head_check",
+    "tests/test_lane_gate_l1.py::GateStateFactsTest::test_every_unreadable_measured_fact_is_unproven",
+    "tests/test_lane_gate_l1.py::GateStateFactsTest::test_a_run_whose_suite_id_is_unreadable_is_unproven_not_spoofed",
+    "tests/test_lane_gate_l1.py::GateStateFactsTest::test_a_run_head_sharing_only_a_prefix_with_the_pr_head_is_not_the_head",
+    "tests/test_gate_authority.py::GateAuthorityRunTest::test_gate_is_demanded_whenever_the_base_carries_the_gate_workflow"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-013",
+   "regression": true,
+   "statement": "Binding (owner decision t1809u, reverses 'never read run.pull_requests[]'): while the PR is open the trusted run's pull_requests[] must have EXACTLY ONE entry (R1, owner t1818u: two or more entries are gate_authority_unproven even if one matches, whatever their order or content, and this is decided before the base-ref rule; the newest run that names this PR decides, so a newer two-entry run cannot be skipped for an older one-entry run), and that entry must be this PR's: number, head.sha equal to the PR head and base.ref equal to the PR's base ref (main for a PR into main). An empty, missing, malformed or non-matching array is gate_authority_unproven (the recorded empty array of a closed PR is refused); an entry with the right number but another head.sha is unproven; with the right number, another base ref is gate_authority_wrong_base; an entry for another PR number never counts, and a newer green run of a sibling PR with the same head cannot override this PR's own red run. The head_sha and trusted-run checks of AC-001 stay. Recorded, not derived (owner t1813u): the C1 lease PR #57's own gate run 46303623366, recorded by Hermes while the PR was open, has pull_requests[] = #57, base main@ce6afd90, head 2012e91f; attempt 1 failed and attempt 3 succeeded after the relay with the same created_at (2026-11-29T19:55:55Z) and a newer run_started_at (20:04:02Z), so a re-run keeps created_at, the newest attempt decides and the pin is created_at. After #57 merged (the recorded pr_merge of 2026-11-29T20:05:57Z) the same run is gate_authority_wrong_base; GitHub then shows the array as [] and that is unproven. Complemented by AC-014 (A1, the PR head's pull-request list): a sibling PR on the same head is refused there as gate_authority_unproven before this AC's run is judged; the R1 tests of this AC are unchanged.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_the_recorded_empty_pull_requests_array_is_unproven",
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_every_recorded_closed_pr_gate_run_has_an_empty_pull_requests_array",
+    "tests/test_lane_gate_l1.py::RecordedRunIsTrustedTest::test_an_open_prs_entry_has_the_shape_rizzstack_recorded",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_the_recorded_run_names_pr_57_its_base_and_its_head",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_a_push_or_force_push_to_the_merged_tip_is_refused_not_stale",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_a_feed_that_stops_at_the_old_tip_does_not_prove_the_merged_tip",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_the_merged_prs_run_array_as_github_shows_it_now_is_empty_and_unproven",
+    "tests/test_lane_gate_l1.py::OpenPrRecordingTest::test_the_recorded_runs_list_holds_the_one_run_that_the_gate_lists_for_the_pr"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-014",
+   "statement": "A1, re-cut (Kyle's replacement; the outside reviewer measured that GET /repos/{repo}/commits/{sha}/pulls returns [] for a real CLOSED PR -- for a commit that is not on the default branch it lists only OPEN PRs -- so the earlier A1 could not see the closed sibling it exists to catch). Three rules; every refusal here is decided before the run's verdict (status/conclusion) and before the run's pull_requests[] head/base rules: (a) Branch binding: the trusted run's head_branch must equal this PR's head.ref (gate['head_ref'], measured from the PR, never supplied by a caller); otherwise gate_authority_unproven. (b) Branch PR list: the lane reads GET /repos/{repo}/pulls?state=all&head={owner}:{head.ref}&per_page=100, paged through the Link header until no next page. Any listed PR whose number is not this PR's number is gate_authority_unproven -- a CLOSED sibling included: GitHub returned two CLOSED PRs, #59 and #57, for head mojomast:lease/preauth-conditions. An unreadable or malformed list is gate_authority_unproven (fail closed): a FetchError, a payload that is not a list (the recorded 404 body), an entry that is not an object, or an entry whose number is not a JSON number; the reader must not silently drop such entries. A list that names only this PR adds no refusal. The read is measured in collect_facts (gate['head_branch_pulls']: the list as GitHub returns it, or None) and re-validated in gate_authority_state, so a hand-built facts document cannot skip it. (c) The commit PR list is kept as an ADDITIONAL check: GET /repos/{repo}/commits/{head}/pulls?state=all&per_page=100, paged. Any listed PR whose number is not this PR's is gate_authority_unproven and an unreadable list is gate_authority_unproven, but a list that names only this PR, or is empty, adds no refusal. It still catches an OPEN sibling on another branch; it cannot see a closed sibling once the sibling is closed (recorded: the literal [] for the closed PR head 576fc1ed), which is why (b) exists and why the lane must not rely on (c) for that case. Fixtures are REAL recordings, scrubbed (tests/fixtures/lane_gate_l1/README.md): pulls_head_lease_preauth_conditions.json (two CLOSED PRs, #59 and #57, one of them this PR in the recorded sibling test), pulls_head_lease_ledger_watch.json (one OPEN PR, #198: the clean single-PR case), pulls_404_body.json (a real 404 body, documentation_url removed) and commits_pulls_bundlebees_576fc1ed.json (the literal []). The three reconstructed fixtures of the earlier draft (commits_head_pulls_clean/sibling_closed/unreadable) are removed. Identifying values are scrubbed: URLs, node_ids, user logins/avatars, repo names/owners, ids, titles and bodies; number, state, head.ref, head.sha, base.ref, base.sha and the timestamps are kept. tests/test_gate_authority.py's _FakeLaneApi answers both endpoints with this PR only, so the restated run tests keep passing once the lane reads them. The tests pin both request URLs exactly (state=all, per_page=100), an unreadable commits list (a FetchError is gate_authority_unproven, never []), and a non-object or non-numeric entry in either list (never silently dropped).",
+   "tests": [
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_a_run_head_branch_that_differs_from_the_pr_head_ref_is_unproven",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_the_lane_lists_the_head_branchs_pulls_with_state_all_and_per_page_100",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_the_lane_measures_the_head_branch_list_as_a_fact",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_a_second_page_with_another_pr_is_unproven",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_an_unreadable_branch_list_is_unproven",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_the_recorded_404_body_as_the_branch_list_is_unproven",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_an_entry_that_is_not_an_object_is_unproven_not_dropped",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_every_unreadable_branch_list_fact_is_unproven",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_the_recorded_commits_head_pulls_is_empty_and_cannot_see_a_closed_sibling",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_an_open_sibling_on_another_branch_is_refused_by_the_commits_head_pulls",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_a_sibling_on_the_head_branch_is_unproven_before_the_run_is_judged",
+    "tests/test_lane_gate_l1.py::RecordedBranchPullsTest::test_the_recorded_two_closed_prs_on_the_head_branch_are_unproven",
+    "tests/test_lane_gate_l1.py::RecordedBranchPullsTest::test_the_recorded_single_pr_branch_list_is_trusted_for_the_pr_it_names",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_both_pull_lists_are_requested_with_state_all_and_per_page_100",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_an_unreadable_commits_head_pull_list_is_unproven",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_a_branch_list_entry_that_is_not_an_object_is_unproven_not_dropped",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_a_branch_list_entry_without_a_numeric_number_is_unproven_not_dropped",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_a_commits_head_pull_entry_that_is_not_an_object_is_unproven_not_dropped",
+    "tests/test_lane_gate_l1.py::SiblingPrOnTheHeadTest::test_a_commits_head_pull_entry_without_a_numeric_number_is_unproven_not_dropped"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-015",
+   "statement": "A2/A3 (refusal-only, folded in per the owner: only if they add refusals): a run.pull_requests[] that is one matching-shaped dict instead of the list GitHub returns is gate_authority_unproven, never read as a one-entry list; an entry whose head is not an object is gate_authority_unproven and one whose base is not an object is gate_authority_wrong_base (the answer base=None already gets), never an AttributeError or TypeError -- the decision core normalizes both shapes before it reads head.sha or base.ref. The stale gate_authority_facts docstring (it still claims every run's commit is compared with the pull request's current base tip and that ancestry is proved) is corrected to the facts the function now measures (head_gate_checks, head_pulls, base_activity, base_ref_changes; no compare), and a test reads the docstring so the stale claim cannot come back.",
+   "tests": [
+    "tests/test_lane_gate_l1.py::MalformedEntryShapeTest::test_a_pull_requests_array_that_is_one_matching_dict_is_unproven",
+    "tests/test_lane_gate_l1.py::MalformedEntryShapeTest::test_an_entry_whose_head_or_base_is_not_an_object_is_refused",
+    "tests/test_lane_gate_l1.py::MalformedEntryShapeTest::test_the_gate_authority_facts_docstring_describes_the_measured_facts"
+   ],
+   "verification": "test"
+  }
+ ],
+ "assumptions": [
+  "main is at or after the commit that lands preauth-conditions-c1 (a90412d1); the L1 lease is cut from that main. The two contracts touch disjoint regions of scripts/merge_lane_v5.py and disjoint test files (checked: both prototypes apply cleanly together and the merged tree passes 737 tests); C1 has landed (lease PR #57, main 32d800b4).",
+  "A pull_request_target run is created for the PR head (head_sha is the head, recorded on 14 of 14 runs) and takes its workflow file and base from the base branch tip when the event fires; a re-run reuses the original event and keeps created_at (recorded: run 46303623366, attempts 1 and 3). GitHub fills run.pull_requests[] for OPEN same-repo PRs only (recorded on rizzstack's own open C1 lease PR #57: [#57, base main@ce6afd90, head 2012e91f]; the 13 earlier recorded runs belong to closed PRs and all have []): the binding therefore holds for the PRs the lane actually merges. Residual: the entry is recorded for one PR; it relies on GitHub populating pull_requests[] on every open same-repo PR's run.",
+  "Point 3 rests on GitHub's own record of how the base branch moved (owner decision t1810u): the activity feed lists every move of main with GitHub's timestamp and an activity_type, and rizzstack's main moves only by pr_merge (the last 49 recorded entries of 52 are pr_merge; the others are 2 push and 1 branch_creation from before the ruleset). No committer-date assumption is made. Residual: created_at is when the run was created, not when the event was dispatched, so a merge landing in the seconds between dispatch and run creation passes while the run checked out the older base; the feed's timestamp is GitHub's server time and is not checked against the merge commit."
+ ],
+ "authorization": {
+  "human_gates": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish"
+  ],
+  "not_authorized": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "restart",
+   "force-push",
+   "branch deletion",
+   "edit approved tests other than the tests/test_gate_authority.py hunks disclosed in the notes (the GateAuthorityRunTest harness and tests restated for a run that names the PR head, and the _FakeLaneApi answer for the head's pull-request list added with A1)",
+   "ruleset or settings changes",
+   "changing .github/** (the gate workflow, its script or review-rerun.yml)",
+   "making gate-authority a required check",
+   "enabling auto-merge",
+   "creating or signing an envelope",
+   "adding a key to policy/allowed_signers"
+  ]
+ },
+ "contract_version": "acdd/1",
+ "dependencies": [
+  "preauth-conditions-c1 (a90412d1, landed: lease PR #57 merged as 32d800b4; this contract is based on main after it)",
+  "gate-authority r5 (vendored gate and its workflow, landed)"
+ ],
+ "evidence_required": [
+  "red",
+  "green",
+  "review",
+  "security"
+ ],
+ "id": "lane-gate-l1",
+ "interfaces": [
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "fetch_check_runs",
+   "notes": "adds filter_name (default 'latest'); the lane also reads filter=all for the head"
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "fetch_branch_activity, newest_branch_activity",
+   "notes": "GET activity?ref=refs/heads/<base ref> (one page); the newest entry as {after, activity_type, timestamp}, or None when it cannot be told (fail closed). fetch_commit is removed (it is not used elsewhere)"
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "fetch_pull_request_events",
+   "notes": "GET issues/<n>/events, paged; base_ref_changed times"
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "_suite_id, gate_authority_head_checks",
+   "notes": "the check suite of every gate-authority check run on the head, as an int or None"
+  },
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "gate_authority_facts",
+   "notes": "head_check_present is replaced by head_gate_checks; the run items keep pull_requests (the list as GitHub returns it, or None) and add check_suite_id; no compare_* is fetched; adds base_activity (the newest activity entry) and base_ref_changes; adds head_pulls (the PRs GitHub lists for the head, any state, or None on a FetchError). Its docstring is corrected: it still claims every run's commit is compared with the base tip and that ancestry is proved. It adds head_ref (the PR's head.ref) and head_branch_pulls (the pulls?state=all&head= list, or None on a FetchError), and every run item carries head_branch"
+  },
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "gate_authority_state",
+   "notes": "same signature (gate, head, reviews) and result shape (ok, reason, run_id); binds the run to gate['number'] through run.pull_requests[] (exactly one entry); new reason gate_authority_spoofed; gate_authority_stale_gate is no longer produced; refusals may carry a 'hint' (REASON_HINTS) in the lane verdict; refuses gate_authority_unproven when the trusted run's head_branch differs from gate['head_ref'], when gate['head_branch_pulls'] is unreadable/malformed or names any PR other than gate['number'], or when gate['head_pulls'] (the commits list, the additional check) is unreadable/malformed or names any PR other than gate['number'] -- all before the run's verdict"
+  },
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "collect_facts",
+   "notes": "reads the head's check runs with filter=all and passes head_gate_checks; reads the head's PR list with state=all (paged) and passes head_pulls; reads the head branch's PR list with state=all and head={owner}:{head.ref} (paged) and passes head_branch_pulls and head_ref"
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "_run_pull_request_entry, REASON_HINTS",
+   "notes": "(entry, count): the run's pull_requests[] entry for a PR number and how many entries the array has ((None, 0) when it does not name the PR); operator hints for refusals whose fix is not obvious (gate_authority_wrong_base)"
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "fetch_head_pulls",
+   "notes": "GET /repos/{repo}/commits/{head}/pulls?state=all&per_page=100, paged through the Link header; the PR objects as GitHub returns them. Raises FetchError for a payload that is not a list, an entry that is not an object, or an entry with no numeric number -- never a silent drop. Kept as A1's ADDITIONAL check: for a commit that is not on the default branch it lists only OPEN PRs, so it cannot see a closed sibling."
+  },
+  {
+   "change": "add",
+   "kind": "function",
+   "name": "fetch_head_branch_pulls",
+   "notes": "GET /repos/{repo}/pulls?state=all&head={owner}:{ref}&per_page=100, paged through the Link header; the PR objects as GitHub returns them. Raises FetchError for a payload that is not a list, an entry that is not an object, or an entry whose number is not a JSON number -- never a silent drop."
+  }
+ ],
+ "notes": [
+  "Draft for owner approval (hash computed from this text; the open-PR recording replaced the placeholder, t1813u). red/lane-gate-l1 on main ce6afd90: tests-only commits (the new file tests/test_lane_gate_l1.py plus recorded, scrubbed GitHub REST payloads, and tests/test_gate_authority.py restated, then r2, r3, r4, r5 and r6 revisions (r4: the activity-feed rule; r5: the recorded open-PR #57 run and the 20:05:57Z pr_merge; r6 = R1: exactly one pull_requests[] entry; all as new tests-only commits on top, no rewrite)). Only tests and fixtures change; scripts/merge_lane_v5.py is untouched at RED.",
+  "Recorded evidence (read-only, 2026-11-29): (1) run 46182271556 of PR #56 (closed): head_sha 82e0c6d5 is the PR head, event pull_request_target, pull_requests [] (the check suite's is [] too), created_at 2026-11-28T19:39:01Z, run_started_at 2026-11-29T15:01:31Z (attempt 3); its three attempts' check runs all sit in suite 124931336077; all 13 listed gate-authority runs of closed PRs have pull_requests []. (2) run 46303623366 of the C1 lease PR #57, recorded by Hermes while the PR was open (sha256-verified before use): head_sha 2012e91f, pull_requests [#57, base main@ce6afd90, head 2012e91f]; attempt 1 a failure (created_at 2026-11-29T19:55:55Z, run_started_at 19:55:55Z), attempt 3 a success after the relay (same created_at, run_started_at 20:04:02Z): a re-run keeps created_at; the head's gate-authority check sits in the run's own suite; no base_ref_changed events. The old lane would read compare(82e0c6d5...f10ce4fb) = behind, and compare(82e0c6d5...ce6afd90) = diverged: gate_authority_wrong_base for both.",
+  "Point 3 choice (owner, t1810u): the repository activity feed instead of the base tip's commit time. It proves what the lane needs, that the current tip is the product of a reviewed pr_merge and that the run was created after it, from GitHub's own timestamp, and it refuses a main that moved by push or force_push. Recorded: head 82e0c6d5's run started on 2026-11-29 although its event was on 2026-11-28, so only created_at (the event) says which base the run pinned; run_started_at must not be used. Feed shape recorded read-only on 2026-11-29: 52 entries, newest pr_merge 2026-11-29T20:05:57Z (#57, ce6afd90 to 32d800b4, by the coordinator app), then pr_merge 2026-11-29T15:03:03Z after ce6afd90, then pr_merge 2026-11-28T19:33:56Z after f10ce4fb (the base of the recorded run, created 19:39:01Z).",
+  "Cost, for the owner: any merge into the base after the event makes the run wrong_base until a new event fires (a head push, or an edited, reopened or ready_for_review event; a re-run or review-rerun does not refresh the base). Every lane merge therefore invalidates the gate proof of every other open PR: each needs the base merged into its branch and pushed; the refusal says so. A feed that cannot be read, or that has not caught up with a new tip, is a refusal, not a pass; merge-queue merges (merge_queue_merge) are refused too, as rizzstack does not use a merge queue.",
+  "Deviation from point 2 as worded, for the owner: 'a suite other than the trusted run's' would refuse any head that had a second gate event (edited, reopened, ready_for_review), because the first event's genuine check run stays on the head. Two of the 13 recorded heads (bbb41419, 6447de11) have two gate suites. L1 therefore accepts the suites of every gate workflow run of the head, and the newest run still decides. The literal rule is a one-line change if the owner prefers it.",
+  "Addition beyond points 1 to 5, for the owner: the retarget guard (AC-004). The pull_requests[] entry names the base ref as of the event; the guard reads the PR's base_ref_changed events to catch a retarget after the run. Residual: a retarget in the same second as the run's event counts as before it.",
+  "Tests: tests/test_lane_gate_l1.py is new (88 tests, from the recorded payloads; a shape that did not occur, such as a same-named check from another suite or a push entry, clones a recorded object and changes only the named field, and says so). tests/test_gate_authority.py: GateAuthorityRunTest and its harness are restated because they modelled the wrong run (head_sha = base, a compare of the two). Disposition against main: 63 tests before, 69 after; the base-pin tests are restated for the activity feed (merge time instead of commit time) and the two git/commits fixtures are replaced by a recorded, scrubbed activity page (52 entries); _gate_run keeps its pull_requests entry naming PR 12 with head and base ref; retired without a replacement of the same shape: test_missing_malformed_or_truncated_compare_file_list_refuses and test_gate_code_changed_on_the_base_since_the_run_refuses' compare cases (the compare is no longer read); replaced: same_named_check -> from_another_suite, exact_head_without_head_check -> exact_head, tip_and_ancestry -> tip_and_commit_time, run_at_tip_or_ancestor -> created_after_tip_commit, run_from_another_base_ref -> a_retarget_after_the_run, workflow_commit_not_on_base -> created_before_tip_commit; RESTORED (binding, t1809u): run_for_another_pull_request_or_another_head_does_not_count, run_naming_another_base_ref_refuses (the PR #13 and foreign-base asserts), test_a_pull_request_whose_base_is_not_main (its entry names the release base); REVERSED on purpose: other_base_changes_since_the_run_still_count -> also_need_a_new_event. The packet carries the full list.",
+  "At RED (df151869): 80 of the 157 tests in the two files fail at test level with 0 errors (57 of 88 in the new file, 23 of 24 in GateAuthorityRunTest, all behavioural AssertionErrors: the old lane compares the run with the base tip and refuses the head check); 77 pass as guards. RED set = exactly the 80 contract tests that fail there; the 32 contract tests that already pass there sit in regression ACs (AC-008 to AC-013, regression: true), by node id (bundlebees red_incomplete otherwise). A throwaway prototype (scripts/merge_lane_v5.py only, not committed) passes everything: the three lane files 307 passed, the full suites 696 passed (pytest) and 696 OK (unittest); with C1's prototype on the merged RED trees, 747 passed. Mutation check: all 89 mutants of the prototype are killed (l1-r7/mutation_l1r7.json).",
+  "Left in place, dead after L1, for a later cleanup contract: GATE_CODE_PREFIXES, GATE_CODE_PATHS, GATE_AUTHORITY_COMPARE_LIMIT, _gate_code_path and _gate_code_changed. fetch_compare stays (collect_compare uses it).",
+  "Sequencing: lands after C1 and before signer enrollment. C1 stays at a90412d1; its prototype does not call any function L1 changes and applies cleanly to main with L1's patch. Not changed here: .github/**, the ruleset, policy/identities.md (it describes gate-authority as required; making it a required check is separate).",
+  "Binding (AC-007), owner decision t1809u: reverses the three 'pull_requests[] not consulted' tests (the recorded-run test, test_the_run_pull_requests_array_is_not_consulted, and test_run_for_another_head_does_not_count_and_pull_requests_is_not_consulted) and restores the base_is_not_main, run_naming_another_base_ref, PR#13 (another pull request) asserts of tests/test_gate_authority.py. Consequence for operators (D3): every lane merge into main moves the base tip and invalidates the gate proof of every other open PR; a re-run does not refresh it (it keeps created_at), the PR needs the base merged into its branch and pushed; the refusal now says so.",
+  "Dropped with t1810u: the committer-date assumption and the 21-commit caveat (they are no longer relied on). The measurement stays in l1-r2/NON_WEBFLOW_21.md for the record only.",
+  "R1 (owner t1818u): a run whose pull_requests[] has several entries is attached to several PRs, so it does not prove which PR's gate it is; the one-entry rule is decided before the base-ref and head rules. The sibling case that earlier revisions pinned as trusted ([entry for another PR, matching entry]) is now refused. Residual: a PR that GitHub attaches the run to only while another PR with the same head exists is refused until the sibling is closed.",
+  "Recut r2 (previous head 41c402dfe2270e893f3201c712ccb9b977d239f5): L1's r6/R1 tests were carried onto main 2af045068af66506af364ba7855a1866cccfce5a (the gate-depth fix, rizzstack#60) as one merge commit that resets every non-test path to main, then A1 and A2/A3 went on as two tests-only commits. tests/test_gate_authority.py auto-merged to main's post-fix workflow allowlist (fetch-depth: 0, no --depth head fetch, checkout_not_full_history) plus the L1 GateAuthorityRunTest section; nothing was resolved by hand. RED head 41c402dfe2270e893f3201c712ccb9b977d239f5: 170 tests in the two files, 92 failed, 78 passed, 0 errors. The r7 RED set is unchanged (all 80 ids still fail; the only extra pass is main's test_gate_checkout_fetches_the_full_history, added by the fix); the 12 new ids are the A1/A2/A3 tests. Cited: 124 ids = 92 failing + 32 regression, each once. AC-007 keeps its R1 ids unchanged and points at AC-014; AC-014 carries A1 and AC-015 carries A2/A3 (the recut instruction's 'AC-007 gains the A1 ids' is read as: the contract gains them, in a new AC, because a cited id may appear exactly once).",
+  "A3 docstring: gate_authority_facts' docstring at main still says every run's commit is compared with the pull request's current base tip; AC-015's test_the_gate_authority_facts_docstring_describes_the_measured_facts pins its correction (mentions head_pulls, drops the compare claim). The docstring change is product code in scripts/merge_lane_v5.py, as assigned.",
+  "A1 re-cut (this contract, source_rev 64e7973a801539b46b66a64576a239ff5d6a1b99): the outside reviewer tested GET /repos/{repo}/commits/{sha}/pulls against real CLOSED PRs and it returned [] even with state=all (for a commit not on the default branch it lists only OPEN PRs), so the earlier A1 could not see the closed sibling. A1 is now: (a) the trusted run's head_branch must equal the PR's head.ref; (b) the lane reads GET /repos/{repo}/pulls?state=all&head={owner}:{head.ref}&per_page=100, paged, and any PR other than this one -- a CLOSED sibling included -- or an unreadable/malformed list is gate_authority_unproven; (c) commits/{head}/pulls stays as an additional check for OPEN siblings on other branches and cannot see a closed sibling (recorded literal []). All decided before the run's verdict. AC-013's statement is now AC-007's, byte for byte (the regression copy no longer contradicts R1's one-entry rule).",
+  "A1 fixtures are now REAL recordings, scrubbed (sha256 in the fixtures README): pulls?state=all&head=mojomast:lease/preauth-conditions returned the two CLOSED PRs #59 (created 21:48:05Z, merged 21:57:33Z) and #57 (created 19:55:52Z, merged 20:05:57Z); pulls?state=all&head=mojomast:lease/ledger-watch returned the one OPEN PR #198 (mojomast/workflow); commits/576fc1ed/pulls returned the literal []; the 404 body is a real response. Scrubbed values: URLs, node_ids, user logins/avatars, repo names/owners, ids (0), titles and bodies ('scrubbed'); kept: number, state, head.ref, head.sha, base.ref, base.sha, created_at/updated_at/merged_at. The three reconstructed fixtures (commits_head_pulls_clean/sibling_closed/unreadable) and their tests are removed.",
+  "RED r2b at 64e7973a801539b46b66a64576a239ff5d6a1b99: 174 tests in the two files, 96 failed, 78 passed, 0 errors. The 13 A1 ids are new and all fail at RED; the r2 RED set is otherwise unchanged except the 9 removed reconstructed-fixture ids. All AC-014 tests carry a trusted control (or a measured-fact assertion) first, so they fail at RED for the missing behaviour, never for a blanket refusal.",
+  "Constraint for GREEN, from the tests-only scope: the branch-list read is a gate fact, so collect_facts must read it only when the gate is demanded (as it already does for the gate-run listing); tests/test_merge_lane_v5.py's FakeGitHub demands only ci-gate and has no route for it, and that file is not on this branch.",
+  "No gate dry run was run at this head (the coordinator's step).",
+  "A1 r2c (this contract, source_rev 9735b9e7f6a9631b2dec2a0bcfced01ff0f9bd21): the one cited test that the check bee could not pass -- RecordedBranchPullsTest.test_the_recorded_single_pr_branch_list_is_trusted_for_the_pr_it_names -- borrowed the #57 world's facts and re-pointed only the number, head_ref, lists and run head, so base_activity (the #57 merge), the head checks and the run id still belonged to #57 and the clean verdict could not hold. It now builds a minimal, coherent #198 facts document through the same public entry point (gate_authority_state): the recorded #198 PR (#198, open, lease/ledger-watch, head 461e708f, base main@414742bd), the recorded gate run re-pointed to that head and branch (id and suite kept, times after the recorded merge), main's newest activity entry the recorded pr_merge re-pointed to the #198 base sha, head_pulls naming #198 and head_branch_pulls the recorded one-entry page; a second branch-list entry (#199) is still gate_authority_unproven.",
+  "A1 r2c adds one test per surviving A1 mutant: both pull-list URLs (state=all, per_page=100), a FetchError on the commits list, and a non-object or non-numeric number entry in the branch list and in the commits list. The sibling-list decision stays before the run's verdict.",
+  "RED r2c at 9735b9e7f6a9631b2dec2a0bcfced01ff0f9bd21: 180 tests in the two files, 102 failed, 78 passed, 0 errors. 134 cited ids = 102 non-regression failing + 32 regression passing; the six new ids and the repaired clean-case id all fail at RED."
+ ],
+ "outcome": {
+  "observable_behavior": [
+   "the trusted run is the newest run of .github/workflows/gate-authority.yml with event pull_request_target, app github-actions (read from its check suite), repository and head_repository equal to the repository, head_sha equal to the PR head, AND whose pull_requests[] has an entry with this PR's number (the newest such run decides; if its array has more than one entry the result is gate_authority_unproven, R1); runs whose array has no entry for this number never decide (a sibling PR with the same head, a closed or fork PR's empty array); its head_branch must equal the PR's head.ref",
+   "the array must have exactly one entry (two or more is gate_authority_unproven even if one matches, and before the base-ref rule: a matching entry with another base ref plus a second entry is unproven, not wrong_base), and the entry must also carry head.sha equal to the PR head (else gate_authority_unproven) and base.ref equal to the PR's base ref, main for a PR into main (else gate_authority_wrong_base); an empty, missing or malformed pull_requests[] is gate_authority_unproven, never trusted",
+   "the lane reads the head's check runs with filter=all (every attempt, every suite); the old blanket refusal on any gate-authority check on the head is gone",
+   "a gate-authority check run on the head whose check suite is not the suite of one of the head's gate runs (the pull_request job of the same name, another app, or an unreadable suite) is refused as gate_authority_spoofed",
+   "the base is pinned by GET /repos/{repo}/activity?ref=refs/heads/<base ref>: its newest entry (greatest timestamp, then id) must have after equal to the current base tip and activity_type exactly pr_merge, and the trusted run's created_at must be strictly after that entry's timestamp, otherwise gate_authority_wrong_base; an unreadable feed (fetch error, not a list, empty, an entry that is not an object, an unreadable timestamp or id), a newest entry whose after is not the tip, or any other type (push, force_push, branch_creation, merge_queue_merge, ...) is gate_authority_unproven (main moved outside a reviewed merge, or it cannot be told); run_started_at is never used (a re-run does not refresh the base its event pinned)",
+   "a base_ref_changed event on the PR dated after the run's created_at is gate_authority_wrong_base (a retarget after the run), in addition to the pull_requests[] base-ref binding (an entry names the base ref at event time, not later)",
+   "the lane no longer asks GitHub to compare the run's commit with the base tip",
+   "every unreadable fact is gate_authority_unproven or gate_authority_stale as before: the run or suite listing, the base tip, its commit, its date, the run's created_at, the events, the head check listing, a missing check suite, an unreadable run_started_at; a run that is not completed and successful is gate_authority_not_green; a review submitted at or after run_started_at is gate_authority_stale",
+   "gate_authority_stale_gate is no longer produced (its compare-based check is retired); the other reasons keep their names",
+   "the trusted run's head_branch must equal the PR's head.ref (else gate_authority_unproven), and the lane lists every PR GitHub records for that head branch (GET /repos/{repo}/pulls?state=all&head={owner}:{head.ref}&per_page=100, paged through the Link header) and refuses gate_authority_unproven if any listed PR number is not this PR's -- a CLOSED sibling opened on the same branch after this PR still counts -- before the run's verdict and before the run's head/base rules; an unreadable or malformed list (a FetchError, a non-list payload, a non-object entry, an entry whose number is not a JSON number) is gate_authority_unproven too, no entry is silently dropped, and a list naming only this PR adds no refusal",
+   "a run.pull_requests[] that is one matching-shaped dict is gate_authority_unproven (not one entry); an entry whose head is not an object is gate_authority_unproven and one whose base is not an object is gate_authority_wrong_base, never an AttributeError/TypeError; the gate_authority_facts docstring describes the measured facts (head_gate_checks, head_pulls, base_activity, base_ref_changes) and no compare"
+  ],
+  "summary": "Today the lane refuses every rizzstack PR for two reasons the recorded gate run proves: the gate-authority check on the PR head makes gate_authority_state return gate_authority_unproven (head_check_present), and the run's head_sha, which is the PR head, is compared with the base tip, which makes gate_authority_wrong_base. L1 identifies the trusted run from the run (event, path, app, repositories, head sha) and binds it to this PR through run.pull_requests[] (owner decision t1809u): while the PR is open the array must have exactly one entry and it must carry this PR's number, head sha and base ref; an empty or non-matching array, and an array with two or more entries even if one matches (R1, owner t1818u), is gate_authority_unproven. It refuses a same-named check only when it belongs to a check suite that is not one of the gate workflow's runs for this head, proves the base from the base branch's activity feed (the newest entry must be the pr_merge to the current tip, and the run must be newer than it), and keeps every existing fail-closed path. A1, re-cut: the trusted run's head_branch must equal the PR's head.ref, and the lane lists every PR on that head branch (GET pulls?state=all&head={owner}:{ref}, per_page=100, paged) and refuses gate_authority_unproven when the list names any other PR -- a CLOSED sibling included -- or when the list is unreadable or malformed (fail closed); commits/{head}/pulls stays as an additional check (it sees OPEN siblings only), and the reconstructed fixtures are replaced by real scrubbed recordings. A2/A3: a non-list pull_requests[], a non-object head/base in an entry, and the stale gate_authority_facts docstring are named refusals and measured facts, never a crash."
+ },
+ "review": {
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 5497b29d (LANE-GATE-L1 r2c, full 5497b29d370bf4db23818c0c89f14ce6ad6f00dd0ee12bb8829df3c3620fabd0, RED 9735b9e7), 2026-11-30",
+  "contract_sha256": "5497b29d370bf4db23818c0c89f14ce6ad6f00dd0ee12bb8829df3c3620fabd0",
+  "status": "approved"
+ },
+ "risk": {
+  "blast_radius": "which PRs the lane will merge: today every rizzstack PR is refused, so the change can only start admitting PRs the gate proves; each admission still needs the independent reviewer, owner-held rules and the signed envelope",
+  "reasons": [
+   "merge-lane control surface",
+   "gate-authority proof for every merge"
+  ],
+  "tier": "high"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".rizzstack/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "**/conftest.py",
+   "pyproject.toml"
+  ],
+  "read_only": [
+   "policy/**",
+   "contracts/**",
+   ".github/**",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "tests/test_merge_lane_v5.py",
+   "tests/test_preauth_*.py"
+  ],
+  "test_files": [
+   "tests/fixtures/lane_gate_l1/README.md",
+   "tests/fixtures/lane_gate_l1/activity_main_at_32d800b4.json",
+   "tests/fixtures/lane_gate_l1/check_runs_2012e91f.json",
+   "tests/fixtures/lane_gate_l1/check_runs_2012e91f_before.json",
+   "tests/fixtures/lane_gate_l1/check_runs_all_82e0c6d5.json",
+   "tests/fixtures/lane_gate_l1/check_suite_124931336077.json",
+   "tests/fixtures/lane_gate_l1/check_suite_124931336353.json",
+   "tests/fixtures/lane_gate_l1/check_suite_125252662861.json",
+   "tests/fixtures/lane_gate_l1/check_suite_125252662876.json",
+   "tests/fixtures/lane_gate_l1/commits_pulls_bundlebees_576fc1ed.json",
+   "tests/fixtures/lane_gate_l1/compare_82e0c6d5_ce6afd90.json",
+   "tests/fixtures/lane_gate_l1/compare_82e0c6d5_f10ce4fb.json",
+   "tests/fixtures/lane_gate_l1/gate_authority_runs_list.json",
+   "tests/fixtures/lane_gate_l1/gate_authority_runs_list_pr57.json",
+   "tests/fixtures/lane_gate_l1/git_ref_main_at_ce6afd90.json",
+   "tests/fixtures/lane_gate_l1/issue_events_56.json",
+   "tests/fixtures/lane_gate_l1/issue_events_57.json",
+   "tests/fixtures/lane_gate_l1/pull_56.json",
+   "tests/fixtures/lane_gate_l1/pull_57.json",
+   "tests/fixtures/lane_gate_l1/pulls_404_body.json",
+   "tests/fixtures/lane_gate_l1/pulls_head_lease_ledger_watch.json",
+   "tests/fixtures/lane_gate_l1/pulls_head_lease_preauth_conditions.json",
+   "tests/fixtures/lane_gate_l1/run_46182271556.json",
+   "tests/fixtures/lane_gate_l1/run_46303623366_attempt1.json",
+   "tests/fixtures/lane_gate_l1/run_46303623366_attempt3.json",
+   "tests/test_gate_authority.py",
+   "tests/test_lane_gate_l1.py"
+  ]
+ },
+ "source_rev": "9735b9e7f6a9631b2dec2a0bcfced01ff0f9bd21",
+ "supersedes": [],
+ "tdd": {
+  "applicable": true
+ },
+ "title": "lane-gate L1: the merge lane finds the base-pinned gate-authority run for the PR head from the run itself (event, path, app, repository, head sha), requires that run's pull_requests[] to have exactly one entry, naming this PR (number, head sha, base ref), while it is open, refuses only a gate-authority check from a suite that is not a gate run, and proves the base from the base branch's activity feed and the event time",
+ "verification": {
+  "commands": [
+   "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests/test_lane_gate_l1.py tests/test_gate_authority.py tests/test_merge_lane_v5.py",
+   "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests",
+   "env -u PYTHONPATH python3 -m unittest discover -s tests"
+  ],
+  "independent": true,
+  "integration": false
+ }
+}

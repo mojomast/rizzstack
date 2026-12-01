@@ -45,7 +45,9 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 #: sha256 of the shared policy block and the shared fixtures.  The lease/tamper
 #: gate (workflow, vendored into hyvv) asserts the same values, so the two
 #: copies cannot drift silently.
-SHARED_POLICY_SHA256 = "f749821a6170379743a7e440edcb0d90141de8d04bf22ef9a3b6d28a78b83ec8"
+# The pinned hash of the shared gate/lane policy block lives in one fixture both suites read.
+SHARED_POLICY_SHA256 = (Path(__file__).resolve().parent / "fixtures" / "shared_policy.sha256").read_text(
+    encoding="ascii").strip()
 REVIEW_LINES_SHA256 = "ac2de684dd22fceed5aa2f18ac6d7d6f8c101c0fd67a619d2a2c6a663642311b"
 CARRY_FIXTURES_SHA256 = "33435d738b84742c8e2b5cfa3e153cf20921fb7a1985f808bbde68603941165e"
 SHARED_BLOCK_BEGIN = "# --- BEGIN SHARED GATE POLICY"
@@ -63,7 +65,7 @@ def approve(head=HEAD, state="COMMENTED", body=None):
     return {
         "state": state,
         "commit_id": head,
-        "author": "reviewer",
+        "author": "rizzstack-reviewer[bot]",
         "body": body
         if body is not None
         else "APPROVE (independent review at %s, hermes family)\n\nVERDICT: approve" % head,
@@ -74,7 +76,7 @@ def owner_approve(head=HEAD, state="COMMENTED", body=None):
     return {
         "state": state,
         "commit_id": head,
-        "author": "owner",
+        "author": "mojomast",
         "body": body
         if body is not None
         else "APPROVE (owner) at %s\n\nOne-time owner decision." % head,
@@ -187,7 +189,7 @@ class NonSliceTests(unittest.TestCase):
         self.assertEqual(verdict["reason"], "review_changes_requested")
 
     def test_github_approved_state_at_head_passes(self):
-        value = facts(reviews=[{"state": "APPROVED", "commit_id": HEAD, "body": ""}])
+        value = facts(reviews=[{"state": "APPROVED", "commit_id": HEAD, "body": "", "author": "rizzstack-reviewer[bot]"}])
         verdict = lane.decide(value)
         self.assertTrue(verdict["merge"], verdict)
 
@@ -687,7 +689,8 @@ class GateTests(unittest.TestCase):
         self.assertEqual(lane.decide(facts(pr={"mergeable": "MERGEABLE"}))["merge"], True)
         self.assertEqual(
             lane.decide(facts(pr={"merge_state_status": "DIRTY"}))["reason"], "merge_state_dirty")
-        self.assertTrue(lane.decide(facts(pr={"merge_state_status": "BEHIND"}))["merge"])
+        self.assertEqual(
+            lane.decide(facts(pr={"merge_state_status": "BEHIND"}))["reason"], "merge_state_behind")
 
     def test_absent_mergeable_or_draft_key_refuses(self):
         value = facts()
@@ -1012,7 +1015,7 @@ class ReviewCarryMeasurementTests(unittest.TestCase):
             },
             "class": lane.NON_SLICE,
             "reviews": [
-                {"state": "COMMENTED", "commit_id": self.reviewed,
+                {"state": "COMMENTED", "commit_id": self.reviewed, "author": "rizzstack-reviewer[bot]",
                  "body": "APPROVE (independent review at %s)" % self.reviewed}
             ],
             "checks": [{"name": "ci-gate", "status": "completed",
@@ -1219,7 +1222,7 @@ class SharedPolicyContractTests(unittest.TestCase):
             self.assertEqual(lane.parse_review_line(body)[0], kind, body)
 
     def test_owner_body_never_satisfies_the_independent_rule(self):
-        review = {"state": "APPROVED", "commit_id": HEAD,
+        review = {"state": "APPROVED", "commit_id": HEAD, "author": "mojomast",
                   "body": "APPROVE (owner) at %s" % HEAD}
         self.assertEqual(lane.review_form(review)[0], lane.REVIEW_APPROVE_OWNER)
         self.assertFalse(lane.review_is_approval(review, lane.REVIEW_APPROVE_INDEPENDENT))
@@ -1262,6 +1265,7 @@ class RejectionGovernsTests(unittest.TestCase):
             "commit_id": sha,
             "body": body if body is not None else "APPROVE (independent review) at %s" % sha,
             "submitted_at": submitted_at,
+            "author": "rizzstack-reviewer[bot]",
         }
 
     def test_rejection_at_the_approved_commit_refuses_the_carried_review(self):
@@ -1392,7 +1396,7 @@ class FetchFactsTests(unittest.TestCase):
                           {"filename": "tests/test_example.py"}]
         self.api.reviews = [
             {"state": "COMMENTED", "commit_id": OLDER, "body": "APPROVE (independent review) at " + OLDER,
-             "submitted_at": "2026-11-26T00:00:00Z", "user": {"login": "reviewer"}},
+             "submitted_at": "2026-11-26T00:00:00Z", "user": {"login": "rizzstack-reviewer[bot]"}},
         ]
         self.api.check_runs = [
             {"name": "ci-gate", "status": "completed", "conclusion": "success",
@@ -1422,7 +1426,7 @@ class FetchFactsTests(unittest.TestCase):
             "ran": True, "ok": True, "reason": "gate_ok", "head": HEAD,
             "output_tail": "lease-tamper: class=non-slice\n",
         })
-        repo = overrides.pop("repo_path", ".")
+        repo = overrides.pop("repo_path", self.tmp.name)
         return lane.collect_facts(
             "mojomast/workflow", 7, repo, "test-token",
             api_url="https://api.test", http=self.api, gate_record=gate,
@@ -1524,7 +1528,7 @@ class FetchFactsTests(unittest.TestCase):
                          ["bundlebees_plugin/example.py", "tests/test_example.py"])
         self.assertEqual(facts["reviews"][0]["commit_id"], OLDER)
         self.assertEqual(facts["reviews"][0]["submitted_at"], "2026-11-26T00:00:00Z")
-        self.assertEqual(facts["reviews"][0]["author"], "reviewer")
+        self.assertEqual(facts["reviews"][0]["author"], "rizzstack-reviewer[bot]")
         self.assertEqual(facts["checks"][0]["name"], "ci-gate")
         self.assertEqual(facts["checks"][0]["head"], HEAD)
         self.assertEqual(facts["required_checks"], ["ci-gate"])
@@ -1726,6 +1730,210 @@ class GateClassLineTests(unittest.TestCase):
             record = self.record(line)
             self.assertIsNone(lane.class_from_gate(record), line)
             self.assertIsNone(lane.tier_from_gate(record), line)
+
+
+class _FakeApi:
+    """Minimal GitHub HTTP double: first URL substring match wins, else 404."""
+
+    def __init__(self, responses=None):
+        self.responses = dict(responses or {})
+        self.calls = []
+
+    def __call__(self, url, token):
+        self.calls.append(url)
+        for marker, value in self.responses.items():
+            if marker in url:
+                if isinstance(value, Exception):
+                    raise value
+                return value
+        raise lane.FetchError("%s: HTTP Error 404: Not Found" % url)
+
+
+class TestVerifyRecordScope(unittest.TestCase):
+    """ACDD merge-lane-verify-scope-r5: only a same-repository record is fetched.
+
+    collect_compare() used to compare every ok record in the shared store, so a
+    record written for another repository — or one with no repo field at all,
+    which record_provenance_matches() refuses anyway — could abort the whole
+    lane with facts_unavailable on a 404.  The fix skips those before any
+    compare call; every compare it does make still fails closed.
+    """
+
+    REPO = "mojomast/rizzstack"
+
+    def collect(self, records, responses=None, repo=None):
+        api = _FakeApi(responses)
+        compare = lane.collect_compare(
+            repo or self.REPO, HEAD, records, "test-token", api_url="https://api.test", http=api
+        )
+        return compare, api
+
+    def test_record_without_repo_is_skipped(self):
+        compare, api = self.collect([{"sha": OLDER, "ok": True}])
+        self.assertEqual(compare, {})
+        self.assertEqual(api.calls, [])
+
+    def test_foreign_repo_record_is_skipped(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/bundlebees"}]
+        )
+        self.assertEqual(compare, {})
+        self.assertEqual(api.calls, [])
+
+    def test_same_repo_compare_errors_still_raise(self):
+        for message in ("HTTP Error 404: Not Found", "HTTP Error 502: Bad Gateway"):
+            with self.subTest(message=message):
+                with self.assertRaises(lane.FetchError):
+                    self.collect(
+                        [{"sha": OLDER, "ok": True, "repo": "mojomast/rizzstack"}],
+                        {"compare": lane.FetchError("https://api.test: " + message)},
+                    )
+
+    def test_same_repo_record_keeps_its_entry(self):
+        compare, _api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/rizzstack"}],
+            {"compare": ({"status": "ahead", "files": [{"filename": "CHANGELOG.md"}]}, "")},
+        )
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+        self.assertEqual(compare[OLDER]["files"], ["CHANGELOG.md"])
+
+    def test_repo_matching_is_case_insensitive(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "MojoMast/Rizzstack"}],
+            {"compare": ({"status": "ahead", "files": None}, "")},
+        )
+        self.assertEqual(len(api.calls), 1)
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+        self.assertIsNone(compare[OLDER]["files"])
+
+    def test_record_with_empty_repo_is_skipped(self):
+        for value in ("", "   ", "\t"):
+            with self.subTest(repo=value):
+                compare, api = self.collect([{"sha": OLDER, "ok": True, "repo": value}])
+                self.assertEqual(compare, {})
+                self.assertEqual(api.calls, [])
+
+    def test_padded_record_repo_is_compared(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": " MojoMast/Rizzstack "}],
+            {"compare": ({"status": "ahead", "files": None}, "")},
+        )
+        self.assertEqual(len(api.calls), 1)
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+
+    def test_caller_repo_is_normalised_too(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/rizzstack"}],
+            {"compare": ({"status": "ahead", "files": None}, "")},
+            repo="MojoMast/Rizzstack",
+        )
+        self.assertEqual(len(api.calls), 1)
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+
+    def test_padded_caller_repo_is_normalised(self):
+        compare, api = self.collect(
+            [{"sha": OLDER, "ok": True, "repo": "mojomast/rizzstack"}],
+            {"compare": ({"status": "ahead", "files": None}, "")},
+            repo=" MojoMast/Rizzstack ",
+        )
+        self.assertEqual(len(api.calls), 1)
+        self.assertEqual(compare[OLDER]["status"], "ahead")
+
+class TestRelayDisclosure(unittest.TestCase):
+    """ACDD merge-lane-relay-disclosure: a relayed owner-form approval must be disclosed.
+
+    The bot posts the owner's approval verbatim plus exactly one line naming the
+    original review.  The merge lane has never checked that line, so an
+    undisclosed owner-form approval by the bot, one naming some other review, a
+    review by a different login, or a body that was edited above the disclosure
+    all count as independent approvals at the head.
+    """
+
+    HEAD = "a" * 40
+    OTHER = "b" * 40
+    OWNER = "mojomast"
+    BOT = "rizzstack-reviewer[bot]"
+    OWNER_REVIEW_ID = 6125733648
+
+    def owner_review(self, commit=None, review_id=None, login=None):
+        commit = commit or self.HEAD
+        return {
+            "id": review_id or self.OWNER_REVIEW_ID,
+            "user": {"login": login or self.OWNER},
+            "state": "COMMENTED",
+            "body": "APPROVE (independent review \u2014 owner, human) at " + commit,
+            "commit_id": commit,
+            "submitted_at": "2026-12-01T05:38:23Z",
+        }
+
+    def disclosure(self, named_id=None):
+        named_id = self.OWNER_REVIEW_ID if named_id is None else named_id
+        return (
+            "Relayed by the coordinator as rizzstack-reviewer[bot] on the owner's typed yes; "
+            "original review %d by mojomast." % named_id
+        )
+
+    def relay(self, lines=1, named_id=None, original=None):
+        original = original or self.owner_review()
+        line = self.disclosure(named_id)
+        return {
+            "id": 6125737606,
+            "user": {"login": self.BOT},
+            "state": "COMMENTED",
+            "body": original["body"] + "\n\n" + "\n".join([line] * lines),
+            "commit_id": self.HEAD,
+            "submitted_at": "2026-12-01T05:38:54Z",
+        }
+
+    def bot_form(self):
+        return {
+            "id": 6125737607,
+            "user": {"login": self.BOT},
+            "state": "COMMENTED",
+            "body": "APPROVE (independent review \u2014 rizzstack-reviewer, model family openai) at "
+            + self.HEAD,
+            "commit_id": self.HEAD,
+            "submitted_at": "2026-12-01T05:38:55Z",
+        }
+
+    def approvals(self, reviews):
+        return lane.approvals_at_head(reviews, self.HEAD, lane.REVIEW_APPROVE_INDEPENDENT)
+
+    def logins(self, reviews):
+        return [item.get("user", {}).get("login") for item in self.approvals(reviews)]
+
+    def test_undisclosed_relay_is_refused(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay(lines=0)]), [])
+
+    def test_disclosure_naming_another_review_is_refused(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay(named_id=999)]), [])
+
+    def test_disclosure_naming_a_review_off_head_is_refused(self):
+        off = self.owner_review(commit=self.OTHER, review_id=6125000000)
+        self.assertEqual(self.logins([off, self.relay(named_id=6125000000)]), [])
+
+    def test_two_disclosure_lines_are_refused(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay(lines=2)]), [])
+
+    def test_disclosure_naming_a_bot_review_is_refused(self):
+        other = self.owner_review(review_id=6125000001, login="rizzstack-coordinator[bot]")
+        self.assertEqual(self.logins([other, self.relay(named_id=6125000001)]), [])
+
+    def test_disclosure_naming_another_human_review_is_refused(self):
+        other = self.owner_review(review_id=6125000002, login="someone-else")
+        self.assertEqual(self.logins([other, self.relay(named_id=6125000002)]), [])
+
+    def test_edited_relay_body_is_refused(self):
+        original = self.owner_review()
+        edited = dict(original)
+        edited["body"] = original["body"].replace("human", "hurnan")
+        self.assertEqual(self.logins([original, self.relay(original=edited)]), [])
+
+    def test_correct_relay_is_accepted(self):
+        self.assertEqual(self.logins([self.owner_review(), self.relay()]), [self.BOT])
+
+    def test_bot_form_approval_is_accepted(self):
+        self.assertEqual(self.logins([self.bot_form()]), [self.BOT])
 
 
 if __name__ == "__main__":

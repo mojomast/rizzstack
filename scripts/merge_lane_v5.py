@@ -51,6 +51,8 @@ Output (exit 0 merge, exit 1 refuse)::
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -64,9 +66,27 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+# The signed pre-authorization checker is loaded from this checkout's own scripts/
+# directory, first on sys.path, so its verifier import resolves to the frozen,
+# sha256-pinned module next to it and never to a module from cwd or PYTHONPATH.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import preauth  # noqa: E402
+
 SLICE = "slice"
 NON_SLICE = "non-slice"
-MERGE_STATES = ("CLEAN", "BEHIND")
+MERGE_STATES = ("CLEAN",)
+
+#: The gate GitHub runs for a pull request is the base branch's
+#: ``pull_request_target`` workflow.  Its run reports on the base tip, so the
+#: lane proves it through the workflow run, never a same-named head check.
+GATE_AUTHORITY_NAME = "gate-authority"
+GATE_AUTHORITY_EVENT = "pull_request_target"
+GATE_AUTHORITY_PATH = ".github/workflows/gate-authority.yml"
+GATE_AUTHORITY_REVIEW_RERUN_PATH = ".github/workflows/review-rerun.yml"
+GATE_AUTHORITY_APP = "github-actions"
+GATE_AUTHORITY_COMPARE_LIMIT = 300
+GATE_CODE_PREFIXES = (".github/scripts/",)
+GATE_CODE_PATHS = (GATE_AUTHORITY_PATH, GATE_AUTHORITY_REVIEW_RERUN_PATH)
 
 #: The gate the lane runs itself.  It is read from the trusted base revision,
 #: never from the pull request's head: a PR that edits the gate must not be
@@ -82,6 +102,28 @@ MAX_PAGES = 10
 DEFAULT_REQUIRED_CHECKS = ("ci-gate",)
 DEFAULT_VERIFY_DIR = "~/.hermes/plugin-data/bundlebees/verify-results"
 DEFAULT_PLAN_PATH = "~/.hermes/plugin-data/bundlebees/campaigns/feature-batch-1/plan.json"
+#: The lane-owned pre-authorization store: envelopes/<name>.json, each with its
+#: detached signature <name>.json.sig, and ledger.json (the measured facts).
+DEFAULT_PREAUTH_DIR = "~/.hermes/plugin-data/bundlebees/preauth"
+PREAUTH_ACTION = "merge_slice"
+#: The one lock file in the store.  Whoever holds an exclusive flock on it owns
+#: the ledger: the lane holds it across load, check, record and the merge call.
+PREAUTH_LOCK_NAME = "ledger.lock"
+#: The frozen ledger schema: the five facts the checker reads, and the exact keys of
+#: one recorded use.
+PREAUTH_LEDGER_KEYS = ("revoked", "consumed", "nonces", "attempts", "bees_in_flight")
+PREAUTH_USE_KEYS = ("envelope_id", "nonce", "contract_sha256", "pr", "head", "at")
+#: The checker's closed refusal set, verbatim; anything else is reported as unknown.
+PREAUTH_REASONS = frozenset({
+    "envelope_schema_invalid", "envelope_clock_invalid", "envelope_policy_unproven",
+    "envelope_signers_invalid", "envelope_signer_untrusted", "envelope_bad_signature",
+    "envelope_verifier_unavailable", "envelope_expired", "envelope_not_yet_valid",
+    "envelope_ttl_exceeded", "envelope_facts_unproven", "envelope_revoked",
+    "envelope_action_forbidden", "envelope_repo_mismatch", "envelope_base_mismatch",
+    "envelope_contract_not_listed", "envelope_tier_exceeded", "envelope_oracle_unproven",
+    "envelope_oracle_changed", "envelope_nonce_reused", "envelope_replayed",
+    "envelope_budget_exhausted",
+})
 MERGE_LANE_ENV = "BUNDLEBEES_MERGE_LANE"
 
 #: Base-store lease identity.  A slice verify record is bound to the frozen
@@ -128,6 +170,13 @@ REVIEW_APPROVE_INDEPENDENT = "approve_independent"
 REVIEW_APPROVE_OWNER = "approve_owner"
 REVIEW_CHANGES_REQUESTED = "changes_requested"
 REVIEW_APPROVAL_KINDS = (REVIEW_APPROVE_INDEPENDENT, REVIEW_APPROVE_OWNER)
+
+#: The only logins whose words are an attestation.  The review text never names
+#: an identity: a coordinator, a bee or any other account can copy the canonical
+#: line, and none of them is an approval.  A rejection still governs whatever
+#: account posted it.
+REVIEWER_LOGIN = "rizzstack-reviewer[bot]"
+OWNER_LOGIN = "mojomast"
 
 #: How a review matches the head: at the head itself, or carried from an
 #: earlier head by a base-merge-only update with an unchanged diff.
@@ -194,6 +243,44 @@ _CARRY_HEX = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
 
 def _policy_text(value):
     return value if isinstance(value, str) else ""
+
+
+def _policy_login(review):
+    """The login GitHub authenticated for a review, or an empty string.
+
+    GitHub's REST review carries ``user.login``; the lane's measured facts carry
+    the same value as ``author``.  Any other shape (a missing user, a non-string
+    login, an empty login) is not an identity.
+    """
+    if not isinstance(review, dict):
+        return ""
+    for key in ("user", "author"):
+        value = review.get(key)
+        if isinstance(value, dict):
+            login = value.get("login")
+            if isinstance(login, str):
+                return login
+        elif isinstance(value, str):
+            return value
+    return ""
+
+
+def review_identity_ok(review):
+    """True only for the authenticated reviewer app login."""
+    return _policy_login(review) == REVIEWER_LOGIN
+
+
+def owner_identity_ok(review):
+    """True only for the authenticated owner login."""
+    return _policy_login(review) == OWNER_LOGIN
+
+
+def _approval_identity_ok(review, kind):
+    if kind == REVIEW_APPROVE_INDEPENDENT:
+        return review_identity_ok(review)
+    if kind == REVIEW_APPROVE_OWNER:
+        return owner_identity_ok(review)
+    return True
 
 
 def _policy_first_line(body):
@@ -289,10 +376,19 @@ def review_names_commit(named, commit):
 
 
 def review_is_approval(review, kind=None):
+    """True when ``review`` is an approval of ``kind`` from the right login.
+
+    An independent approval must come from the reviewer app and an owner
+    attestation from the owner login; the canonical text alone is never an
+    identity.  A rejection has no login requirement and still governs whoever
+    posted it.
+    """
     form, named = review_form(review)
     if form not in REVIEW_APPROVAL_KINDS:
         return False
     if kind is not None and form != kind:
+        return False
+    if not _approval_identity_ok(review, form):
         return False
     return review_names_commit(named, (review or {}).get("commit_id"))
 
@@ -360,6 +456,8 @@ def approvals_at_head(reviews, head, kind):
         form, named = review_form(review)
         if form != kind:
             continue
+        if not _approval_identity_ok(review, kind):
+            continue
         if _policy_text(review.get("commit_id")).strip().lower() != wanted:
             continue
         if not review_names_commit(named, wanted):
@@ -393,6 +491,8 @@ def approval_chain(reviews, head, kind, ancestor=None):
     for review in reversed(review_chronology(reviews)):
         form, named = review_form(review)
         if form != kind:
+            continue
+        if not _approval_identity_ok(review, kind):
             continue
         commit = _policy_text(review.get("commit_id")).strip().lower()
         if not commit or commit == wanted or commit in seen:
@@ -592,6 +692,114 @@ def review_carry_forward(repo, review_sha, base, head, timeout=60):
         % (review_sha[:12], base[:12]),
     )
 # --- END SHARED GATE POLICY -------------------------------------------------
+
+#: The one disclosure line a relayed owner-form approval must carry.  It names
+#: the owner's original review by REST id; the relay itself is byte-for-byte
+#: that review, then one blank line, then this line.
+_RELAY_DISCLOSURE = re.compile(
+    r"^Relayed by the coordinator as rizzstack-reviewer\[bot\] on the "
+    r"owner's typed yes; original review (\d+) by mojomast\.\r?$",
+    re.MULTILINE,
+)
+
+_SHARED_APPROVALS_AT_HEAD = approvals_at_head
+_SHARED_APPROVAL_CHAIN = approval_chain
+
+
+_BOUNDED_ID = re.compile(r"[0-9]{1,20}")
+
+
+def _bounded_id(value):
+    """An untrusted id as int, or None when it is not bounded ASCII decimal.
+
+    ``str.isdigit()`` accepts characters ``int()`` cannot parse (superscripts),
+    and ``\\d+`` matches arbitrarily long runs, so a malformed review could
+    raise instead of being refused.  Anything outside 1-20 ASCII digits is a
+    non-match.
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not _BOUNDED_ID.fullmatch(text):
+        return None
+    return int(text)
+
+
+def _review_id(review):
+    value = review.get("id") if isinstance(review, dict) else None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    return _bounded_id(value)
+
+
+def _review_uses_owner_form(review):
+    return bool(_POLICY_OWNER.search(_policy_first_line((review or {}).get("body"))))
+
+
+def _relay_disclosure_ok(reviews, review, kind):
+    """True when ``review`` is a disclosed relay of the owner's own approval."""
+    body = _policy_text((review or {}).get("body"))
+    matches = list(_RELAY_DISCLOSURE.finditer(body))
+    if len(matches) != 1:
+        return False
+    match = matches[0]
+    if body[match.end():] not in ("", "\n", "\r\n"):
+        return False
+    prefix = body[:match.start()]
+    if not prefix.endswith("\n\n"):
+        return False
+    original_body = prefix[:-2]
+    if original_body.endswith("\n"):
+        return False
+    named_id = _bounded_id(match.group(1))
+    if named_id is None:
+        return False
+    at_head = _policy_text((review or {}).get("commit_id")).strip().lower()
+    if not at_head:
+        return False
+    for candidate in review_chronology(reviews):
+        if _review_id(candidate) != named_id:
+            continue
+        if _policy_text(candidate.get("commit_id")).strip().lower() != at_head:
+            return False
+        if not owner_identity_ok(candidate):
+            return False
+        candidate_form, candidate_named = review_form(candidate)
+        if candidate_form != kind:
+            return False
+        if not _review_uses_owner_form(candidate):
+            return False
+        if not review_names_commit(candidate_named, at_head):
+            return False
+        return _policy_text(candidate.get("body")) == original_body
+    return False
+
+
+def _relay_is_refused(reviews, review, kind):
+    return review_identity_ok(review) and _review_uses_owner_form(review) and not _relay_disclosure_ok(
+        reviews, review, kind
+    )
+
+
+def approvals_at_head(reviews, head, kind):
+    """Approvals of ``kind`` at ``head``, with relayed owner forms disclosed."""
+    return [
+        review
+        for review in _SHARED_APPROVALS_AT_HEAD(reviews, head, kind)
+        if not _relay_is_refused(reviews, review, kind)
+    ]
+
+
+def approval_chain(reviews, head, kind, ancestor=None):
+    """The shared approval chain with undisclosed relayed owner forms removed."""
+    return [
+        (review, match)
+        for review, match in _SHARED_APPROVAL_CHAIN(reviews, head, kind, ancestor)
+        if not _relay_is_refused(reviews, review, kind)
+    ]
+
 
 #: Named outcomes of the carry records the lane measures.  A record that is
 #: missing, stale or malformed fails closed.
@@ -1036,6 +1244,8 @@ def base_lease_provenance(repo, repo_slug, number, branch, revision=LEASE_REF):
         provenance["slice"] = slice_id
         provenance["contract_sha256"] = contract
         provenance["lease"] = path
+        source_rev = _text(doc.get("source_rev")).strip().lower()
+        provenance["source_rev"] = source_rev if SHA.fullmatch(source_rev) else None
         return provenance, "lease_provenance_ok"
     return None, "lease_provenance_missing"
 
@@ -1336,6 +1546,268 @@ def fetch_compare(repo_slug, older, newer, token, api_url=DEFAULT_API_URL, http=
     return payload
 
 
+def fetch_gate_authority_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None):
+    """The gate-authority workflow's ``pull_request_target`` runs."""
+    url = "%s/repos/%s/actions/workflows/%s/runs?event=%s&per_page=100" % (
+        api_url,
+        repo_slug,
+        "gate-authority.yml",
+        GATE_AUTHORITY_EVENT,
+    )
+    runs = []
+    for _ in range(MAX_PAGES):
+        payload, link = _get(url, token, http)
+        if not isinstance(payload, dict):
+            raise FetchError("%s did not return workflow runs" % url)
+        page = payload.get("workflow_runs")
+        if not isinstance(page, list):
+            raise FetchError("%s did not return workflow runs" % url)
+        runs.extend(item for item in page if isinstance(item, dict))
+        url = _next_page(link)
+        if not url:
+            return runs
+    raise FetchError("the workflow-run lookup did not terminate")
+
+
+def fetch_check_suite(repo_slug, suite_id, token, api_url=DEFAULT_API_URL, http=None):
+    url = "%s/repos/%s/check-suites/%s" % (api_url, repo_slug, int(suite_id))
+    payload, _link = _get(url, token, http)
+    if not isinstance(payload, dict):
+        raise FetchError("%s did not return a check suite" % url)
+    return payload
+
+
+def fetch_ref_tip(repo_slug, branch, token, api_url=DEFAULT_API_URL, http=None):
+    url = "%s/repos/%s/git/ref/heads/%s" % (
+        api_url,
+        repo_slug,
+        urllib.parse.quote(str(branch or ""), safe="/"),
+    )
+    payload, _link = _get(url, token, http)
+    if not isinstance(payload, dict):
+        raise FetchError("%s did not return a git ref" % url)
+    return payload
+
+
+def _run_pull_request_entry(run, number):
+    """The run's ``pull_requests[]`` entry for this PR number, or ``None``."""
+    entries = run.get("pull_requests")
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            if int(entry.get("number")) == int(number):
+                return entry
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _full_name(value):
+    return _text((value or {}).get("full_name") if isinstance(value, dict) else value).strip().lower()
+
+
+def gate_authority_facts(repo_slug, number, pr, runs, token, api_url=DEFAULT_API_URL, http=None,
+                         demanded=False, head_check_present=False, error=False):
+    """The measured gate-authority run facts ``decide()`` consumes.
+
+    Every candidate's check-suite app is read from the API (a same-named check
+    from another app is not the gate), and every run's commit is compared with
+    the pull request's current base tip so the decision can prove both its base
+    ref and its ancestry without trusting a caller-supplied fact.
+    """
+    base_ref = _text((pr.get("base") or {}).get("ref")).strip()
+    base_tip = None
+    if demanded and base_ref:
+        try:
+            tip = fetch_ref_tip(repo_slug, base_ref, token, api_url, http)
+            base_tip = _sha(((tip.get("object") or {}).get("sha")))
+        except FetchError:
+            base_tip = None
+            error = True
+    items = []
+    for run in runs or []:
+        if not isinstance(run, dict):
+            continue
+        item = {
+            "id": run.get("id"),
+            "path": _text(run.get("path")).strip(),
+            "event": _text(run.get("event")).strip(),
+            "status": _text(run.get("status")).strip().lower(),
+            "conclusion": _text(run.get("conclusion")).strip().lower(),
+            "head_sha": _sha(run.get("head_sha")) or "",
+            "created_at": _text(run.get("created_at")).strip(),
+            "run_started_at": _text(run.get("run_started_at")).strip(),
+            "pull_requests": run.get("pull_requests") if isinstance(run.get("pull_requests"), list) else None,
+            "repository": {"full_name": _full_name(run.get("repository"))},
+            "head_repository": {"full_name": _full_name(run.get("head_repository"))},
+            "app": None,
+            "compare_status": None,
+            "compare_files_present": False,
+            "compare_files": None,
+        }
+        suite_id = run.get("check_suite_id")
+        if suite_id is not None:
+            try:
+                suite = fetch_check_suite(repo_slug, suite_id, token, api_url, http)
+                item["app"] = _text((suite.get("app") or {}).get("slug")).strip()
+            except FetchError:
+                item["app"] = None
+                error = True
+        head_sha = item["head_sha"]
+        if base_tip and head_sha:
+            try:
+                document = fetch_compare(repo_slug, head_sha, base_tip, token, api_url, http)
+                item["compare_status"] = _text(document.get("status")).strip().lower()
+                if "files" in document:
+                    item["compare_files_present"] = True
+                    item["compare_files"] = document.get("files")
+                else:
+                    item["compare_files_present"] = False
+            except FetchError:
+                item["compare_status"] = None
+                item["compare_files_present"] = False
+                error = True
+        items.append(item)
+    return {
+        "demanded": bool(demanded),
+        "error": bool(error),
+        "number": int(number) if number is not None else 0,
+        "repo": _text(repo_slug).strip().lower(),
+        "base_ref": base_ref,
+        "base_tip": base_tip or "",
+        "head_check_present": bool(head_check_present),
+        "runs": items,
+    }
+
+
+def _gate_code_path(name):
+    normal = _text(name).replace("\\", "/")
+    while normal.startswith("./"):
+        normal = normal[2:]
+    if normal in GATE_CODE_PATHS:
+        return True
+    return any(normal.startswith(prefix) for prefix in GATE_CODE_PREFIXES)
+
+
+def _gate_code_changed(entry):
+    """``(invalid, changed)``: does a compare file entry touch the gate code?"""
+    if not isinstance(entry, dict):
+        return True, False
+    filename = entry.get("filename")
+    if not isinstance(filename, str) or not filename:
+        return True, False
+    status = _text(entry.get("status")).strip().lower()
+    changed = _gate_code_path(filename)
+    if status in ("copied", "changed", "renamed"):
+        previous = entry.get("previous_filename")
+        if isinstance(previous, str) and _gate_code_path(previous):
+            changed = True
+    return False, changed
+
+
+def _parse_stamp(value):
+    text = _text(value).strip()
+    if not STAMP_LINE.fullmatch(text):
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def gate_authority_state(gate, head, reviews):
+    """``(ok, reason, run_id)`` for the base-pinned gate run.
+
+    The newest run whose ``pull_requests[]`` names this PR decides, even when it
+    judged an older head.  Its base ref, its ancestry on the current base, its
+    conclusion, its start time against every submitted review, and the gate code
+    on the base at the tip are all required; any unreadable fact fails closed.
+    """
+    if not isinstance(gate, dict):
+        return True, None, None
+    if gate.get("head_check_present"):
+        return False, "gate_authority_unproven", None
+    if not gate.get("demanded"):
+        return True, None, None
+    if gate.get("error"):
+        return False, "gate_authority_unproven", None
+    wanted = _sha(head)
+    repo = _text(gate.get("repo")).strip().lower()
+    number = gate.get("number")
+    base_ref = _text(gate.get("base_ref")).strip()
+    if wanted is None or not repo or not base_ref or not gate.get("base_tip"):
+        return False, "gate_authority_unproven", None
+    candidates = []
+    for run in gate.get("runs") or []:
+        if not isinstance(run, dict):
+            continue
+        if _text(run.get("path")).strip() != GATE_AUTHORITY_PATH:
+            continue
+        if _text(run.get("event")).strip() != GATE_AUTHORITY_EVENT:
+            continue
+        if _text(run.get("app")).strip() != GATE_AUTHORITY_APP:
+            continue
+        if _text((run.get("repository") or {}).get("full_name")).strip().lower() != repo:
+            continue
+        if _text((run.get("head_repository") or {}).get("full_name")).strip().lower() != repo:
+            continue
+        entry = _run_pull_request_entry(run, number)
+        if entry is None:
+            continue
+        candidates.append((run, entry))
+    if not candidates:
+        return False, "gate_authority_unproven", None
+
+    def order(item):
+        run = item[0]
+        try:
+            run_id = int(run.get("id"))
+        except (TypeError, ValueError):
+            run_id = 0
+        return (_text(run.get("created_at")), run_id)
+
+    run, entry = max(candidates, key=order)
+    verdict_run = run.get("id")
+    entry_head = _sha(((entry.get("head") or {}).get("sha")))
+    if entry_head != wanted:
+        return False, "gate_authority_unproven", verdict_run
+    entry_base = _text(((entry.get("base") or {}).get("ref"))).strip()
+    if entry_base != base_ref:
+        return False, "gate_authority_wrong_base", verdict_run
+    if _text(run.get("compare_status")).strip().lower() not in ("ahead", "identical"):
+        return False, "gate_authority_wrong_base", verdict_run
+    if _text(run.get("status")).strip().lower() != "completed" or _text(
+        run.get("conclusion")
+    ).strip().lower() != "success":
+        return False, "gate_authority_not_green", verdict_run
+
+    started = _parse_stamp(run.get("run_started_at"))
+    if started is None:
+        return False, "gate_authority_stale", verdict_run
+    for review in reviews or []:
+        if not isinstance(review, dict):
+            continue
+        submitted = _parse_stamp(review.get("submitted_at"))
+        if submitted is None:
+            continue
+        if started <= submitted:
+            return False, "gate_authority_stale", verdict_run
+
+    if not run.get("compare_files_present"):
+        return False, "gate_authority_stale_gate", verdict_run
+    files = run.get("compare_files")
+    if not isinstance(files, list) or len(files) >= GATE_AUTHORITY_COMPARE_LIMIT:
+        return False, "gate_authority_stale_gate", verdict_run
+    for entry_file in files:
+        invalid, changed = _gate_code_changed(entry_file)
+        if invalid or changed:
+            return False, "gate_authority_stale_gate", verdict_run
+    return True, None, verdict_run
+
+
 def pr_facts(pr, files):
     """The pull request facts ``decide()`` consumes, from the REST object."""
     head = _sha(((pr.get("head") or {}).get("sha")))
@@ -1383,6 +1855,10 @@ def check_facts(runs):
     out = []
     for run in runs or []:
         if not isinstance(run, dict):
+            continue
+        # A check run named gate-authority on the head commit is never the
+        # gate: the pull_request_target workflow reports on the base tip.
+        if _text(run.get("name")).strip() == GATE_AUTHORITY_NAME:
             continue
         out.append(
             {
@@ -1435,13 +1911,24 @@ def load_verify_records(directory):
 
 
 def collect_compare(repo_slug, head, records, token, api_url=DEFAULT_API_URL, http=None):
-    """Compare entries for every distinct ok record sha that is not the head."""
+    """Compare entries for every distinct ok record sha that is not the head.
+
+    Only a record written for the repository under review is compared: the
+    shared verify store holds records for every repository, and a foreign or
+    repo-less record would 404 the whole lane.  Both sides are normalised with
+    ``strip().lower()``, the same rule ``record_provenance_matches`` applies.
+    Every compare made for a same-repository record still fails closed.
+    """
+    wanted_repo = _text(repo_slug).strip().lower()
     compare = {}
     for record in records:
         sha = record.get("sha")
         if record.get("ok") is not True or sha in (None, head) or sha in compare:
             continue
-        document = fetch_compare(repo_slug, sha, head, token, api_url, http)
+        record_repo = _text(record.get("repo")).strip().lower()
+        if not record_repo or not wanted_repo or record_repo != wanted_repo:
+            continue
+        document = fetch_compare(wanted_repo, sha, head, token, api_url, http)
         entry = {"status": _text(document.get("status")).strip().lower()}
         # A compare with no ``files`` key is inconclusive, not identical: only
         # GitHub's explicit ``files: null`` proves the trees are identical.
@@ -1542,6 +2029,23 @@ def required_checks_from_rulesets(repo_slug, root=None, repo=None):
     return tuple(contexts) if contexts else tuple(DEFAULT_REQUIRED_CHECKS)
 
 
+def gate_authority_demanded(repo, required_checks):
+    """True when the base checkout carries the gate workflow or it is required.
+
+    GitHub's ruleset is never the authority here: a required check named
+    ``gate-authority`` pins only the Actions app, so a same-named job satisfies
+    it.  The base checkout's own workflow file is the stronger fact.
+    """
+    names = [
+        _text(name).strip() for name in (required_checks or ()) if isinstance(name, str)
+    ]
+    if GATE_AUTHORITY_NAME in names:
+        return True
+    if repo:
+        return (Path(repo) / GATE_AUTHORITY_PATH).is_file()
+    return False
+
+
 def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=None,
                   pr=None, gate_record=None, verify_dir=DEFAULT_VERIFY_DIR,
                   plan_path=DEFAULT_PLAN_PATH, required_checks=None):
@@ -1555,6 +2059,37 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
     reviews = fetch_reviews(repo_slug, number, token, api_url, http)
     files = fetch_pull_request_files(repo_slug, number, token, api_url, http)
     runs = fetch_check_runs(repo_slug, head, token, api_url, http)
+    head_gate_check = any(
+        isinstance(run, dict)
+        and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
+        and _sha(run.get("head_sha")) == head
+        for run in runs
+    )
+    required_list = list(
+        required_checks if required_checks is not None
+        else required_checks_from_rulesets(repo_slug, repo=repo)
+    )
+    demanded = gate_authority_demanded(repo, required_list)
+    gate_error = False
+    gate_runs = []
+    if demanded:
+        try:
+            gate_runs = fetch_gate_authority_runs(repo_slug, token, api_url, http)
+        except FetchError:
+            gate_runs = []
+            gate_error = True
+    gate_authority = gate_authority_facts(
+        repo_slug,
+        number,
+        pr,
+        gate_runs,
+        token,
+        api_url,
+        http,
+        demanded=demanded,
+        head_check_present=head_gate_check,
+        error=gate_error,
+    )
     records = load_verify_records(verify_dir)
     compare = collect_compare(repo_slug, head, records, token, api_url, http)
     pull_class = class_from_gate(gate_record or {})
@@ -1573,10 +2108,8 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
         "pr": pr_state,
         "reviews": review_facts(reviews),
         "checks": check_facts(runs),
-        "required_checks": list(
-            required_checks if required_checks is not None
-            else required_checks_from_rulesets(repo_slug, repo=repo)
-        ),
+        "required_checks": required_list,
+        "gate_authority": gate_authority,
         "verify": {
             "records": records,
             "compare": compare,
@@ -1641,6 +2174,399 @@ def verify_merge(repo_slug, number, head, token, api_url=DEFAULT_API_URL, http=N
     if not record["verified"]:
         record["reason"] = "merge_unverified"
     return record
+
+
+# ---------------------------------------------------------------------------
+# signed pre-authorization
+# ---------------------------------------------------------------------------
+
+
+def load_preauth_store(directory):
+    """``{"envelopes": [...], "ledger": dict|None}`` from the lane-owned store.
+
+    Every envelope is ``{"name", "data", "signature"}`` with the exact bytes on
+    disk; a missing signature is ``None``.  A missing, unreadable or non-object
+    ledger is ``None`` and is passed to the checker as is, never replaced.
+    """
+    root = Path(os.path.expanduser(str(directory)))
+    store = {"envelopes": [], "ledger": None}
+    folder = root / "envelopes"
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.json")):
+            if not path.is_file():
+                continue
+            try:
+                data = path.read_bytes()
+            except OSError:
+                continue
+            signature_path = path.with_name(path.name + ".sig")
+            try:
+                signature = signature_path.read_bytes() if signature_path.is_file() else None
+            except OSError:
+                signature = None
+            store["envelopes"].append({"name": path.name, "data": data, "signature": signature})
+    ledger_path = root / "ledger.json"
+    if ledger_path.is_file():
+        try:
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8"),
+                                object_pairs_hook=_no_duplicate_keys)
+        except (OSError, ValueError):
+            ledger = None
+        if isinstance(ledger, dict):
+            store["ledger"] = ledger
+    return store
+
+
+def measure_base_rev(repo, base_ref):
+    """The base branch tip the lane fetched, or ``None``."""
+    ref = _text(base_ref).strip()
+    if not ref:
+        return None
+    try:
+        proc = _git(repo, "rev-parse", "--verify", "origin/" + ref + "^{commit}")
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return _sha(_text(proc.stdout).strip())
+
+
+def _envelope_fields(data):
+    """``(action_class, id, nonce, conditions, document)`` from the lane's strict parse.
+
+    A missing ``conditions`` key is reported as ``None``, which is not ``[]``.
+    """
+    try:
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=_no_duplicate_keys)
+    except (UnicodeDecodeError, ValueError, AttributeError):
+        return None
+    if not isinstance(document, dict):
+        return None
+    return (document.get("action_class"), document.get("id"), document.get("nonce"),
+            document.get("conditions"), document)
+
+
+def _conditions_vocabulary_ok(conditions):
+    """False unless every P2 condition entry has exactly the closed shape and value type."""
+    if not isinstance(conditions, list):
+        return False
+    for entry in conditions:
+        if not isinstance(entry, dict) or set(entry) != {"name", "fact", "value"}:
+            return False
+        if entry.get("name") != "P2":
+            return False
+        fact = entry.get("fact")
+        value = entry.get("value")
+        if fact == "head":
+            if not isinstance(value, str) or not SHA.fullmatch(value):
+                return False
+        elif fact == "pr":
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                return False
+        elif fact in ("verify_exact", "review_exact"):
+            if value is not True:
+                return False
+        else:
+            return False
+    return True
+
+
+_UNPROVEN = object()
+
+
+def _measured_condition(fact, facts, verdict):
+    """The lane-measured value for a P2 fact, or ``_UNPROVEN`` when it cannot be proven.
+
+    ``head`` is the measured pull-request head only when it is 40 lowercase hex
+    and equal to the verified head in the merge verdict.  ``pr`` is the measured
+    positive pull-request number.  ``verify_exact``/``review_exact`` are true
+    only when the real decision core recorded the exact (not blob/carried) form.
+    """
+    measured_facts = facts if isinstance(facts, dict) else {}
+    measured_verdict = verdict if isinstance(verdict, dict) else {}
+    if fact == "head":
+        pr = measured_facts.get("pr")
+        head = pr.get("head") if isinstance(pr, dict) else None
+        verified = measured_verdict.get("head")
+        if not isinstance(head, str) or not SHA.fullmatch(head):
+            return _UNPROVEN
+        if not isinstance(verified, str) or not SHA.fullmatch(verified):
+            return _UNPROVEN
+        if head != verified:
+            return _UNPROVEN
+        return head
+    if fact == "pr":
+        pr = measured_facts.get("pr")
+        number = pr.get("number") if isinstance(pr, dict) else None
+        if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
+            return _UNPROVEN
+        return number
+    if fact == "verify_exact":
+        value = measured_verdict.get("verify")
+        if value == "exact":
+            return True
+        if value == "blob":
+            return False
+        return _UNPROVEN
+    if fact == "review_exact":
+        value = measured_verdict.get("review")
+        if value == "exact":
+            return True
+        if value == "carried":
+            return False
+        return _UNPROVEN
+    return _UNPROVEN
+
+
+def _conditions_reason(conditions, facts, verdict):
+    """Refuse on the first P2 condition that is unprovable or does not hold."""
+    for entry in conditions:
+        measured = _measured_condition(entry["fact"], facts, verdict)
+        if measured is _UNPROVEN:
+            return "preauth_condition_unproven"
+        if measured != entry["value"]:
+            return "preauth_condition_failed"
+    return None
+
+
+def _review_reason(document):
+    """Refuse unless the envelope review block is exactly the lane reviewer login."""
+    review = document.get("review")
+    if not isinstance(review, dict) or set(review) != {"t3_reviewer_login"}:
+        return "preauth_review_unproven"
+    login = review.get("t3_reviewer_login")
+    if not isinstance(login, str):
+        return "preauth_review_unproven"
+    if login != REVIEWER_LOGIN:
+        return "preauth_review_mismatch"
+    return None
+
+
+def _entry_reason(document, repo_slug, contract_sha256, provenance):
+    """Bind the one contract entry for this repo and contract to the base lease."""
+    contracts = document.get("contracts")
+    matches = []
+    if isinstance(contracts, list):
+        for entry in contracts:
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("repo") != repo_slug:
+                continue
+            if entry.get("contract_sha256") != contract_sha256:
+                continue
+            matches.append(entry)
+    if len(matches) != 1:
+        return "preauth_entry_ambiguous"
+    lease = provenance if isinstance(provenance, dict) else {}
+    entry = matches[0]
+    if entry.get("slice") != lease.get("slice"):
+        return "preauth_slice_mismatch"
+    source_rev = lease.get("source_rev")
+    if not isinstance(source_rev, str) or not SHA.fullmatch(source_rev):
+        return "preauth_source_rev_unproven"
+    if entry.get("source_rev") != source_rev:
+        return "preauth_source_rev_mismatch"
+    return None
+
+
+class PreauthLockBusy(Exception):
+    """Another lane run holds the store lock."""
+
+
+@contextlib.contextmanager
+def preauth_lock(directory):
+    """Hold the store's exclusive lock, or raise.
+
+    Raises ``PreauthLockBusy`` when another holder has it (never waits) and
+    ``OSError`` when the lock file cannot be opened; the store is never created.
+    Closing the descriptor releases the lock.
+    """
+    root = Path(os.path.expanduser(str(directory)))
+    fd = os.open(str(root / PREAUTH_LOCK_NAME), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise PreauthLockBusy() from None
+        yield root
+    finally:
+        os.close(fd)
+
+
+def authorize_merge(verdict, facts, store, repo_slug, base_rev, now, ancestor):
+    """The lane's one pre-authorization decision for a merge ``decide`` allowed.
+
+    ``preauth.check`` is called with facts the lane measured: the exact envelope
+    and signature bytes and the ledger from the pinned store, the contract from
+    the base lease, the gate's tier, the fetched base tip, a UTC clock and git
+    ancestry.  Any doubt is a refusal; only a ``PreauthRefused`` reason from the
+    closed set is reported, and no exception text ever leaves this function.
+    """
+    if not isinstance(verdict, dict) or verdict.get("merge") is not True:
+        return {"ok": False, "reason": "preauth_not_reached"}
+    facts = facts if isinstance(facts, dict) else {}
+    provenance = ((facts.get("verify") or {}).get("provenance")) if isinstance(facts.get("verify"), dict) else None
+    contract = _text((provenance or {}).get("contract_sha256")).strip().lower()
+    if facts.get("class") != SLICE or verdict.get("class") != SLICE or not SHA256.fullmatch(contract):
+        return {"ok": False, "reason": "preauth_contract_unknown"}
+    base = _sha(base_rev)
+    if base is None:
+        return {"ok": False, "reason": "preauth_base_unknown"}
+    envelopes = (store or {}).get("envelopes") if isinstance(store, dict) else None
+    if not envelopes:
+        return {"ok": False, "reason": "preauth_missing"}
+    ledger = store.get("ledger")
+    tier = verdict.get("tier")
+    refusals = []
+    for envelope in envelopes:
+        name = _text(envelope.get("name"))
+        data = envelope.get("data")
+        signature = envelope.get("signature")
+        fields = _envelope_fields(data) if isinstance(data, bytes) else None
+        if fields is None:
+            refusals.append({"envelope": name, "reason": "preauth_envelope_unreadable"})
+            continue
+        action, envelope_id, nonce, conditions, document = fields
+        if not isinstance(action, str) or action != PREAUTH_ACTION:
+            refusals.append({"envelope": name, "reason": "preauth_action_mismatch"})
+            continue
+        # The closed condition vocabulary is checked before the checker is
+        # consulted; only the P2 merge-slice facts the lane can measure pass.
+        if not _conditions_vocabulary_ok(conditions):
+            refusals.append({"envelope": name, "reason": "preauth_conditions_unevaluated"})
+            continue
+        if not isinstance(signature, bytes) or not signature:
+            refusals.append({"envelope": name, "reason": "preauth_signature_missing"})
+            continue
+        try:
+            result = preauth.check(data, signature, repo_slug, base, contract, tier, now, ledger, ancestor)
+        except preauth.PreauthRefused as exc:
+            reason = getattr(exc, "reason", None)
+            if reason not in PREAUTH_REASONS:
+                reason = "preauth_refused_unknown"
+            refusals.append({"envelope": name, "reason": reason})
+            continue
+        except Exception:  # noqa: BLE001 - any other failure is a refusal, never reported
+            refusals.append({"envelope": name, "reason": "preauth_error"})
+            continue
+        if (
+            not isinstance(result, dict)
+            or result.get("ok") is not True
+            or result.get("contract_sha256") != contract
+            or not isinstance(envelope_id, str)
+            or result.get("envelope_id") != envelope_id
+            or not isinstance(nonce, str)
+        ):
+            refusals.append({"envelope": name, "reason": "preauth_result_invalid"})
+            continue
+        for reason in (
+            _entry_reason(document, repo_slug, contract, provenance),
+            _review_reason(document),
+            _conditions_reason(conditions, facts, verdict),
+        ):
+            if reason is not None:
+                refusals.append({"envelope": name, "reason": reason})
+                break
+        else:
+            return {"ok": True, "reason": "preauth_ok", "envelope": name, "envelope_id": envelope_id,
+                    "nonce": nonce, "contract_sha256": contract}
+    return {"ok": False, "reason": "preauth_refused", "refusals": refusals}
+
+
+def record_preauth_use(directory, decision, number, head, now):
+    """Record one use in the ledger, atomically, before the merge; ``False`` on any doubt.
+
+    The caller holds ``preauth_lock(directory)``.  A corrupt or missing ledger is
+    never replaced: nothing is written and the answer is ``False``.
+    """
+    root = Path(os.path.expanduser(str(directory)))
+    path = root / "ledger.json"
+    try:
+        ledger = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys)
+    except (OSError, ValueError):
+        return False
+    if not isinstance(ledger, dict):
+        return False
+    consumed = ledger.get("consumed")
+    nonces = ledger.get("nonces")
+    attempts = ledger.get("attempts")
+    if not isinstance(consumed, list) or not isinstance(nonces, dict) or not isinstance(attempts, dict):
+        return False
+    contract = decision.get("contract_sha256")
+    count = attempts.get(contract, 0)
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        return False
+    consumed.append({
+        "envelope_id": decision.get("envelope_id"),
+        "nonce": decision.get("nonce"),
+        "contract_sha256": contract,
+        "pr": number,
+        "head": head,
+        "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    })
+    nonces[decision.get("nonce")] = decision.get("envelope_id")
+    attempts[contract] = count + 1
+    handle = None
+    try:
+        handle = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=str(root), prefix=".ledger-",
+                                             suffix=".tmp", delete=False)
+        with handle:
+            handle.write(json.dumps(ledger, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(handle.name, str(path))
+        handle = None
+        directory_fd = os.open(str(root), os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    except OSError:
+        if handle is not None:
+            try:
+                os.unlink(handle.name)
+            except OSError:
+                pass
+        return False
+    return True
+
+
+def _refuse(verdict, reason):
+    verdict["merge"] = False
+    verdict["reason"] = reason
+
+
+def preauthorize(verdict, facts, pr, head, args, ancestor, stack):
+    """Gate a merge ``decide`` allowed on a signed envelope; refuses into ``verdict``.
+
+    The store lock is entered on ``stack`` so it stays held until the caller has
+    finished the merge.  Any unexpected failure is the named refusal
+    ``preauth_internal_error``; no exception text is reported.
+    """
+    try:
+        stack.enter_context(preauth_lock(DEFAULT_PREAUTH_DIR))
+    except PreauthLockBusy:
+        verdict["preauth"] = {"ok": False, "reason": "preauth_lock_busy"}
+        _refuse(verdict, "preauth_lock_busy")
+        return
+    except OSError:
+        verdict["preauth"] = {"ok": False, "reason": "preauth_lock_unavailable"}
+        _refuse(verdict, "preauth_lock_unavailable")
+        return
+    try:
+        now = datetime.now(timezone.utc)
+        base_ref = (facts.get("pr") or {}).get("base_ref") or _text((pr.get("base") or {}).get("ref"))
+        base_rev = measure_base_rev(args.repo, base_ref)
+        decision = authorize_merge(verdict, facts, load_preauth_store(DEFAULT_PREAUTH_DIR),
+                                   args.repo_slug, base_rev, now, ancestor)
+        verdict["preauth"] = decision
+        if decision.get("ok") is not True:
+            _refuse(verdict, decision.get("reason") or "preauth_refused")
+        elif args.merge and not record_preauth_use(DEFAULT_PREAUTH_DIR, decision, args.pr, head, now):
+            _refuse(verdict, "preauth_ledger_unwritable")
+    except Exception:  # noqa: BLE001 - fail closed with a name, never with exception text
+        verdict["preauth"] = {"ok": False, "reason": "preauth_internal_error"}
+        _refuse(verdict, "preauth_internal_error")
 
 
 # ---------------------------------------------------------------------------
@@ -1712,9 +2638,23 @@ def decide(facts, ancestor=None):
     verdict["tier"] = tier
     auto_t1 = pull_class == SLICE and tier == "T1"
 
-    ok, reason = checks_state(facts.get("checks") or [], head, facts.get("required_checks"))
+    required = facts.get("required_checks")
+    if isinstance(required, (list, tuple)):
+        # gate-authority is proven through its workflow run below, never by a
+        # same-named head check (which is filtered out of the check facts).
+        required = [
+            name for name in required
+            if _text(name).strip() != GATE_AUTHORITY_NAME
+        ]
+    ok, reason = checks_state(facts.get("checks") or [], head, required)
     if not ok:
         return refuse(reason)
+
+    gate_ok, gate_reason, _gate_run_id = gate_authority_state(
+        facts.get("gate_authority"), head, reviews
+    )
+    if not gate_ok:
+        return refuse(gate_reason)
 
     carry = facts.get("review_carry")
     review, review_match, review_reason = review_acceptance(reviews, head, carry, ancestor)
@@ -1885,20 +2825,31 @@ def main(argv=None):
     verdict["repo"] = args.repo_slug
     verdict["number"] = args.pr
     verdict["script_sha"] = (gate or {}).get("script_sha")
-    if verdict["merge"] and args.merge:
-        result = merge_pull_request(args.repo_slug, args.pr, head)
-        if not result["merged"]:
-            verdict["merge"] = False
-            verdict["reason"] = "merge_failed"
-            verdict["merge_result"] = result
-        else:
-            verified = verify_merge(args.repo_slug, args.pr, head, token, api_url)
-            verdict["merge_result"] = {**result, **verified}
-            if not verified["verified"]:
+    # The store lock is held from before the ledger is read until after the merge
+    # call returns, so two lane runs can never spend one use twice.  A failed
+    # merge keeps its recorded use (fail closed); the owner re-signs.
+    with contextlib.ExitStack() as held:
+        if verdict["merge"]:
+            preauthorize(verdict, facts, pr, head, args, ancestor, held)
+        if verdict["merge"] and args.merge:
+            try:
+                result = merge_pull_request(args.repo_slug, args.pr, head)
+            except Exception:  # noqa: BLE001 - fail closed; the use is already recorded
                 verdict["merge"] = False
-                verdict["reason"] = "merge_unverified"
+                verdict["reason"] = "merge_failed"
             else:
-                _record(args.record, verdict)
+                if not result["merged"]:
+                    verdict["merge"] = False
+                    verdict["reason"] = "merge_failed"
+                    verdict["merge_result"] = result
+                else:
+                    verified = verify_merge(args.repo_slug, args.pr, head, token, api_url)
+                    verdict["merge_result"] = {**result, **verified}
+                    if not verified["verified"]:
+                        verdict["merge"] = False
+                        verdict["reason"] = "merge_unverified"
+                    else:
+                        _record(args.record, verdict)
     _emit(verdict)
     return 0 if verdict["merge"] else 1
 

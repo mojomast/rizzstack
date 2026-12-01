@@ -1,0 +1,51 @@
+{
+  "branch": "feat/preauth-envelope",
+  "contract_id": "preauth-envelope-r7",
+  "contract_sha256": "fcf5664b6a4fcbd132df2004201e6be8204617d25c4adf8899cf30f56cf43aa2",
+  "derived_from": {
+    "approved_at": "2026-11-28T06:20:51-05:00",
+    "approved_by": "Kyle (mojomast, owner) typed: Approved fcf5664b (preauth-envelope r7 follow-up: trust-root parsing and re-freeze oracle fixes), 2026-11-28",
+    "contract": ".rizzstack/contracts/fcf5664b6a4fcbd132df2004201e6be8204617d25c4adf8899cf30f56cf43aa2.json"
+  },
+  "id": "preauth-envelope",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-11-28T06:20:51-05:00",
+    "approved_by": "Kyle (mojomast, owner) typed: Approved fcf5664b (preauth-envelope r7 follow-up: trust-root parsing and re-freeze oracle fixes), 2026-11-28",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "scripts/preauth.py"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "conftest.py",
+      "**/conftest.py",
+      "pyproject.toml"
+    ],
+    "read_only": [
+      "policy/allowed_signers",
+      "policy/preauth.md",
+      "policy/README.md",
+      "schemas/preauth.schema.json",
+      "scripts/preauth_verify.py",
+      ".github/scripts/lease_tamper.py",
+      "scripts/merge_lane_v5.py",
+      "policy/rulesets/**",
+      "contracts/preauth-wiring.requirements.json"
+    ],
+    "test_files": [
+      "tests/test_preauth_envelope.py",
+      "tests/test_preauth_policy.py",
+      "tests/test_preauth_r7_blockers.py",
+      "tests/fixtures/preauth/**"
+    ]
+  },
+  "slice": "preauth-envelope",
+  "source_rev": "052afa3ec095527653cfdb0c92a59c3bc15b20a4",
+  "verify_sha": "052afa3ec095527653cfdb0c92a59c3bc15b20a4"
+}

@@ -1,0 +1,51 @@
+{
+  "branch": "feat/preauth-conditions",
+  "contract_id": "preauth-conditions-c1",
+  "contract_sha256": "5627c940d8c504b266bbddb0f4caee761ff43bc9aa7354930548215cea390b75",
+  "derived_from": {
+    "approved_at": "2026-11-29",
+    "approved_by": "Kyle (mojomast, owner) typed: approved: 5627c940 (C1 preauth-conditions-c1 re-cut, regression split, full 5627c940d8c504b266bbddb0f4caee761ff43bc9aa7354930548215cea390b75, RED de45abcc), 2026-11-29",
+    "contract": ".rizzstack/contracts/5627c940d8c504b266bbddb0f4caee761ff43bc9aa7354930548215cea390b75.json"
+  },
+  "id": "preauth-conditions",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-11-29",
+    "approved_by": "Kyle (mojomast, owner) typed: approved: 5627c940 (C1 preauth-conditions-c1 re-cut, regression split, full 5627c940d8c504b266bbddb0f4caee761ff43bc9aa7354930548215cea390b75, RED de45abcc), 2026-11-29",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "scripts/merge_lane_v5.py"
+    ],
+    "prohibited": [
+      ".github/**",
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "**/conftest.py",
+      "pyproject.toml"
+    ],
+    "read_only": [
+      "scripts/preauth.py",
+      "scripts/preauth_verify.py",
+      "policy/**",
+      "contracts/**",
+      "tests/test_preauth_envelope.py",
+      "tests/test_preauth_policy.py",
+      "tests/test_preauth_r7_blockers.py",
+      "tests/test_merge_lane_v5.py",
+      "tests/test_gate_authority.py",
+      "tests/test_lease_tamper.py",
+      "tests/fixtures/**"
+    ],
+    "test_files": [
+      "tests/test_preauth_conditions.py",
+      "tests/test_preauth_wiring.py"
+    ]
+  },
+  "slice": "preauth-conditions",
+  "source_rev": "de45abcc02b688dc399ed863fd123e7a46c0f5a9",
+  "verify_sha": "de45abcc02b688dc399ed863fd123e7a46c0f5a9"
+}
