@@ -751,22 +751,27 @@ def head_gate_check_untrusted(check_runs, workflow_runs):
         if not isinstance(run, dict):
             return True
         suite_id = run.get("check_suite_id")
-        if suite_id is None:
+        if not isinstance(suite_id, int) or isinstance(suite_id, bool) or suite_id <= 0:
             return True
-        suites.setdefault(str(suite_id), []).append(run)
+        suites.setdefault(suite_id, []).append(run)
     for check in candidates:
         suite = check.get("check_suite")
-        if not isinstance(suite, dict) or suite.get("id") is None:
+        if not isinstance(suite, dict):
+            return True
+        suite_id = suite.get("id")
+        if not isinstance(suite_id, int) or isinstance(suite_id, bool) or suite_id <= 0:
             return True
         app = check.get("app")
         if not isinstance(app, dict):
             return True
         if _text(app.get("slug")).strip().lower() != GATE_AUTHORITY_APP:
             return True
-        joined = suites.get(str(suite.get("id")))
+        joined = suites.get(suite_id)
         if not joined:
             return True
-        if not any(
+        # Every record for this suite must agree: one contradicting run makes the
+        # join ambiguous, and an ambiguous join is not evidence of trust.
+        if not all(
             _text(run.get("path")).strip() == GATE_AUTHORITY_PATH
             and _text(run.get("event")).strip() == GATE_AUTHORITY_EVENT
             for run in joined
@@ -1498,7 +1503,10 @@ def fetch_workflow_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None):
         page = payload.get("workflow_runs")
         if not isinstance(page, list):
             raise FetchError("%s did not return workflow runs" % url)
-        runs.extend(item for item in page if isinstance(item, dict))
+        for item in page:
+            if not isinstance(item, dict):
+                raise FetchError("%s returned a malformed workflow run" % url)
+            runs.append(item)
         url = _next_page(link)
         if not url:
             return runs
@@ -2018,12 +2026,19 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
     reviews = fetch_reviews(repo_slug, number, token, api_url, http)
     files = fetch_pull_request_files(repo_slug, number, token, api_url, http)
     runs = fetch_check_runs(repo_slug, head, token, api_url, http)
-    head_gate_checks = [
+    # Validate before excluding: a gate-named record we cannot read is untrusted
+    # evidence, not an absent one.  Silently dropping it would clear the veto.
+    gate_named = [
         run for run in runs
-        if isinstance(run, dict)
-        and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
-        and _sha(run.get("head_sha")) == head
+        if isinstance(run, dict) and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
     ]
+    if any(not isinstance(run, dict) for run in runs) or any(
+        _sha(run.get("head_sha")) is None for run in gate_named
+    ):
+        head_gate_check = True
+        head_gate_checks = []
+    else:
+        head_gate_checks = [run for run in gate_named if _sha(run.get("head_sha")) == head]
     if head_gate_checks:
         try:
             workflow_runs = fetch_workflow_runs(repo_slug, token, api_url, http)
