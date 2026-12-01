@@ -1803,11 +1803,21 @@ def load_verify_records(directory):
 
 
 def collect_compare(repo_slug, head, records, token, api_url=DEFAULT_API_URL, http=None):
-    """Compare entries for every distinct ok record sha that is not the head."""
+    """Compare entries for every distinct ok record sha that is not the head.
+
+    Only records written for this repository are compared: a record with no
+    repo, an empty or whitespace-only repo, or another repository's repo is
+    skipped before any API call, exactly as ``record_provenance_matches``
+    normalises both sides with ``strip().lower()``.
+    """
     compare = {}
+    wanted_repo = _text(repo_slug).strip().lower()
     for record in records:
         sha = record.get("sha")
         if record.get("ok") is not True or sha in (None, head) or sha in compare:
+            continue
+        record_repo = _text(record.get("repo")).strip().lower()
+        if not record_repo or record_repo != wanted_repo:
             continue
         document = fetch_compare(repo_slug, sha, head, token, api_url, http)
         entry = {"status": _text(document.get("status")).strip().lower()}
