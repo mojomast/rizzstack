@@ -1,0 +1,46 @@
+{
+ "branch": "fix/merge-lane-relay-disclosure",
+ "contract_id": "merge-lane-relay-disclosure",
+ "contract_sha256": "524788202d9629761cad42d346d7d6c3ce812d6e64f3db30f004f0f3906f8ae2",
+ "derived_from": {
+  "approved_at": "2026-12-01T05:53:35Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: merge-lane-relay-disclosure 524788202d9629761cad42d346d7d6c3ce812d6e64f3db30f004f0f3906f8ae2 (RED 42606d49a0ef21cbd6c46e89be2448757a680026 on red/merge-lane-relay-disclosure-r2). Freeze it and proceed.",
+  "contract": ".rizzstack/contracts/524788202d9629761cad42d346d7d6c3ce812d6e64f3db30f004f0f3906f8ae2.json"
+ },
+ "id": "merge-lane-relay-disclosure",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-01T05:53:35Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: merge-lane-relay-disclosure 524788202d9629761cad42d346d7d6c3ce812d6e64f3db30f004f0f3906f8ae2 (RED 42606d49a0ef21cbd6c46e89be2448757a680026 on red/merge-lane-relay-disclosure-r2). Freeze it and proceed.",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "slice": "MERGE-LANE-RELAY-DISCLOSURE",
+ "source_rev": "42606d49a0ef21cbd6c46e89be2448757a680026",
+ "verify_sha": "42606d49a0ef21cbd6c46e89be2448757a680026"
+}
