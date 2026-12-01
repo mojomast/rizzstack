@@ -1,17 +1,17 @@
 {
  "branch": "feat/red-evidence",
  "contract_id": "red-evidence",
- "contract_sha256": "ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d",
+ "contract_sha256": "7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a",
  "derived_from": {
-  "approved_at": "2026-12-01T13:27:01Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d (RED 0d42520ea556580d10a2a6d91efaece64f0e15c9 on red/red-evidence). Freeze it and proceed.",
-  "contract": ".rizzstack/contracts/ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d.json"
+  "approved_at": "2026-12-01T13:33:30Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence 7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a (RED 89b4ea6be458e3ee28bf49908695ce061dd0c7bb on red/red-evidence-r2). Freeze it and proceed.",
+  "contract": ".rizzstack/contracts/7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a.json"
  },
  "id": "red-evidence",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-01T13:27:01Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence ffe50d461ca7e8bb4c06883c3048608d856ee9b4b72ed515e72d9fb35b8d425d (RED 0d42520ea556580d10a2a6d91efaece64f0e15c9 on red/red-evidence). Freeze it and proceed.",
+  "approved_at": "2026-12-01T13:33:30Z",
+  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) \u2014 approved: red-evidence 7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a (RED 89b4ea6be458e3ee28bf49908695ce061dd0c7bb on red/red-evidence-r2). Freeze it and proceed.",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
@@ -45,6 +45,6 @@
   ]
  },
  "slice": "RED-EVIDENCE",
- "source_rev": "0d42520ea556580d10a2a6d91efaece64f0e15c9",
- "verify_sha": "0d42520ea556580d10a2a6d91efaece64f0e15c9"
+ "source_rev": "89b4ea6be458e3ee28bf49908695ce061dd0c7bb",
+ "verify_sha": "89b4ea6be458e3ee28bf49908695ce061dd0c7bb"
 }
