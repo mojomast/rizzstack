@@ -2028,18 +2028,22 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
     runs = fetch_check_runs(repo_slug, head, token, api_url, http)
     # Validate before excluding: a gate-named record we cannot read is untrusted
     # evidence, not an absent one.  Silently dropping it would clear the veto.
+    # The three cases are mutually exclusive: malformed wins, then candidates,
+    # then genuinely absent.  Emptying the candidate list must never fall
+    # through to the "absent" branch.
     gate_named = [
         run for run in runs
         if isinstance(run, dict) and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
     ]
-    if any(not isinstance(run, dict) for run in runs) or any(
+    malformed = any(not isinstance(run, dict) for run in runs) or any(
         _sha(run.get("head_sha")) is None for run in gate_named
-    ):
+    )
+    head_gate_checks = [] if malformed else [
+        run for run in gate_named if _sha(run.get("head_sha")) == head
+    ]
+    if malformed:
         head_gate_check = True
-        head_gate_checks = []
-    else:
-        head_gate_checks = [run for run in gate_named if _sha(run.get("head_sha")) == head]
-    if head_gate_checks:
+    elif head_gate_checks:
         try:
             workflow_runs = fetch_workflow_runs(repo_slug, token, api_url, http)
         except FetchError:
