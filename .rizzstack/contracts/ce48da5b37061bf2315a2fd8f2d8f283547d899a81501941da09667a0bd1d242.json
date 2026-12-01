@@ -233,6 +233,35 @@
         "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_matching_comment_on_a_pr_that_did_not_add_the_contract_is_refused"
       ],
       "verification": "test"
+    },
+    {
+      "id": "AC-027",
+      "regression": false,
+      "statement": "An approval pull request that is not merged (merged is false or absent in the API response) is refused with contract_approval_mismatch, and no ancestry query is made.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_an_unmerged_approval_pr_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-028",
+      "regression": false,
+      "statement": "A merged approval pull request is refused with contract_approval_mismatch when merge_commit_sha is not 40 lowercase hex, or when that merge commit is not equal to or an ancestor of the base revision the contract is resolved from (GET /repos/{repo}/compare/{revision}...{merge_commit_sha} must answer status behind or identical). A strict contract evaluated without a 40-hex base revision is refused before any HTTP call.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_merge_commit_not_on_the_base_revision_is_refused",
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_malformed_merge_commit_sha_refuses_without_raising",
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_strict_contract_without_a_base_revision_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-029",
+      "regression": false,
+      "statement": "approval_pr must be a positive decimal of at most 20 digits - an int in [1, 10^20) or a string matching [1-9][0-9]{0,19}; booleans, floats, signs, spaces, leading zeros, zero, superscript digits and runs over 20 digits are refused with contract_approval_mismatch before any HTTP request.",
+      "tests": [
+        "tests/test_owner_approvals.py::OwnerCommentApprovalTest::test_a_malformed_approval_pr_refuses_without_raising"
+      ],
+      "verification": "test"
     }
   ],
   "assumptions": [
@@ -309,13 +338,15 @@
     }
   ],
   "notes": [
-    "verify_owner_approval(repo, document, token=None, api_url=DEFAULT_API_URL, http=None) returns the comment dict for a strict contract, None for a legacy contract, and raises GateError with reason contract_approval_missing / contract_approval_unreadable / contract_approval_mismatch.",
+    "verify_owner_approval(repo, document, revision=None, token=None, api_url=DEFAULT_API_URL, http=None) returns the comment dict for a strict contract, None for a legacy contract, and raises GateError with reason contract_approval_missing / contract_approval_unreadable / contract_approval_mismatch. A strict contract is evaluated only with the base revision the contract was resolved from: revision must be a 40-hex sha and approved_contract passes the revision it was given; the recorded pull request must be merged with a 40-hex lowercase merge_commit_sha that is equal to or an ancestor of that revision.",
     "Legacy rule: the gate resolves contracts from the base branch, so demanding a comment id from every contract would refuse every contract already on base and make every existing lease unrunnable. The strict form applies only when approval_pr and approval_comment_id are both present. This lease delivers opt-in gate-side verification only: making the freeze tool write both fields for every new contract is a separate bundlebees change, outside this contract's scope. A contract added to base without the fields after this lands therefore keeps the legacy path; that residual hand-edit hole is disclosed here, and an unconditional dated cutover remains an owner decision.",
     "review.approved_by must start with the literal 'Kyle (owner) typed:' and contain the trimmed comment body verbatim.",
     "The disclosure predicate is ported from scripts/merge_lane_v5.py _relay_disclosure_ok: exactly one disclosure line at the end, two newlines after a byte-identical owner body, the named review at the same commit_id with owner login and owner form. The shared policy block is not touched.",
     "The gate compares the comment bytes and never executes them; the id is bounded ASCII decimal before any URL is built.",
     "Both workflows gain issues: read; tests/test_gate_authority.py's exact-shape expectation is updated in the same RED commit.",
-    "The approval target is resolved as a pull request before the file check: GET /repos/{repo}/issues/{approval_pr} must return an object carrying a pull_request marker (a plain issue refuses with contract_approval_mismatch), then GET /repos/{repo}/pulls/{approval_pr}/files?per_page=100 is read across pages (Link rel=next, MAX_PAGES) and must contain an entry with status 'added' and filename '.rizzstack/contracts/<contract sha256>.json'. A well-formed non-PR or a file list without that added entry refuses with contract_approval_mismatch; a transport or parse failure on either read refuses with contract_approval_unreadable."
+    "The approval target is resolved as a pull request before the file check: GET /repos/{repo}/issues/{approval_pr} must return an object carrying a pull_request marker (a plain issue refuses with contract_approval_mismatch), then GET /repos/{repo}/pulls/{approval_pr}/files?per_page=100 is read across pages (Link rel=next, MAX_PAGES) and must contain an entry with status 'added' and filename '.rizzstack/contracts/<contract sha256>.json'. A well-formed non-PR or a file list without that added entry refuses with contract_approval_mismatch; a transport or parse failure on either read refuses with contract_approval_unreadable.",
+    "The r3 cases answer the second lease-PR review: the r2 file-list check only proved that an unmerged proposal listed the contract as added, so the pull request must now be merged and its merge commit must be on the base revision; and approval_pr, previously unbounded while interpolated into two authenticated requests, is validated as a bounded positive decimal before any request.",
+    "approval_pr normal form is the int GitHub returns; a canonical decimal string is accepted so a hand-written contract can be reviewed, but no other type is, and the value is rendered with a bound rather than passed through str()."
   ],
   "outcome": {
     "observable_behavior": [
@@ -325,7 +356,9 @@
       "a bot-posted owner-form approval counts only with exactly one disclosure line naming the owner review at the same head",
       "the canonical bot approval form still counts",
       "the shared policy block is unchanged",
-      "a matching owner comment is refused when its recorded pull request is a plain issue or did not add the contract file"
+      "a matching owner comment is refused when its recorded pull request is a plain issue or did not add the contract file",
+      "an approval pull request that is unmerged, or whose merge commit is not on the base revision, refuses with contract_approval_mismatch",
+      "a malformed or out-of-range approval_pr refuses before any HTTP request"
     ],
     "summary": "The base gate accepts an owner-form contract approval only from the owner's own comment on the lease pull request that carried the contract, includes the W1b relay-disclosure rule in the same review predicate, and leaves every contract already on base runnable."
   },
@@ -365,21 +398,21 @@
       "tests/test_gate_authority.py"
     ]
   },
-  "source_rev": "34cd8b349a703d833273f202fdacf3bfe81431af",
+  "source_rev": "2e4fc428e41f90fd236462b5a7e1c8f8131408aa",
   "supersedes": [],
   "targets": [
     {
-      "base": "5833668105380a96b3626655ec9bc5bd3e3602c1",
-      "red": "34cd8b349a703d833273f202fdacf3bfe81431af",
-      "red_branch": "red/owner-comment-approvals-r3",
-      "repo": "mojomast/rizzstack"
+      "repo": "mojomast/rizzstack",
+      "base": "288279afc003345c20b0d78abfb472658b174aad",
+      "red": "2e4fc428e41f90fd236462b5a7e1c8f8131408aa",
+      "red_branch": "red/owner-comment-approvals-r4"
     }
   ],
   "tdd": {
     "applicable": true,
     "test_first": true
   },
-  "title": "Owner-comment contract approvals and the disclosed owner relay in the base gate",
+  "title": "Owner-comment contract approvals and the disclosed owner relay in the base gate (r3)",
   "verification": {
     "commands": [
       "python3 -m unittest tests.test_owner_approvals -v",
@@ -389,13 +422,13 @@
   },
   "review": {
     "status": "approved",
-    "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals 1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0 (RED 34cd8b349a703d833273f202fdacf3bfe81431af on red/owner-comment-approvals-r3, r2 carrying the review's two lease-PR findings). Freeze it and proceed.",
-    "approved_at": "2026-12-01T17:55:47Z",
-    "contract_sha256": "1104911447f65c7e9a9586bfbba09b4829ea10fda955d40fa12cb20bfacf6fe0",
+    "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242 (RED 2e4fc428e41f90fd236462b5a7e1c8f8131408aa on red/owner-comment-approvals-r4, r3 carrying the review's unmerged-PR and unbounded-approval_pr findings). Freeze it and proceed.",
+    "approved_at": "2026-12-01T22:21:13Z",
+    "contract_sha256": "ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242",
     "test_collection": {
-      "manifest_sha256": "951e6cbd91e1dae4e6070aa964fc757e1f999aa334ad1973f672b608d137415d",
-      "source_rev": "34cd8b349a703d833273f202fdacf3bfe81431af",
-      "collected": 89
+      "manifest_sha256": "51093173a9cea853a89db382e67008ea82821ebf54a9ea5ea748ffb01cd2a930",
+      "source_rev": "2e4fc428e41f90fd236462b5a7e1c8f8131408aa",
+      "collected": 94
     }
   }
 }
