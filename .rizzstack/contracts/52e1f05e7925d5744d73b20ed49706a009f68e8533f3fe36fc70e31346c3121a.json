@@ -1,0 +1,174 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "regression": false,
+      "statement": "A verify record with no repo field is skipped before any compare call: zero calls, no entry.",
+      "tests": [
+        "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_record_without_repo_is_skipped"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "regression": false,
+      "statement": "A verify record naming another repository is skipped before any compare call: zero calls, no entry.",
+      "tests": [
+        "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_foreign_repo_record_is_skipped"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "regression": true,
+      "statement": "A same-repository record whose compare returns 404 or 502 still raises FetchError.",
+      "tests": [
+        "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_same_repo_compare_errors_still_raise"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "regression": true,
+      "statement": "A same-repository record keeps its status and files entry exactly as today.",
+      "tests": [
+        "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_same_repo_record_keeps_its_entry"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "regression": false,
+      "statement": "Repository matching is case-insensitive: MojoMast/Rizzstack counts as mojomast/rizzstack.",
+      "tests": [
+        "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_repo_matching_is_case_insensitive"
+      ],
+      "verification": "test"
+    }
+  ],
+  "assumptions": [
+    "The verify store is shared across repositories and most records carry no repo field.",
+    "record_provenance_matches already refuses a record without repo, or with another repo, so fetching those records can never change a slice decision \u2014 only abort the lane."
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "post"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "force-push",
+      "branch deletion",
+      "edit approved tests",
+      "ruleset or settings changes",
+      "app or key changes",
+      "opening pull requests without owner go-ahead"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "dependencies": [],
+  "evidence_required": [
+    "red",
+    "green",
+    "review",
+    "security"
+  ],
+  "id": "merge-lane-verify-scope-r3",
+  "interfaces": [
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "collect_compare"
+    }
+  ],
+  "notes": [
+    "source_rev is the RED commit: ACDD collects the approved tests at source_rev, and main 6379aa69 does not contain them yet. Same shape as gate-authority-vendor-g1 (source_rev = its RED commit).",
+    "RED is deliberate_failing: the approved tests error until the implementation lands; freeze collects ids only, it does not run them."
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "a record with no repo field produces no compare call and no entry",
+      "a record naming another repository produces no compare call and no entry",
+      "a same-repository record whose compare returns 404 or 502 still raises FetchError",
+      "a same-repository record keeps its {status, files} entry exactly as today",
+      "repo comparison is case-insensitive: MojoMast/Rizzstack counts as mojomast/rizzstack",
+      "no not_applicable status exists: an unresolvable same-repo sha stays a hard error"
+    ],
+    "summary": "collect_compare skips every record whose repo is missing or differs from the repository under review before making any compare call, and leaves the compare path byte-for-byte as it is for same-repo records."
+  },
+  "review": {
+    "status": "approved",
+    "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r3 52e1f05e7925d5744d73b20ed49706a009f68e8533f3fe36fc70e31346c3121a",
+    "approved_at": "2026-12-01T02:42:50Z",
+    "contract_sha256": "52e1f05e7925d5744d73b20ed49706a009f68e8533f3fe36fc70e31346c3121a",
+    "test_collection": {
+      "manifest_sha256": "332fbb6098e23123aa6b552a33a2ba5dce5eac1bae67cc6d29b33a1b7c3cf9c8",
+      "source_rev": "263e03391bb3082ec6d534f283a49f772a847209",
+      "collected": 155
+    }
+  },
+  "risk": {
+    "blast_radius": "collect_compare stops fetching records that record_provenance_matches would refuse anyway \u2014 no repo field, or another repository. That can only remove fetches and aborts, never add them; every compare it still makes keeps today's fail-closed behaviour.",
+    "reasons": [
+      "T3: scripts/merge_lane_* is a gate-lane path",
+      "changes which verify records the merge lane fetches when deciding a slice"
+    ],
+    "tier": "high"
+  },
+  "scope": {
+    "assigned_files": [
+      "scripts/merge_lane_v5.py"
+    ],
+    "prohibited": [
+      ".github/**",
+      "policy/**",
+      ".rizzstack/**",
+      "docs/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "pyproject.toml",
+      "scripts/preauth.py",
+      "scripts/preauth_verify.py",
+      "scripts/compat.py"
+    ],
+    "read_only": [
+      "tests/test_lease_tamper.py",
+      ".github/scripts/lease_tamper.py",
+      "tests/fixtures/**"
+    ],
+    "test_files": [
+      "tests/test_merge_lane_v5.py"
+    ]
+  },
+  "source_rev": "263e03391bb3082ec6d534f283a49f772a847209",
+  "supersedes": [
+    "b45544eabfc7f30677aa76d81dfc93862f54f850eb6a51c7b08528a1ebe75aa4"
+  ],
+  "targets": [
+    {
+      "base": "6379aa690162f0788075957835ee050ee34eee4d",
+      "red": "263e03391bb3082ec6d534f283a49f772a847209",
+      "red_branch": "red/merge-lane-verify-scope-r3",
+      "repo": "mojomast/rizzstack"
+    }
+  ],
+  "tdd": {
+    "applicable": true,
+    "test_first": true
+  },
+  "title": "merge-lane: collect_compare skips records that are not for the repository under review, before any compare call",
+  "verification": {
+    "commands": [
+      "env -u PYTHONPATH python3 -m unittest discover -s tests -p test_merge_lane_v5.py -v"
+    ],
+    "independent": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+ "branch": "fix/merge-lane-verify-scope",
+ "contract_id": "merge-lane-verify-scope-r3",
+ "contract_sha256": "52e1f05e7925d5744d73b20ed49706a009f68e8533f3fe36fc70e31346c3121a",
+ "derived_from": {
+  "approved_at": "2026-12-01T02:42:50Z",
+  "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r3 52e1f05e7925d5744d73b20ed49706a009f68e8533f3fe36fc70e31346c3121a",
+  "contract": ".rizzstack/contracts/52e1f05e7925d5744d73b20ed49706a009f68e8533f3fe36fc70e31346c3121a.json"
+ },
+ "id": "merge-lane-verify-scope-r3",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-01T02:42:50Z",
+  "approved_by": "Kyle (owner) typed: approved: merge-lane-verify-scope-r3 52e1f05e7925d5744d73b20ed49706a009f68e8533f3fe36fc70e31346c3121a",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "slice": "MERGE-LANE-VERIFY-SCOPE",
+ "source_rev": "263e03391bb3082ec6d534f283a49f772a847209",
+ "verify_sha": "263e03391bb3082ec6d534f283a49f772a847209"
+}
