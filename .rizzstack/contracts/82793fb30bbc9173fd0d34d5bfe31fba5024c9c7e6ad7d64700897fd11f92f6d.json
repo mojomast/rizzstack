@@ -207,6 +207,51 @@
     "tests/test_red_evidence.py::RedEvidenceR3Tests::test_a_harmless_unknown_line_is_ignored"
    ],
    "verification": "test"
+  },
+  {
+   "id": "AC-024",
+   "regression": false,
+   "statement": "The job that runs the contract's tests is read-only and carries no token: contents: read, no write permission, no *TOKEN variable and no secrets in that job.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceJobSplitTests::test_the_runner_job_is_read_only_and_carries_no_token"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-025",
+   "regression": false,
+   "statement": "The runner publishes pytest's junit XML as a workflow artifact, so the parser reads a file rather than trusting printed text.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceJobSplitTests::test_the_runner_job_uploads_the_junit_artifact"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-026",
+   "regression": false,
+   "statement": "The runner only ever checks out the RED commit, never the pull request head, so the job that holds the workspace runs main plus the owner-approved frozen tests.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceJobSplitTests::test_the_runner_job_only_ever_checks_out_the_red_commit"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-027",
+   "regression": false,
+   "statement": "The parser job checks out the base ref only (trusted code), downloads the artifact, and its refs never name the pull request head.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceJobSplitTests::test_the_parser_job_reads_the_base_ref_and_the_artifact"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-028",
+   "regression": false,
+   "statement": "The parser never executes test code: no pytest, no unittest, and no RED commit handle in that job.",
+   "tests": [
+    "tests/test_red_evidence.py::RedEvidenceJobSplitTests::test_the_parser_never_executes_test_code"
+   ],
+   "verification": "test"
   }
  ],
  "assumptions": [
@@ -268,7 +313,6 @@
  ],
  "notes": [
   "Problem codes the evaluator returns in result['problems']: red_not_demonstrated:<test id>, red_uncollected:<test id>, regression_failed:<test id>, red_set_empty, no_report_cases, red_target_unresolved.",
-  "Report line grammar: OUTCOME followed by whitespace and the nodeid, where OUTCOME is PASSED, FAILED, ERROR, SKIPPED, XFAIL, XPASS, SUBPASSED(...) or SUBFAILED(...). Only FAILED and SUBFAILED demonstrate missing behaviour; lines that do not match are ignored.",
   "result carries ok (bool), contract_id, contract_sha256 (the canonical hash: compact key-sorted ASCII JSON without the review block), red (the contract source_rev), criteria (one row per criterion test with id, test, expected, observed, ok) and problems (sorted list).",
   "resolve_red_target(source_rev, refs_text) takes git for-each-ref --format='%(refname) %(objectname)' refs/heads/red/ output and returns the refname whose objectname equals source_rev, or None. The runner refuses with red_target_unresolved before running anything when it is None.",
   "added_contract_paths(name_status_text) takes git diff --name-status output and returns the paths with status A that match .rizzstack/contracts/[0-9a-f]{64}.json.",
@@ -277,7 +321,11 @@
   "Reporting-only is the owner's decision of 2026-12-01: the required-check decision comes back after three correct runs on contract pull requests.",
   "r3 sets targets=[{repo, red, base, red_branch}] with source_rev = targets[0].red, as every merge-lane contract does: r2 left targets null, which is what the review host reported as 'RED target ... NONE' - a real defect, not a host gap. base is the RED commit's parent.",
   "r3 drops tests/** from scope.prohibited: lease_tamper checks prohibited against a slice's changed paths, but test_files is matched first, so the overlap could only ever mislabel a test change as prohibited rather than as a frozen-test change. read_only still protects tests/test_red_evidence.py.",
-  "base is the r3 branch point (89b4ea6b, the r2 RED tip). The r3 branch carries two commits, so base is the parent of the first r3 commit, not of the tip; the tip (df882811) is source_rev and targets[0].red."
+  "base is the r3 branch point (89b4ea6b, the r2 RED tip). The r3 branch carries two commits, so base is the parent of the first r3 commit, not of the tip; the tip (df882811) is source_rev and targets[0].red.",
+  "Report line grammar: OUTCOME followed by whitespace and the nodeid, where OUTCOME is PASSED, FAILED, ERROR, SKIPPED, XFAIL, XPASS, SUBPASSED(...) or SUBFAILED(...). Only FAILED and SUBFAILED demonstrate missing behaviour. A line that begins with a known outcome token but cannot be parsed (truncated nodeid, unbalanced SUBFAILED parenthesis) fails the report closed with malformed_record; only a line that does not begin with an outcome token is ignored.",
+  "The junit XML is the authoritative input. The text report is a cross-check: if the two disagree about any test's outcome, the report fails closed. AC-022 (malformed record) and AC-023 (harmless unknown line) follow from that ordering.",
+  "Two jobs: red-evidence-runner checks out only the RED commit with contents: read, no secrets and no token in the run, and uploads junit as an artifact; the parser job red-evidence checks out only the base ref, downloads the artifact, never checks out or executes pull-request or RED code, and reports the check. The runner controls the junit it writes, and it only ever runs the RED commit (main plus the owner-approved frozen tests), so the split protects tokens and the parser, not junit authenticity. red-evidence stays reporting-only.",
+  "r4 base is the RED commit's parent (main at cut), so 'base = the RED tip's parent' holds literally; the RED branch carries exactly one commit."
  ],
  "outcome": {
   "observable_behavior": [
@@ -297,14 +345,14 @@
   "summary": "A rizzstack workflow job `red-evidence` runs each contract's tests at its RED commit and reports a check: every non-regression AC test failed at case level (a SUBFAILED subtest counts; a parent PASSED line does not), every regression AC test passed, and an empty or uncollectable RED set fails the job. The job reports; it is not a required check."
  },
  "review": {
-  "approved_at": "2026-12-01T15:23:31Z",
-  "approved_by": "Kyle (owner) typed 2026-12-01: r3 re-cut under the standing approval of 2026-12-01 - targets set with source_rev = red; the two real review defects as tests; scope.prohibited corrected",
-  "contract_sha256": "9545852c7f933c3b3f8188c104565c389d8d66ac5e4a479d769515942b456f90",
+  "approved_at": "2026-12-01T17:26:30Z",
+  "approved_by": "Kyle (owner) typed: approve r4 for #72 on items 1-3 and 5 - base = the RED tip's parent; drop the r2 contract file so AC-018 sees one contract; the literal \"Kyle (owner) typed:\" prefix copied verbatim from the contract into the lease, with lease timestamps equal to the contract's review block; junit XML authoritative, text only a cross-check, record-shaped but unparseable fails closed, any conflict fails closed; fix the parser notes so they match AC-022. Item 4 in this contract: runner job (contents: read, no secrets, no token, uploads junit) and parser job (base ref only, downloads artifact, never checks out or executes PR or RED code); static tests assert each property; note that the runner controls the junit it writes and the split protects tokens and the parser, not junit authenticity; red-evidence stays reporting-only. Rewrite #72's body from the bytes. The round count restarts for r4.",
+  "contract_sha256": "82793fb30bbc9173fd0d34d5bfe31fba5024c9c7e6ad7d64700897fd11f92f6d",
   "status": "approved",
   "test_collection": {
-   "collected": 24,
-   "manifest_sha256": "e70453ea00927f4036257fa3d3d93010c2826b985ed61f13d61947d413967d8a",
-   "source_rev": "df882811d0e890e1a737452a61a7dab52e1e1047"
+   "collected": 29,
+   "manifest_sha256": "c7fdaae020fce575b810f45021c5b39573e7f3ca16b02e4d4fdfbaca9d848974",
+   "source_rev": "c8fc7829feac54270e57c5fc964171fcb637cdb7"
   }
  },
  "risk": {
@@ -343,15 +391,15 @@
    "tests/test_red_evidence.py"
   ]
  },
- "source_rev": "df882811d0e890e1a737452a61a7dab52e1e1047",
+ "source_rev": "c8fc7829feac54270e57c5fc964171fcb637cdb7",
  "supersedes": [
-  "7339749e7985800fe071dfa3bdcea4a30763e3fe5ecf240ce567815e78d1f07a"
+  "9545852c7f933c3b3f8188c104565c389d8d66ac5e4a479d769515942b456f90"
  ],
  "targets": [
   {
-   "base": "89b4ea6be458e3ee28bf49908695ce061dd0c7bb",
-   "red": "df882811d0e890e1a737452a61a7dab52e1e1047",
-   "red_branch": "red/red-evidence-r3",
+   "base": "5833668105380a96b3626655ec9bc5bd3e3602c1",
+   "red": "c8fc7829feac54270e57c5fc964171fcb637cdb7",
+   "red_branch": "red/red-evidence-r4",
    "repo": "mojomast/rizzstack"
   }
  ],
