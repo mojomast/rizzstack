@@ -1,0 +1,153 @@
+{
+ "acceptance_criteria": [
+  {
+   "id": "AC-001",
+   "regression": false,
+   "statement": "A verify record whose sha is not a commit in the repository under review is reported with status not_applicable and does not abort the lane.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_foreign_sha_is_not_applicable"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-002",
+   "regression": false,
+   "statement": "A verify record that names another repository is skipped before any compare call is made.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_foreign_repo_record_is_skipped"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-003",
+   "regression": true,
+   "statement": "A record whose sha resolves in this repository but whose compare cannot be read still fails closed with FetchError.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_unreadable_existing_record_fails_closed"
+   ],
+   "verification": "test"
+  },
+  {
+   "id": "AC-004",
+   "regression": true,
+   "statement": "A record that resolves normally keeps its existing status and files entry, unchanged from today.",
+   "tests": [
+    "tests/test_merge_lane_v5.py::TestVerifyRecordScope::test_matching_record_still_counts"
+   ],
+   "verification": "test"
+  }
+ ],
+ "assumptions": [
+  "The verify store is shared across repositories and most records carry no repo field, so scoping must work from the sha resolution and the optional repo field together.",
+  "not_applicable can never satisfy a slice: verify_at_head() still requires an entry with matching status/files."
+ ],
+ "authorization": {
+  "human_gates": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "post"
+  ],
+  "not_authorized": [
+   "merge",
+   "tag",
+   "release",
+   "deploy",
+   "publish",
+   "force-push",
+   "branch deletion",
+   "edit approved tests",
+   "ruleset or settings changes",
+   "app or key changes",
+   "opening pull requests without owner go-ahead"
+  ]
+ },
+ "contract_version": "acdd/1",
+ "dependencies": [],
+ "evidence_required": [
+  "red",
+  "green",
+  "review",
+  "security"
+ ],
+ "id": "merge-lane-verify-scope",
+ "interfaces": [
+  {
+   "change": "modify",
+   "kind": "function",
+   "name": "collect_compare"
+  },
+  {
+   "change": "add",
+   "kind": "other",
+   "name": "NOT_APPLICABLE"
+  }
+ ],
+ "outcome": {
+  "observable_behavior": [
+   "a verify record whose sha does not resolve in this repository yields {\"status\": \"not_applicable\"} and the lane continues",
+   "a record naming another repository is skipped before any compare call",
+   "a record whose sha resolves but whose compare cannot be read still raises FetchError",
+   "a record that resolves normally keeps its {\"status\": ..., \"files\": ...} entry"
+  ],
+  "summary": "collect_compare() scopes verify records to the repository under review and reports an unresolvable sha as not_applicable instead of raising; every other path is unchanged."
+ },
+ "review": {
+  "status": "draft"
+ },
+ "risk": {
+  "blast_radius": "Only records that cannot resolve in the PR's own repository change behaviour: they stop aborting the lane and become not_applicable, which can only remove an abort, never add one. Records that do resolve keep today's semantics, and an unreadable existing record still fails closed.",
+  "reasons": [
+   "T3: scripts/merge_lane_* is a gate-lane path",
+   "changes which evidence the merge lane trusts when deciding a slice"
+  ],
+  "tier": "high"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "source_rev": "6379aa690162f0788075957835ee050ee34eee4d",
+ "targets": [
+  {
+   "base": "6379aa690162f0788075957835ee050ee34eee4d",
+   "red": "12a0296bf4fc55d5759b15698f0a12ebaaf7c051",
+   "red_branch": "red/merge-lane-verify-scope",
+   "repo": "mojomast/rizzstack"
+  }
+ ],
+ "tdd": {
+  "applicable": true,
+  "test_first": true
+ },
+ "title": "merge-lane: a verify record that does not resolve in this repository is not applicable, never facts_unavailable",
+ "verification": {
+  "commands": [
+   "env -u PYTHONPATH python3 -m unittest discover -s tests -p test_merge_lane_v5.py -v"
+  ],
+  "independent": true
+ }
+}
