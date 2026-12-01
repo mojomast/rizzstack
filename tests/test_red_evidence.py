@@ -232,6 +232,66 @@ class RedEvidenceTargetTests(unittest.TestCase):
         self.assertEqual(set(env), {"PATH", "HOME", "LANG"})
 
 
+class RedEvidenceIsolationTests(unittest.TestCase):
+    """The test run is not trusted: results are read from a file outside the tree.
+
+    Test code comes from the pull request, so its stdout can lie.  The runner
+    keeps the machine-readable result in a file the test code cannot overwrite
+    in place, and runs the child without a token.
+    """
+
+    def test_the_junit_path_is_outside_the_worktree(self):
+        module = load_module()
+        worktree = Path("/home/runner/work/rizzstack/rizzstack")
+        path = Path(module.junit_path(str(worktree)))
+        self.assertNotEqual(path, worktree)
+        self.assertNotIn(worktree, path.parents, "the junit file must live outside the worktree")
+
+    def test_pytest_is_run_from_argv_with_the_junit_file(self):
+        module = load_module()
+        argv = module.pytest_argv(["tests/test_red_evidence.py"], "/tmp/red-evidence/junit.xml")
+        self.assertIsInstance(argv, list)
+        self.assertTrue(all(isinstance(part, str) for part in argv))
+        self.assertIn("--junitxml=/tmp/red-evidence/junit.xml", argv)
+        self.assertEqual(argv[0], "python3", argv)
+
+    def test_a_regression_pin_with_a_subfailed_fails_the_report(self):
+        """A pin that sub-failed is not passing, even though its parent line says PASSED."""
+        document = contract_document([red_criterion(), regression_criterion()])
+        result = self.evaluate(
+            document,
+            report(
+                "SUBFAILED(p) %s[p] - nope" % TEST_ID,
+                "PASSED %s - parent" % REGRESSION_ID,
+                "SUBFAILED(q) %s[q] - broke" % REGRESSION_ID,
+            ),
+        )
+        self.assertFalse(result["ok"])
+        self.assertIn("regression_subfailed:%s" % REGRESSION_ID, result["problems"])
+
+    def test_a_malformed_result_record_fails_closed(self):
+        document = contract_document([red_criterion()])
+        result = self.evaluate(
+            document,
+            report("FAILED %s - AssertionError" % TEST_ID, "SUBFAILED( %s - truncated" % TEST_ID),
+        )
+        self.assertFalse(result["ok"])
+        self.assertIn("malformed_record", result["problems"])
+
+    def test_a_harmless_unknown_line_is_ignored(self):
+        document = contract_document([red_criterion(), regression_criterion()])
+        result = self.evaluate(
+            document,
+            report(
+                "== 3 failed, 1 passed in 0.12s ==",
+                "FAILED %s - AssertionError" % TEST_ID,
+                "PASSED %s - ok" % REGRESSION_ID,
+            ),
+        )
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertNotIn("malformed_record", result["problems"])
+
+
 class RedEvidenceWorkflowTests(unittest.TestCase):
     def text(self):
         self.assertTrue(WORKFLOW.is_file(), "missing .github/workflows/red-evidence.yml")
