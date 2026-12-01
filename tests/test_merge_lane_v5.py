@@ -1840,5 +1840,51 @@ class TestVerifyRecordScope(unittest.TestCase):
         self.assertEqual(compare[OLDER]["status"], "ahead")
 
 
+
+class HeadGateTrustTests(unittest.TestCase):
+    """W1c: a trusted gate-authority run at the head is not hostile evidence.
+
+    The repo's gate runs on ``pull_request_target`` and checks out the base
+    commit, but GitHub attaches that run's check run to the pull request's head
+    sha.  The lane must tell that apart from a same-named check produced by
+    anything else before it calls the gate unproven.
+    """
+
+    PATH = ".github/workflows/gate-authority.yml"
+
+    def check_run(self, suite=111, app="github-actions", name="gate-authority"):
+        return {"name": name, "head_sha": HEAD, "check_suite": {"id": suite}, "app": {"slug": app}}
+
+    def workflow_run(self, suite=111, path=None, event="pull_request_target"):
+        return {"id": 9, "check_suite_id": suite, "path": path or self.PATH, "event": event}
+
+    def test_a_trusted_pull_request_target_run_at_head_is_accepted(self):
+        """The #71 shape: the gate's own run at the head must not block a merge."""
+        runs = [self.check_run()]
+        workflow_runs = [self.workflow_run()]
+        self.assertFalse(lane.head_gate_check_untrusted(runs, workflow_runs))
+        gate = {"demanded": False, "error": False, "number": 71, "repo": "mojomast/rizzstack",
+                "base_ref": "main", "base_tip": BASE, "head_check_present": False, "runs": []}
+        self.assertEqual(lane.gate_authority_state(gate, HEAD, []), (True, None, None))
+
+    def test_a_same_named_check_from_another_workflow_or_event_still_refuses(self):
+        for workflow_runs in (
+            [self.workflow_run(path=".github/workflows/ci-gate.yml")],
+            [self.workflow_run(event="pull_request")],
+            [],
+        ):
+            self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], workflow_runs))
+        self.assertTrue(
+            lane.head_gate_check_untrusted([self.check_run(app="some-other-app")], [self.workflow_run()])
+        )
+
+    def test_unreadable_run_metadata_refuses(self):
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], None))
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], "not-a-list"))
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], [{"id": 9}]))
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run(suite=None)], [self.workflow_run()]))
+        self.assertTrue(lane.head_gate_check_untrusted([{"name": "gate-authority", "head_sha": HEAD}], [self.workflow_run()]))
+
+
 if __name__ == "__main__":
     unittest.main()
