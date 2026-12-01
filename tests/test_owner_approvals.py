@@ -1,0 +1,497 @@
+"""W3: owner-comment contract approvals and the disclosed owner relay in the gate.
+
+RED tests for the contract ``owner-comment-approvals``.
+
+An approved frozen contract must carry an owner comment on the lease pull
+request that carried it: the comment's trimmed body is exactly
+``approved: <contract id> <64-hex contract sha256>``, lowercase, authored by
+``mojomast``, fetched by the recorded comment id from the recorded pull request.
+The recorded pull request must itself have been merged, and its merge commit must
+be equal to or an ancestor of the base revision the gate resolves the contract
+from, so an unmerged proposal can never satisfy the approval.  A contract that
+carries neither approval field keeps the legacy prose path, so every contract
+already on the base branch stays runnable.
+
+The gate's review predicate must also accept the owner-form approval that the
+coordinator relayed as ``rizzstack-reviewer[bot]`` only when the body is the
+owner's review byte for byte, a blank line, and exactly one disclosure line
+naming that owner review at the same head.  This carries the merge-lane rule
+(W1b) into the base gate in the same vendored change.
+
+Run: python3 -m pytest -q -p no:cacheprovider tests/test_owner_approvals.py
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GATE_SCRIPT = ROOT / ".github" / "scripts" / "lease_tamper.py"
+LANE_SCRIPT = ROOT / "scripts" / "merge_lane_v5.py"
+GATE_AUTHORITY = ROOT / ".github" / "workflows" / "gate-authority.yml"
+GITLEAKS = ROOT / ".github" / "workflows" / "gitleaks.yml"
+
+HEAD = "1a1d032f98691fb4121d5b9673b36562c77a5627"
+BASE = "316087f7da8ea01a206b4c6417c2a1599e84b35c"
+OWNER = "mojomast"
+REVIEWER = "rizzstack-reviewer[bot]"
+CONTRACT_ID = "owner-comment-approvals"
+RELAY_LINE = (
+    "Relayed by the coordinator as rizzstack-reviewer[bot] on the owner's "
+    "typed yes; original review 6125733648 by mojomast."
+)
+OWNER_BODY = "APPROVE (independent review \u2014 owner, human) at " + HEAD
+CANONICAL_BODY = (
+    "APPROVE (independent review \u2014 rizzstack-reviewer, model family openai) at " + HEAD
+)
+COMMENT_ID = 6125733648
+LEASE_PR = 90
+MERGE_SHA = "c" * 40
+
+
+def _load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+GATE = _load(GATE_SCRIPT, "lease_tamper_owner_approvals_under_test")
+
+
+def _contract_hash(document):
+    return GATE._contract_sha256(document)
+
+
+def _document(approval_pr=LEASE_PR, approval_comment_id=COMMENT_ID, **review_extra):
+    document = {
+        "contract_version": "acdd/1",
+        "id": CONTRACT_ID,
+        "source_rev": "0" * 40,
+        "scope": {
+            "assigned_files": [".github/scripts/lease_tamper.py"],
+            "test_files": ["tests/test_owner_approvals.py"],
+            "prohibited": ["policy/**"],
+            "read_only": ["tests/test_lease_tamper.py"],
+        },
+    }
+    body = "approved: %s %s" % (CONTRACT_ID, _contract_hash(document))
+    review = {
+        "status": "frozen",
+        "approved_at": "2026-12-01T00:00:00Z",
+        "approved_by": "Kyle (owner) typed: " + body,
+    }
+    if approval_pr is not None:
+        review["approval_pr"] = approval_pr
+    if approval_comment_id is not None:
+        review["approval_comment_id"] = approval_comment_id
+    review.update(review_extra)
+    document["review"] = review
+    return document
+
+
+def _comment(document, login=OWNER, body=None, issue=LEASE_PR, comment_id=COMMENT_ID):
+    return {
+        "id": comment_id,
+        "user": {"login": login},
+        "body": body if body is not None else "approved: %s %s" % (document["id"], _contract_hash(document)),
+        "issue_url": "https://api.github.com/repos/mojomast/rizzstack/issues/%d" % issue,
+        "created_at": "2026-12-01T00:00:00Z",
+    }
+
+
+class FakeApi:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls = []
+
+    def __call__(self, url, token):
+        self.calls.append((url, token))
+        if isinstance(self.payload, Exception):
+            raise self.payload
+        return self.payload, ""
+
+
+def _verify(document, api, token="test-token", revision=BASE):
+    return GATE.verify_owner_approval(
+        "mojomast/rizzstack", document, revision=revision, token=token, http=api
+    )
+
+
+class RoutedApi:
+    """Answer each call from a route table keyed by the URL's path suffix."""
+
+    def __init__(self, *routes):
+        self.routes = list(routes)
+        self.calls = []
+
+    def __call__(self, url, token):
+        self.calls.append((url, token))
+        path = url.split("?", 1)[0]
+        for suffix, payload in self.routes:
+            if path.endswith(suffix):
+                if isinstance(payload, Exception):
+                    raise payload
+                return payload, ""
+        raise AssertionError("unexpected URL: %s" % url)
+
+
+def _added_contract_file(document):
+    return {
+        "filename": ".rizzstack/contracts/%s.json" % _contract_hash(document),
+        "status": "added",
+    }
+
+
+def _routed_api(document, *, pull_request=True, files=None, comment=None,
+                merged=True, merge_sha=MERGE_SHA, ancestry="behind", compare_revision=BASE):
+    if files is None:
+        files = [_added_contract_file(document)]
+    issue = {"number": LEASE_PR, "title": "lease"}
+    if pull_request:
+        issue["pull_request"] = {
+            "url": "https://api.github.com/repos/mojomast/rizzstack/pulls/%d" % LEASE_PR
+        }
+    pull = {
+        "number": LEASE_PR,
+        "merged": merged,
+        "merge_commit_sha": merge_sha,
+    }
+    routes = [
+        ("/repos/mojomast/rizzstack/issues/comments/%d" % COMMENT_ID,
+         _comment(document) if comment is None else comment),
+        ("/repos/mojomast/rizzstack/issues/%d" % LEASE_PR, issue),
+        ("/repos/mojomast/rizzstack/pulls/%d/files" % LEASE_PR, files),
+        ("/repos/mojomast/rizzstack/pulls/%d" % LEASE_PR, pull),
+    ]
+    if isinstance(merge_sha, str) and isinstance(compare_revision, str):
+        routes.append((
+            "/repos/mojomast/rizzstack/compare/%s...%s" % (compare_revision, merge_sha),
+            {"status": ancestry},
+        ))
+    return RoutedApi(*routes)
+
+
+class OwnerCommentApprovalTest(unittest.TestCase):
+    def test_a_matching_owner_comment_is_accepted(self):
+        document = _document()
+        api = _routed_api(document)
+        comment = _verify(document, api)
+        self.assertIsInstance(comment, dict)
+        self.assertEqual(comment["id"], COMMENT_ID)
+        urls = [call[0] for call in api.calls]
+        paths = [url.split("?", 1)[0] for url in urls]
+        self.assertEqual(len(paths), 4, urls)
+        self.assertIn(
+            "https://api.github.com/repos/mojomast/rizzstack/issues/comments/%d" % COMMENT_ID,
+            paths)
+        self.assertIn(
+            "https://api.github.com/repos/mojomast/rizzstack/issues/%d" % LEASE_PR,
+            paths)
+        self.assertIn(
+            "https://api.github.com/repos/mojomast/rizzstack/pulls/%d" % LEASE_PR,
+            paths)
+        self.assertTrue(any(
+            path.endswith("/repos/mojomast/rizzstack/pulls/%d/files" % LEASE_PR)
+            for path in paths))
+        self.assertTrue(any(
+            path.endswith("/repos/mojomast/rizzstack/compare/%s...%s" % (BASE, MERGE_SHA))
+            for path in paths))
+        files_url = [url for url in urls
+                     if url.split("?", 1)[0].endswith("/files")][0]
+        self.assertIn("per_page=100", files_url)
+
+    def test_the_comment_body_is_trimmed_before_comparison(self):
+        document = _document()
+        body = " \n " + "approved: %s %s" % (document["id"], _contract_hash(document)) + "\n\n "
+        api = _routed_api(document, comment=_comment(document, body=body))
+        self.assertIsInstance(_verify(document, api), dict)
+
+    def test_a_different_body_is_refused(self):
+        document = _document()
+        for body in (
+            "approved: %s %s" % (document["id"], "f" * 64),
+            "approved: %s %s" % ("some-other-contract", _contract_hash(document)),
+            "APPROVED: %s %s" % (document["id"], _contract_hash(document)),
+            "approved: %s %s please merge" % (document["id"], _contract_hash(document)),
+            "approved %s %s" % (document["id"], _contract_hash(document)),
+        ):
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, FakeApi(_comment(document, body=body)))
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", body)
+
+    def test_a_non_owner_author_is_refused(self):
+        document = _document()
+        for login in (REVIEWER, "rizzstack-coordinator[bot]", "", None):
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, FakeApi(_comment(document, login=login)))
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", login)
+
+    def test_a_comment_on_another_pull_request_is_refused(self):
+        document = _document()
+        with self.assertRaises(GATE.GateError) as caught:
+            _verify(document, FakeApi(_comment(document, issue=LEASE_PR + 1)))
+        self.assertEqual(caught.exception.reason, "contract_approval_mismatch")
+
+    def test_a_matching_comment_on_a_plain_issue_is_refused(self):
+        document = _document()
+        with self.assertRaises(GATE.GateError) as caught:
+            _verify(document, _routed_api(document, pull_request=False))
+        self.assertEqual(caught.exception.reason, "contract_approval_mismatch")
+
+    def test_a_matching_comment_on_a_pr_that_did_not_add_the_contract_is_refused(self):
+        document = _document()
+        sha = _contract_hash(document)
+        for files in (
+            [],
+            [{"filename": ".rizzstack/contracts/%s.json" % ("f" * 64), "status": "added"}],
+            [{"filename": ".rizzstack/contracts/%s.json" % sha, "status": "modified"}],
+            [{"filename": ".rizzstack/contracts/%s.json" % sha, "status": "removed"}],
+            [{"filename": "docs/%s.json" % sha, "status": "added"}],
+        ):
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, _routed_api(document, files=files))
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", files)
+
+    def test_approved_by_must_quote_the_comment_verbatim(self):
+        document = _document()
+        document["review"]["approved_by"] = "Kyle (owner) typed: yes, ship it"
+        with self.assertRaises(GATE.GateError) as caught:
+            _verify(document, FakeApi(_comment(document)))
+        self.assertEqual(caught.exception.reason, "contract_approval_mismatch")
+
+    def test_approved_by_must_use_the_literal_owner_prefix(self):
+        document = _document()
+        body = "approved: %s %s" % (document["id"], _contract_hash(document))
+        document["review"]["approved_by"] = "Kyle (owner) typed 2026-12-01: " + body
+        with self.assertRaises(GATE.GateError) as caught:
+            _verify(document, FakeApi(_comment(document)))
+        self.assertEqual(caught.exception.reason, "contract_approval_mismatch")
+
+    def test_one_field_without_the_other_is_refused(self):
+        for kwargs in ({"approval_pr": None}, {"approval_comment_id": None}):
+            document = _document(**kwargs)
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, FakeApi(_comment(document)))
+            self.assertEqual(caught.exception.reason, "contract_approval_missing", kwargs)
+
+    def test_a_contract_without_the_fields_keeps_the_legacy_path(self):
+        document = _document(approval_pr=None, approval_comment_id=None)
+        api = FakeApi(AssertionError("no API call may be made for a legacy contract"))
+        self.assertIsNone(_verify(document, api))
+        self.assertEqual(api.calls, [])
+
+    def test_a_missing_token_refuses_before_any_call(self):
+        document = _document()
+        api = FakeApi(_comment(document))
+        with self.assertRaises(GATE.GateError) as caught:
+            _verify(document, api, token="")
+        self.assertEqual(caught.exception.reason, "contract_approval_unreadable")
+        self.assertEqual(api.calls, [])
+
+    def test_a_transport_failure_refuses(self):
+        document = _document()
+        for exc in (OSError("boom"), ValueError("bad json")):
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, FakeApi(exc))
+            self.assertEqual(caught.exception.reason, "contract_approval_unreadable")
+
+    def test_a_non_object_response_refuses(self):
+        document = _document()
+        for payload in ([], "nope", 7, None):
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, FakeApi(payload))
+            self.assertEqual(caught.exception.reason, "contract_approval_unreadable", payload)
+
+    def test_a_malformed_comment_id_refuses_without_raising(self):
+        document = _document()
+        for value in ("\u00b2", "9" * 5000, "-5", "12 3", "", None, 1.5, True):
+            document["review"]["approval_comment_id"] = value
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, FakeApi(_comment(document)))
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", repr(value))
+
+    def test_an_unmerged_approval_pr_is_refused(self):
+        document = _document()
+        for merged in (False, None):
+            api = _routed_api(document, merged=merged)
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, api)
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", merged)
+            self.assertFalse(
+                [call[0] for call in api.calls if "/compare/" in call[0]],
+                "an unmerged pull request must refuse before any ancestry query")
+
+    def test_a_merge_commit_not_on_the_base_revision_is_refused(self):
+        document = _document()
+        for ancestry in ("ahead", "diverged", "unknown", None):
+            api = _routed_api(document, ancestry=ancestry)
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, api)
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", repr(ancestry))
+        for ancestry in ("behind", "identical"):
+            self.assertIsInstance(
+                _verify(document, _routed_api(document, ancestry=ancestry)), dict, ancestry)
+
+    def test_a_malformed_merge_commit_sha_refuses_without_raising(self):
+        document = _document()
+        for value in ("F" * 40, "c" * 39, "c" * 41, "c" * 64, "", None, 7):
+            api = _routed_api(document, merge_sha=value)
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, api)
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", repr(value))
+            self.assertFalse(
+                [call[0] for call in api.calls if "/compare/" in call[0]],
+                "a malformed merge sha must refuse before any ancestry query")
+
+    def test_a_strict_contract_without_a_base_revision_is_refused(self):
+        document = _document()
+        api = FakeApi(AssertionError("no API call may be made without a base revision"))
+        with self.assertRaises(GATE.GateError) as caught:
+            _verify(document, api, revision=None)
+        self.assertEqual(caught.exception.reason, "contract_approval_mismatch")
+        self.assertEqual(api.calls, [])
+
+    def test_a_malformed_approval_pr_refuses_without_raising(self):
+        document = _document()
+        for value in ("\u00b2", "9" * 21, "9" * 5000, "-5", "12 3", "", None, 1.5, True, 0, "0", "090"):
+            document["review"]["approval_pr"] = value
+            api = FakeApi(AssertionError("no API call may be made for a malformed approval_pr"))
+            with self.assertRaises(GATE.GateError) as caught:
+                _verify(document, api)
+            self.assertEqual(caught.exception.reason, "contract_approval_mismatch", repr(value))
+            self.assertEqual(api.calls, [])
+        document["review"]["approval_pr"] = "90"
+        self.assertIsInstance(_verify(document, _routed_api(document)), dict)
+
+
+class ApprovedContractWiringTest(unittest.TestCase):
+    """The gate itself must call the check: a helper only tests call proves nothing."""
+
+    def _repo_with(self, document):
+        directory = tempfile.mkdtemp(prefix="w3-owner-")
+        subprocess.run(["git", "init", "-q", directory], check=True)
+        for key, value in (("user.email", "test@example.invalid"), ("user.name", "test")):
+            subprocess.run(["git", "-C", directory, "config", key, value], check=True)
+        sha = _contract_hash(document)
+        path = os.path.join(directory, ".rizzstack", "contracts", sha + ".json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        subprocess.run(["git", "-C", directory, "add", "."], check=True)
+        subprocess.run(["git", "-C", directory, "commit", "-q", "-m", "contract"], check=True)
+        commit = subprocess.check_output(["git", "-C", directory, "rev-parse", "HEAD"]).decode().strip()
+        return directory, commit, sha
+
+    def _lease(self, document, sha):
+        return {
+            "id": document["id"],
+            "contract_sha256": sha,
+            "source_rev": document["source_rev"],
+            "scope": {
+                key: document["scope"][key]
+                for key in ("assigned_files", "test_files", "prohibited", "read_only")
+            },
+        }
+
+    def test_approved_contract_runs_the_owner_comment_check(self):
+        document = _document()
+        directory, commit, sha = self._repo_with(document)
+        lease = self._lease(document, sha)
+        with self.assertRaises(GATE.GateError) as caught:
+            GATE.approved_contract(
+                directory, commit, lease, token="test-token", http=FakeApi(_comment(document, login="someone-else"))
+            )
+        self.assertEqual(caught.exception.reason, "contract_approval_mismatch")
+        accepted = GATE.approved_contract(
+            directory, commit, lease, token="test-token",
+            http=_routed_api(document, compare_revision=commit)
+        )
+        self.assertIsInstance(accepted, tuple)
+        self.assertEqual(accepted[0]["id"], CONTRACT_ID)
+
+    def test_approved_contract_without_a_token_refuses_for_a_strict_contract(self):
+        document = _document()
+        directory, commit, sha = self._repo_with(document)
+        lease = self._lease(document, sha)
+        with self.assertRaises(GATE.GateError) as caught:
+            GATE.approved_contract(directory, commit, lease)
+        self.assertEqual(caught.exception.reason, "contract_approval_unreadable")
+
+
+def _review(login, body, commit=HEAD, review_id=None):
+    review = {"state": "COMMENTED", "body": body, "commit_id": commit,
+              "submitted_at": "2026-12-01T00:00:00Z"}
+    if login is not None:
+        review["user"] = {"login": login}
+    if review_id is not None:
+        review["id"] = review_id
+    return review
+
+
+def _owner_review(**kwargs):
+    return _review(OWNER, OWNER_BODY, review_id=COMMENT_ID, **kwargs)
+
+
+def _relay(*extra_lines, body=None):
+    if body is None:
+        body = OWNER_BODY + "\n\n" + RELAY_LINE + ("".join("\n" + line for line in extra_lines))
+    return _review(REVIEWER, body)
+
+
+def _accepted(reviews):
+    review, _match, _refusal = GATE.independent_review(None, reviews, BASE, HEAD)
+    return review
+
+
+class RelayedOwnerApprovalTest(unittest.TestCase):
+    def test_a_disclosed_relay_is_accepted_and_an_undisclosed_one_is_refused(self):
+        self.assertIsNotNone(_accepted([_owner_review(), _relay()]))
+        self.assertIsNone(_accepted([_owner_review(), _review(REVIEWER, OWNER_BODY, review_id=99)]))
+
+    def test_two_disclosure_lines_are_refused(self):
+        self.assertIsNone(_accepted([_owner_review(), _relay(RELAY_LINE)]))
+
+    def test_a_disclosure_naming_another_commit_is_refused(self):
+        other = _owner_review(commit="b" * 40)
+        self.assertIsNone(_accepted([other, _relay()]))
+
+    def test_a_disclosure_naming_a_non_owner_review_is_refused(self):
+        candidate = _review(REVIEWER, OWNER_BODY, review_id=COMMENT_ID)
+        self.assertIsNone(_accepted([candidate, _relay()]))
+
+    def test_a_relay_body_edited_above_the_disclosure_is_refused(self):
+        edited = OWNER_BODY + " (edited)\n\n" + RELAY_LINE
+        self.assertIsNone(_accepted([_owner_review(), _relay(body=edited)]))
+
+    def test_the_bot_canonical_form_still_counts(self):
+        self.assertIsNotNone(_accepted([_review(REVIEWER, CANONICAL_BODY)]))
+
+
+class SharedPolicyAndWorkflowTest(unittest.TestCase):
+    def test_the_shared_policy_block_is_byte_identical(self):
+        pin = (ROOT / "tests" / "fixtures" / "shared_policy.sha256").read_text().strip()
+        for path in (GATE_SCRIPT, LANE_SCRIPT):
+            text = path.read_text(encoding="utf-8")
+            begin = text.index("# --- BEGIN SHARED GATE POLICY")
+            end_marker = "# --- END SHARED GATE POLICY -------------------------------------------------"
+            end = text.index(end_marker) + len(end_marker)
+            block = text[begin:end].encode("utf-8")
+            self.assertEqual(hashlib.sha256(block).hexdigest(), pin, path.name)
+
+    def test_both_gate_jobs_can_read_issue_comments(self):
+        authority = GATE_AUTHORITY.read_text(encoding="utf-8")
+        self.assertIn("issues: read", authority)
+        gitleaks = GITLEAKS.read_text(encoding="utf-8")
+        start = gitleaks.index("  lease-tamper:")
+        rest = gitleaks[start + len("  lease-tamper:"):]
+        end = rest.find("\n  ", 1)
+        job = rest if end == -1 else rest[:end]
+        self.assertIn("issues: read", job)
