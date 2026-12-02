@@ -99,6 +99,12 @@ GATE_TIMEOUT_S = 300
 DEFAULT_API_URL = "https://api.github.com"
 HTTP_TIMEOUT_SECONDS = 20
 MAX_PAGES = 10
+
+#: Returned by ``_get`` when the caller supplied a bare payload with no Link header.
+_NO_ENVELOPE = object()
+
+#: One Link header part: ``<url>; rel="name"``.
+_LINK_PART = re.compile(r'\s*<([^<>]+)>\s*;\s*rel="([A-Za-z]+)"\s*$')
 DEFAULT_REQUIRED_CHECKS = ("ci-gate",)
 DEFAULT_VERIFY_DIR = "~/.hermes/plugin-data/bundlebees/verify-results"
 DEFAULT_PLAN_PATH = "~/.hermes/plugin-data/bundlebees/campaigns/feature-batch-1/plan.json"
@@ -693,6 +699,114 @@ def review_carry_forward(repo, review_sha, base, head, timeout=60):
     )
 # --- END SHARED GATE POLICY -------------------------------------------------
 
+#: The one disclosure line a relayed owner-form approval must carry.  It names
+#: the owner's original review by REST id; the relay itself is byte-for-byte
+#: that review, then one blank line, then this line.
+_RELAY_DISCLOSURE = re.compile(
+    r"^Relayed by the coordinator as rizzstack-reviewer\[bot\] on the "
+    r"owner's typed yes; original review (\d+) by mojomast\.\r?$",
+    re.MULTILINE,
+)
+
+_SHARED_APPROVALS_AT_HEAD = approvals_at_head
+_SHARED_APPROVAL_CHAIN = approval_chain
+
+
+_BOUNDED_ID = re.compile(r"[0-9]{1,20}")
+
+
+def _bounded_id(value):
+    """An untrusted id as int, or None when it is not bounded ASCII decimal.
+
+    ``str.isdigit()`` accepts characters ``int()`` cannot parse (superscripts),
+    and ``\\d+`` matches arbitrarily long runs, so a malformed review could
+    raise instead of being refused.  Anything outside 1-20 ASCII digits is a
+    non-match.
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not _BOUNDED_ID.fullmatch(text):
+        return None
+    return int(text)
+
+
+def _review_id(review):
+    value = review.get("id") if isinstance(review, dict) else None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    return _bounded_id(value)
+
+
+def _review_uses_owner_form(review):
+    return bool(_POLICY_OWNER.search(_policy_first_line((review or {}).get("body"))))
+
+
+def _relay_disclosure_ok(reviews, review, kind):
+    """True when ``review`` is a disclosed relay of the owner's own approval."""
+    body = _policy_text((review or {}).get("body"))
+    matches = list(_RELAY_DISCLOSURE.finditer(body))
+    if len(matches) != 1:
+        return False
+    match = matches[0]
+    if body[match.end():] not in ("", "\n", "\r\n"):
+        return False
+    prefix = body[:match.start()]
+    if not prefix.endswith("\n\n"):
+        return False
+    original_body = prefix[:-2]
+    if original_body.endswith("\n"):
+        return False
+    named_id = _bounded_id(match.group(1))
+    if named_id is None:
+        return False
+    at_head = _policy_text((review or {}).get("commit_id")).strip().lower()
+    if not at_head:
+        return False
+    for candidate in review_chronology(reviews):
+        if _review_id(candidate) != named_id:
+            continue
+        if _policy_text(candidate.get("commit_id")).strip().lower() != at_head:
+            return False
+        if not owner_identity_ok(candidate):
+            return False
+        candidate_form, candidate_named = review_form(candidate)
+        if candidate_form != kind:
+            return False
+        if not _review_uses_owner_form(candidate):
+            return False
+        if not review_names_commit(candidate_named, at_head):
+            return False
+        return _policy_text(candidate.get("body")) == original_body
+    return False
+
+
+def _relay_is_refused(reviews, review, kind):
+    return review_identity_ok(review) and _review_uses_owner_form(review) and not _relay_disclosure_ok(
+        reviews, review, kind
+    )
+
+
+def approvals_at_head(reviews, head, kind):
+    """Approvals of ``kind`` at ``head``, with relayed owner forms disclosed."""
+    return [
+        review
+        for review in _SHARED_APPROVALS_AT_HEAD(reviews, head, kind)
+        if not _relay_is_refused(reviews, review, kind)
+    ]
+
+
+def approval_chain(reviews, head, kind, ancestor=None):
+    """The shared approval chain with undisclosed relayed owner forms removed."""
+    return [
+        (review, match)
+        for review, match in _SHARED_APPROVAL_CHAIN(reviews, head, kind, ancestor)
+        if not _relay_is_refused(reviews, review, kind)
+    ]
+
+
 #: Named outcomes of the carry records the lane measures.  A record that is
 #: missing, stale or malformed fails closed.
 CARRY_UNMEASURED = "review_carry_unmeasured"
@@ -724,6 +838,10 @@ def _sha(value):
 
 def _text(value):
     return value if isinstance(value, str) else ""
+
+
+def _positive_int(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 def _first_line(body):
@@ -1353,19 +1471,47 @@ def _api_url(environ=None):
 
 
 def _next_page(link_header):
-    for part in (link_header or "").split(","):
-        if 'rel="next"' in part:
-            return part.split(";")[0].strip().strip("<>")
-    return ""
+    """The ``rel="next"`` URL of a Link header, or "" when this is the last page.
+
+    Every part must parse strictly as ``<url>; rel="name"``.  A part that does
+    not is unreadable metadata, not a final page, so it refuses: a malformed
+    header can never be read as "nothing follows".
+    """
+    if link_header is _NO_ENVELOPE or link_header is None or link_header == "":
+        return ""
+    if not isinstance(link_header, str):
+        raise FetchError("unreadable pagination metadata")
+    nxt = ""
+    for part in link_header.split(","):
+        match = _LINK_PART.match(part)
+        if match is None:
+            raise FetchError("unreadable pagination metadata: %r" % (part.strip(),))
+        url, rel = match.group(1), match.group(2)
+        if rel == "next":
+            nxt = url
+    return nxt
 
 
 def _get(url, token, http=None):
     try:
-        return (http or _http_json)(url, token)
+        result = (http or _http_json)(url, token)
     except FetchError:
         raise
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise FetchError("%s: %s" % (url, exc))
+    if isinstance(result, tuple):
+        if len(result) != 2:
+            raise FetchError("%s returned a malformed response envelope" % url)
+        payload, link = result
+        if link is not None and link is not _NO_ENVELOPE and not isinstance(link, str):
+            raise FetchError("%s returned unreadable pagination metadata" % url)
+        return payload, link
+    if not isinstance(result, (dict, list)):
+        raise FetchError("%s returned a malformed response envelope" % url)
+    # A bare payload carries no pagination envelope, so it cannot prove that the
+    # page is the last one.  Callers that need completeness treat the sentinel as
+    # ambiguous; a single short page from a plain test double stays usable.
+    return result, _NO_ENVELOPE
 
 
 def _paged(url, token, http=None):
@@ -1461,6 +1607,41 @@ def fetch_gate_authority_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=No
     raise FetchError("the workflow-run lookup did not terminate")
 
 
+def fetch_workflow_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None,
+                        check_suite_id=None):
+    """Workflow runs, bounded to one candidate check suite when one is named.
+
+    The page walk is capped at ``MAX_PAGES``: a ``Link: rel=next`` that never
+    ends is a refusal, not an unbounded history scan.
+    """
+    url = "%s/repos/%s/actions/runs" % (api_url, repo_slug)
+    if check_suite_id is not None:
+        if not _positive_int(check_suite_id):
+            raise FetchError("a workflow-run lookup needs a positive integer check suite id")
+        url = "%s?check_suite_id=%d" % (url, check_suite_id)
+    runs = []
+    for _ in range(MAX_PAGES):
+        payload, link = _get(url, token, http)
+        if not isinstance(payload, dict):
+            raise FetchError("%s did not return workflow runs" % url)
+        page = payload.get("workflow_runs")
+        if not isinstance(page, list):
+            raise FetchError("%s did not return workflow runs" % url)
+        # Validate before pooling: every record must be attributable to the suite
+        # we asked for, and a full page with no envelope cannot be assumed last.
+        for item in page:
+            if not isinstance(item, dict):
+                raise FetchError("%s returned a malformed workflow run" % url)
+            if check_suite_id is not None:
+                if not _positive_int(item.get("check_suite_id")) or item.get("check_suite_id") != check_suite_id:
+                    raise FetchError("%s returned a record outside suite %d" % (url, check_suite_id))
+        runs.extend(page)
+        url = _next_page("" if link is _NO_ENVELOPE else link)
+        if not url:
+            return runs
+    raise FetchError("the workflow-run lookup did not terminate")
+
+
 def fetch_check_suite(repo_slug, suite_id, token, api_url=DEFAULT_API_URL, http=None):
     url = "%s/repos/%s/check-suites/%s" % (api_url, repo_slug, int(suite_id))
     payload, _link = _get(url, token, http)
@@ -1499,6 +1680,70 @@ def _run_pull_request_entry(run, number):
 
 def _full_name(value):
     return _text((value or {}).get("full_name") if isinstance(value, dict) else value).strip().lower()
+
+
+def _workflow_runs_for_suite(workflow_runs, suite_id):
+    """The workflow runs joined to a suite id, rejecting unreadable links."""
+    if not isinstance(workflow_runs, list):
+        return []
+    joined = []
+    for run in workflow_runs:
+        if not isinstance(run, dict):
+            continue
+        linked = run.get("check_suite_id")
+        if _positive_int(linked) and linked == suite_id:
+            joined.append(run)
+    return joined
+
+
+def head_gate_check_untrusted(check_runs, workflow_runs, head=None):
+    """True when a gate-named head check is not the trusted gate run.
+
+    A check run named ``gate-authority`` is trusted only when its suite is a
+    positive integer, its app is ``github-actions``, and every workflow run
+    joined to that suite has the gate's path and ``pull_request_target`` event.
+    A record with no readable name cannot be excluded before validation, so it
+    is hostile evidence too.  One untrusted record is never masked by a trusted
+    one; no gate-named record at all is simply absent.
+    """
+    if not isinstance(check_runs, list):
+        return True
+    wanted = _sha(head) if head is not None else None
+    untrusted = False
+    for run in check_runs:
+        if not isinstance(run, dict):
+            untrusted = True
+            continue
+        name = run.get("name")
+        if not isinstance(name, str) or not name.strip():
+            untrusted = True
+            continue
+        if name.strip() != GATE_AUTHORITY_NAME:
+            continue
+        if head is not None and _sha(run.get("head_sha")) != wanted:
+            untrusted = True
+            continue
+        suite = run.get("check_suite")
+        suite_id = suite.get("id") if isinstance(suite, dict) else None
+        if not _positive_int(suite_id):
+            untrusted = True
+            continue
+        app = run.get("app")
+        slug = app.get("slug") if isinstance(app, dict) else None
+        if _text(slug).strip() != GATE_AUTHORITY_APP:
+            untrusted = True
+            continue
+        joined = _workflow_runs_for_suite(workflow_runs, suite_id)
+        if not joined:
+            untrusted = True
+            continue
+        if any(
+            _text(item.get("path")).strip() != GATE_AUTHORITY_PATH
+            or _text(item.get("event")).strip() != GATE_AUTHORITY_EVENT
+            for item in joined
+        ):
+            untrusted = True
+    return untrusted
 
 
 def gate_authority_facts(repo_slug, number, pr, runs, token, api_url=DEFAULT_API_URL, http=None,
@@ -1951,12 +2196,26 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
     reviews = fetch_reviews(repo_slug, number, token, api_url, http)
     files = fetch_pull_request_files(repo_slug, number, token, api_url, http)
     runs = fetch_check_runs(repo_slug, head, token, api_url, http)
-    head_gate_check = any(
-        isinstance(run, dict)
-        and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
-        and _sha(run.get("head_sha")) == head
-        for run in runs
-    )
+    candidate_suites = []
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        if _text(run.get("name")).strip() != GATE_AUTHORITY_NAME:
+            continue
+        suite = run.get("check_suite")
+        suite_id = suite.get("id") if isinstance(suite, dict) else None
+        if _positive_int(suite_id) and suite_id not in candidate_suites:
+            candidate_suites.append(suite_id)
+    workflow_runs = []
+    for suite_id in candidate_suites:
+        try:
+            workflow_runs.extend(
+                fetch_workflow_runs(repo_slug, token, api_url, http, check_suite_id=suite_id)
+            )
+        except FetchError:
+            workflow_runs = None
+            break
+    head_gate_check = head_gate_check_untrusted(runs, workflow_runs, head)
     required_list = list(
         required_checks if required_checks is not None
         else required_checks_from_rulesets(repo_slug, repo=repo)

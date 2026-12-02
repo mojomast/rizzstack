@@ -478,9 +478,20 @@ class TierRules(unittest.TestCase):
                        changes={"hyvv/utils.py": "# u2\n"})
 
     def test_js_and_ts_auth_modules_are_always_t3(self):
-        for name in ("hyvv/auth.ts", "hyvv/token.tsx", "hyvv/sign.mjs", "hyvv/verify.js"):
+        for name in ("hyvv/auth.ts", "hyvv/token.tsx", "hyvv/sign.mjs", "hyvv/verify.js",
+                     "hyvv/auth.jsx", "hyvv/token.cjs", "hyvv/sign.mts", "hyvv/auth.cts"):
             self.assert_t3("always_t3", repo_name="hyvv",
                            base_files={name: "// m\n"}, changes={name: "// m2\n"})
+
+    def test_capability_reasons_fire_for_every_js_ts_suffix(self):
+        """The capability scanner and the always-T3 floor must agree on suffixes."""
+        for name in ("hyvv/plain.mts", "hyvv/plain.cts"):
+            self.assert_t3("capability_network", repo_name="hyvv",
+                           base_files={name: "// m\n"},
+                           changes={name: "export const go = () => fetch('/x');\n"})
+            self.assert_t3("capability_subprocess", repo_name="hyvv",
+                           base_files={name: "// m\n"},
+                           changes={name: "import { spawn } from 'node:child_process';\n"})
 
     def test_a_new_test_file_named_verify_is_still_t1(self):
         self.assert_t1(repo_name="hyvv",
