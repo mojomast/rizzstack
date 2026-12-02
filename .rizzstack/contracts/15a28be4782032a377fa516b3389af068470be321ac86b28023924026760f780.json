@@ -374,7 +374,8 @@
     "The approval target is resolved as a pull request before the file check: GET /repos/{repo}/issues/{approval_pr} must return an object carrying a pull_request marker (a plain issue refuses with contract_approval_mismatch), then GET /repos/{repo}/pulls/{approval_pr}/files?per_page=100 is read across pages (Link rel=next, MAX_PAGES) and must contain an entry with status 'added' and filename '.rizzstack/contracts/<contract sha256>.json'. A well-formed non-PR or a file list without that added entry refuses with contract_approval_mismatch; a transport or parse failure on either read refuses with contract_approval_unreadable.",
     "The r3 cases answer the second lease-PR review: the r2 file-list check only proved that an unmerged proposal listed the contract as added, so the pull request must now be merged and its merge commit must be on the base revision; and approval_pr, previously unbounded while interpolated into two authenticated requests, is validated as a bounded positive decimal before any request.",
     "approval_pr normal form is the int GitHub returns; a canonical decimal string is accepted so a hand-written contract can be reviewed, but no other type is, and the value is rendered with a bound rather than passed through str().",
-    "The r4 cases answer the third lease-PR review: the pull request file list describes the proposed diff, and merge ancestry only proves the merge commit is in history, so neither proves the merge introduced the contract. The gate reads GET /repos/{repo}/commits/{merge_commit_sha} and requires an added entry for .rizzstack/contracts/<contract sha256>.json in that commit's files list, which GitHub computes against the commit's first parent; a malformed or mismatched payload refuses with contract_approval_mismatch."
+    "The r4 cases answer the third lease-PR review: the pull request file list describes the proposed diff, and merge ancestry only proves the merge commit is in history, so neither proves the merge introduced the contract. The gate reads GET /repos/{repo}/commits/{merge_commit_sha} and requires an added entry for .rizzstack/contracts/<contract sha256>.json in that commit's files list, which GitHub computes against the commit's first parent; a malformed or mismatched payload refuses with contract_approval_mismatch.",
+    "The r1-r3 predecessor contracts were branch-local re-cuts: each was added and removed within this lease branch and none ever existed on the base branch, so supersedes is empty and the head tree carries exactly one owner-comment-approvals contract. The lineage is in the campaign record."
   ],
   "outcome": {
     "observable_behavior": [
@@ -390,15 +391,15 @@
       "a matching owner comment is refused unless the approval pull request's merge commit, as its own change against the first parent, adds the contract file; the pull request file list and merge ancestry alone do not prove the merge introduced it",
       "an unreadable merge result refuses"
     ],
-    "summary": "The base gate accepts an owner-form contract approval only from the owner's own comment on the lease pull request that carried the contract, includes the W1b relay-disclosure rule in the same review predicate, and leaves every contract already on base runnable."
+    "summary": "The base gate accepts an owner-form contract approval only from the owner's own comment on the lease pull request that carried the contract, includes the W1b relay-disclosure rule in the same review predicate, and leaves every contract already on base runnable. The strict form applies only to a contract that records both approval_pr and approval_comment_id; a contract carrying neither keeps the legacy prose path."
   },
   "review": {
     "status": "approved",
-    "approved_by": "Kyle (owner) typed: yes to r4 - AC-030 (approval PR's merge commit, diffed against its first parent, adds .rizzstack/contracts/<sha>.json) and AC-031 (rejection case where the file list and ancestry both pass but the merge introduced nothing); correct the description; proceed under the standing approval. Standing approval 2026-12-01: approved: owner-comment-approvals a09f114b720d091888f11ab99ded6995191107458a57dc17fafe82f63d4c4935 (RED 5326db9a867c12dcd2f07d10b48e8fc161d6d07d on red/owner-comment-approvals-r5).",
-    "approved_at": "2026-12-02T01:03:00Z",
-    "contract_sha256": "a09f114b720d091888f11ab99ded6995191107458a57dc17fafe82f63d4c4935",
+    "approved_by": "Kyle (owner) typed: yes to r4 - AC-030 (approval PR's merge commit, diffed against its first parent, adds .rizzstack/contracts/<sha>.json) and AC-031 (rejection case where the file list and ancestry both pass but the merge introduced nothing); correct the description; proceed under the standing approval. Standing approval 2026-12-01: approved: owner-comment-approvals 15a28be4782032a377fa516b3389af068470be321ac86b28023924026760f780 (RED 5326db9a867c12dcd2f07d10b48e8fc161d6d07d on red/owner-comment-approvals-r5).",
+    "approved_at": "2026-12-02T01:09:33Z",
+    "contract_sha256": "15a28be4782032a377fa516b3389af068470be321ac86b28023924026760f780",
     "test_collection": {
-      "manifest_sha256": "ca5e0fb2230e9fe1736eab6df9196e78b11d1260f888844350b684485b784812",
+      "manifest_sha256": "95eb39eaa1a563a82dec57388198386d37d95172adc0270b3a98809614b5fc0e",
       "source_rev": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d",
       "collected": 97
     }
@@ -440,7 +441,7 @@
     ]
   },
   "source_rev": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d",
-  "supersedes": "ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242",
+  "supersedes": [],
   "targets": [
     {
       "base": "02d16f1c009ba24ae7ae396bc6edf49f920b9d2e",
