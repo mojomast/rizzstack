@@ -99,6 +99,9 @@ GATE_TIMEOUT_S = 300
 DEFAULT_API_URL = "https://api.github.com"
 HTTP_TIMEOUT_SECONDS = 20
 MAX_PAGES = 10
+
+#: Returned by ``_get`` when the caller supplied a bare payload with no Link header.
+_NO_ENVELOPE = object()
 DEFAULT_REQUIRED_CHECKS = ("ci-gate",)
 DEFAULT_VERIFY_DIR = "~/.hermes/plugin-data/bundlebees/verify-results"
 DEFAULT_PLAN_PATH = "~/.hermes/plugin-data/bundlebees/campaigns/feature-batch-1/plan.json"
@@ -1465,7 +1468,9 @@ def _api_url(environ=None):
 
 
 def _next_page(link_header):
-    for part in (link_header or "").split(","):
+    if link_header is _NO_ENVELOPE or not link_header:
+        return ""
+    for part in str(link_header).split(","):
         if 'rel="next"' in part:
             return part.split(";")[0].strip().strip("<>")
     return ""
@@ -1478,9 +1483,16 @@ def _get(url, token, http=None):
         raise
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise FetchError("%s: %s" % (url, exc))
-    if isinstance(result, tuple) and len(result) == 2:
+    if isinstance(result, tuple):
+        if len(result) != 2:
+            raise FetchError("%s returned a malformed response envelope" % url)
         return result
-    return result, ""
+    if not isinstance(result, (dict, list)):
+        raise FetchError("%s returned a malformed response envelope" % url)
+    # A bare payload carries no pagination envelope, so it cannot prove that the
+    # page is the last one.  Callers that need completeness treat the sentinel as
+    # ambiguous; a single short page from a plain test double stays usable.
+    return result, _NO_ENVELOPE
 
 
 def _paged(url, token, http=None):
@@ -1596,8 +1608,17 @@ def fetch_workflow_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None,
         page = payload.get("workflow_runs")
         if not isinstance(page, list):
             raise FetchError("%s did not return workflow runs" % url)
-        runs.extend(item for item in page if isinstance(item, dict))
-        url = _next_page(link)
+        # Validate before pooling: every record must be attributable to the suite
+        # we asked for, and a full page with no envelope cannot be assumed last.
+        for item in page:
+            if not isinstance(item, dict):
+                raise FetchError("%s returned a malformed workflow run" % url)
+            if check_suite_id is not None and item.get("check_suite_id") != check_suite_id:
+                raise FetchError("%s returned a record outside suite %d" % (url, check_suite_id))
+        if link is _NO_ENVELOPE and len(page) >= 100:
+            raise FetchError("%s returned a full page with no pagination envelope" % url)
+        runs.extend(page)
+        url = _next_page("" if link is _NO_ENVELOPE else link)
         if not url:
             return runs
     raise FetchError("the workflow-run lookup did not terminate")
