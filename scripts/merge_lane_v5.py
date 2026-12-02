@@ -1486,7 +1486,10 @@ def _get(url, token, http=None):
     if isinstance(result, tuple):
         if len(result) != 2:
             raise FetchError("%s returned a malformed response envelope" % url)
-        return result
+        payload, link = result
+        if link is not None and link is not _NO_ENVELOPE and not isinstance(link, str):
+            raise FetchError("%s returned unreadable pagination metadata" % url)
+        return payload, link
     if not isinstance(result, (dict, list)):
         raise FetchError("%s returned a malformed response envelope" % url)
     # A bare payload carries no pagination envelope, so it cannot prove that the
@@ -1613,10 +1616,9 @@ def fetch_workflow_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=None,
         for item in page:
             if not isinstance(item, dict):
                 raise FetchError("%s returned a malformed workflow run" % url)
-            if check_suite_id is not None and item.get("check_suite_id") != check_suite_id:
-                raise FetchError("%s returned a record outside suite %d" % (url, check_suite_id))
-        if link is _NO_ENVELOPE and len(page) >= 100:
-            raise FetchError("%s returned a full page with no pagination envelope" % url)
+            if check_suite_id is not None:
+                if not _positive_int(item.get("check_suite_id")) or item.get("check_suite_id") != check_suite_id:
+                    raise FetchError("%s returned a record outside suite %d" % (url, check_suite_id))
         runs.extend(page)
         url = _next_page("" if link is _NO_ENVELOPE else link)
         if not url:
