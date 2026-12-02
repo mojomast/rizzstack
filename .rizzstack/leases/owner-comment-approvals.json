@@ -1,17 +1,17 @@
 {
  "branch": "feat/owner-comment-approvals",
  "contract_id": "owner-comment-approvals",
- "contract_sha256": "ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242",
+ "contract_sha256": "a09f114b720d091888f11ab99ded6995191107458a57dc17fafe82f63d4c4935",
  "derived_from": {
-  "approved_at": "2026-12-01T22:21:13Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242 (RED 2e4fc428e41f90fd236462b5a7e1c8f8131408aa on red/owner-comment-approvals-r4, r3 carrying the review's unmerged-PR and unbounded-approval_pr findings). Freeze it and proceed.",
-  "contract": ".rizzstack/contracts/ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242.json"
+  "approved_at": "2026-12-02T01:03:00Z",
+  "approved_by": "Kyle (owner) typed: yes to r4 - AC-030 (approval PR's merge commit, diffed against its first parent, adds .rizzstack/contracts/<sha>.json) and AC-031 (rejection case where the file list and ancestry both pass but the merge introduced nothing); correct the description; proceed under the standing approval. Standing approval 2026-12-01: approved: owner-comment-approvals a09f114b720d091888f11ab99ded6995191107458a57dc17fafe82f63d4c4935 (RED 5326db9a867c12dcd2f07d10b48e8fc161d6d07d on red/owner-comment-approvals-r5).",
+  "contract": ".rizzstack/contracts/a09f114b720d091888f11ab99ded6995191107458a57dc17fafe82f63d4c4935.json"
  },
  "id": "owner-comment-approvals",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-01T22:21:13Z",
-  "approved_by": "Kyle (owner) typed: standing approval 2026-12-01 (until W3 lands or 2026-12-08) - approved: owner-comment-approvals ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242 (RED 2e4fc428e41f90fd236462b5a7e1c8f8131408aa on red/owner-comment-approvals-r4, r3 carrying the review's unmerged-PR and unbounded-approval_pr findings). Freeze it and proceed.",
+  "approved_at": "2026-12-02T01:03:00Z",
+  "approved_by": "Kyle (owner) typed: yes to r4 - AC-030 (approval PR's merge commit, diffed against its first parent, adds .rizzstack/contracts/<sha>.json) and AC-031 (rejection case where the file list and ancestry both pass but the merge introduced nothing); correct the description; proceed under the standing approval. Standing approval 2026-12-01: approved: owner-comment-approvals a09f114b720d091888f11ab99ded6995191107458a57dc17fafe82f63d4c4935 (RED 5326db9a867c12dcd2f07d10b48e8fc161d6d07d on red/owner-comment-approvals-r5).",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
@@ -44,6 +44,6 @@
   ]
  },
  "slice": "OWNER-COMMENT-APPROVALS",
- "source_rev": "2e4fc428e41f90fd236462b5a7e1c8f8131408aa",
- "verify_sha": "2e4fc428e41f90fd236462b5a7e1c8f8131408aa"
+ "source_rev": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d",
+ "verify_sha": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d"
 }
