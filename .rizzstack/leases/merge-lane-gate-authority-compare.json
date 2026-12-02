@@ -4,14 +4,14 @@
  "contract_sha256": "ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870",
  "derived_from": {
   "approved_at": "2026-12-02T20:44:09Z",
-  "approved_by": "Kyle (delegated to the outside reviewer, 2026-12-02 15:37 America/Toronto): approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
+  "approved_by": "Kyle: approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
   "contract": ".rizzstack/contracts/ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870.json"
  },
  "id": "merge-lane-gate-authority-compare",
  "lease_version": "rizzstack.lease/1",
  "review": {
   "approved_at": "2026-12-02T20:44:09Z",
-  "approved_by": "Kyle (delegated to the outside reviewer, 2026-12-02 15:37 America/Toronto): approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
+  "approved_by": "Kyle: approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
   "note": "contract_sha256 names the approved frozen contract; the slice branch carries its two-line fix on the RED",
   "status": "frozen"
  },

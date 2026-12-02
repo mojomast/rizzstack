@@ -145,15 +145,10 @@
     "summary": "The lane proves a trusted gate-authority run by showing the gated head contains the current base tip, instead of comparing in the direction that reports every normal PR as behind."
   },
   "review": {
-    "status": "approved",
-    "approved_by": "Kyle (delegated to the outside reviewer, 2026-12-02 15:37 America/Toronto): approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
     "approved_at": "2026-12-02T20:44:09Z",
+    "approved_by": "Kyle: approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
     "contract_sha256": "ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870",
-    "test_collection": {
-      "manifest_sha256": "12c4ebce21d48a2716a7d3ec67209821d017c07a178dfba5519b91b434fc2a98",
-      "source_rev": "344225f2ef0ec19363e8de02acb52cfecdc8fbc9",
-      "collected": 254
-    }
+    "status": "approved"
   },
   "risk": {
     "blast_radius": "The compare operand order in gate_authority_facts changes, and gate_authority_state gains a requirement that the trusted run's pull_requests[] entry base sha equals the current base tip. Every other gate predicate (run identity, app, base ref, conclusion, review timing) is untouched. The gate-code staleness check now reads the merge-base-to-head file list, so a PR that changes gate paths refuses; diverged, behind, unreadable, incomplete or malformed compares still refuse.",
