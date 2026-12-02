@@ -1,17 +1,17 @@
 {
- "branch": "fix/merge-lane-gate-authority-r3",
+ "branch": "fix/merge-lane-gate-authority-r4",
  "contract_id": "merge-lane-gate-authority",
- "contract_sha256": "e9bb230a2c2a25c355756b46f243fcaa0167c315b3c3f3c6693db665ea6672aa",
+ "contract_sha256": "3c1ea4b8d86ada2d1c8f13916240b65717a2f7ed1354fa8903ec210ecabbdf87",
  "derived_from": {
-  "approved_at": "2026-12-01T23:41:29Z",
-  "approved_by": "Kyle (owner) typed: W1c r3: a new RED cut from current main aa5e069 as one commit. It keeps every existing test (TestRelayDisclosure included) and adds the W1c cases. Fix host findings 1-3 (suite-id validation, pagination-link termination, unreadable-name filtering). Before freezing, prove the RED is additive ... Then contract, lease PR (the lease may be retargeted to a fresh branch, never fix/merge-lane-gate-authority or -r2), dispatch, verify, slice PR on the leased branch, one review.",
-  "contract": ".rizzstack/contracts/e9bb230a2c2a25c355756b46f243fcaa0167c315b3c3f3c6693db665ea6672aa.json"
+  "approved_at": "2026-12-02T00:30:00Z",
+  "approved_by": "Kyle (owner) standing approval 2026-12-01 + 23:40Z W1c line; review-host round-1 findings on #80 at 577b50d",
+  "contract": ".rizzstack/contracts/3c1ea4b8d86ada2d1c8f13916240b65717a2f7ed1354fa8903ec210ecabbdf87.json"
  },
  "id": "merge-lane-gate-authority",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-01T23:41:29Z",
-  "approved_by": "Kyle (owner) typed: W1c r3: a new RED cut from current main aa5e069 as one commit. It keeps every existing test (TestRelayDisclosure included) and adds the W1c cases. Fix host findings 1-3 (suite-id validation, pagination-link termination, unreadable-name filtering). Before freezing, prove the RED is additive ... Then contract, lease PR (the lease may be retargeted to a fresh branch, never fix/merge-lane-gate-authority or -r2), dispatch, verify, slice PR on the leased branch, one review.",
+  "approved_at": "2026-12-02T00:30:00Z",
+  "approved_by": "Kyle (owner) standing approval 2026-12-01 + 23:40Z W1c line; W1c r4 carries the review-host round-1 findings on #80 at 577b50d",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
@@ -42,6 +42,6 @@
   ]
  },
  "slice": "W1C",
- "source_rev": "5b7ad69d072a1aa3e0f06fe19c8214c9c79b76df",
- "verify_sha": "5b7ad69d072a1aa3e0f06fe19c8214c9c79b76df"
+ "source_rev": "5091e189bf39d35dc083ac27997fd774efe1bf97",
+ "verify_sha": "5091e189bf39d35dc083ac27997fd774efe1bf97"
 }
