@@ -1745,7 +1745,11 @@ class _FakeApi:
             if marker in url:
                 if isinstance(value, Exception):
                     raise value
-                return value
+                if isinstance(value, tuple) and len(value) == 2:
+                    return value
+                return value, ""
+        if "/compare/" in url:
+            return {"status": "ahead", "files": []}, ""
         raise lane.FetchError("%s: HTTP Error 404: Not Found" % url)
 
 
@@ -1934,6 +1938,254 @@ class TestRelayDisclosure(unittest.TestCase):
 
     def test_bot_form_approval_is_accepted(self):
         self.assertEqual(self.logins([self.bot_form()]), [self.BOT])
+
+
+class HeadGateTrustTests(unittest.TestCase):
+    """W1c: a trusted gate-authority run at the head is not hostile evidence.
+
+    The repo's gate runs on ``pull_request_target`` and checks out the base
+    commit, but GitHub attaches that run's check run to the pull request's head
+    sha.  The lane must tell that apart from a same-named check produced by
+    anything else before it calls the gate unproven.
+    """
+
+    PATH = ".github/workflows/gate-authority.yml"
+
+    def check_run(self, suite=111, app="github-actions", name="gate-authority"):
+        return {"name": name, "head_sha": HEAD, "check_suite": {"id": suite}, "app": {"slug": app}}
+
+    def workflow_run(self, suite=111, path=None, event="pull_request_target"):
+        return {"id": 9, "check_suite_id": suite, "path": path or self.PATH, "event": event}
+
+    def test_a_trusted_pull_request_target_run_at_head_is_accepted(self):
+        """The #71 shape: the gate's own run at the head must not block a merge."""
+        runs = [self.check_run()]
+        workflow_runs = [self.workflow_run()]
+        self.assertFalse(lane.head_gate_check_untrusted(runs, workflow_runs))
+        gate = {"demanded": False, "error": False, "number": 71, "repo": "mojomast/rizzstack",
+                "base_ref": "main", "base_tip": BASE, "head_check_present": False, "runs": []}
+        self.assertEqual(lane.gate_authority_state(gate, HEAD, []), (True, None, None))
+
+    def test_a_same_named_check_from_another_workflow_or_event_still_refuses(self):
+        for workflow_runs in (
+            [self.workflow_run(path=".github/workflows/ci-gate.yml")],
+            [self.workflow_run(event="pull_request")],
+            [],
+        ):
+            self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], workflow_runs))
+        self.assertTrue(
+            lane.head_gate_check_untrusted([self.check_run(app="some-other-app")], [self.workflow_run()])
+        )
+
+    def test_unreadable_run_metadata_refuses(self):
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], None))
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], "not-a-list"))
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run()], [{"id": 9}]))
+        self.assertTrue(lane.head_gate_check_untrusted([self.check_run(suite=None)], [self.workflow_run()]))
+        self.assertTrue(lane.head_gate_check_untrusted([{"name": "gate-authority", "head_sha": HEAD}], [self.workflow_run()]))
+
+
+class CollectFactsGateTests(unittest.TestCase):
+    """W1c r2: the veto is decided inside collect_facts(), not by the helper alone.
+
+    The helper is only half the rule.  These cases drive the whole fact
+    collector through an HTTP double, so a malformed or mixed check-run
+    response cannot clear the veto by being filtered out before it is read.
+    """
+
+    REPO = "mojomast/rizzstack"
+    SUITE = 111
+    TRUSTED_RUN = {"id": 9, "check_suite_id": SUITE,
+                   "path": ".github/workflows/gate-authority.yml", "event": "pull_request_target"}
+
+    def facts(self, check_runs, workflow_runs=None):
+        api = _FakeApi({
+            "/pulls/71/reviews": [],
+            "/pulls/71/files": [],
+            "/pulls/71": {"number": 71, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}},
+            "/commits/%s/check-runs" % HEAD: {"check_runs": check_runs},
+            "/actions/runs": {"workflow_runs": workflow_runs if workflow_runs is not None else []},
+        })
+        out = lane.collect_facts(
+            self.REPO, 71, None, "test-token", api_url="https://api.test", http=api,
+            pr={"number": 71, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}},
+            required_checks=[],
+        )
+        return out, api
+
+    def gate(self, check_runs, workflow_runs=None):
+        out, _ = self.facts(check_runs, workflow_runs)
+        gate = out["gate_authority"] if isinstance(out, dict) else None
+        self.assertIsNotNone(gate, "collect_facts returned no gate facts")
+        return gate.get("head_check_present")
+
+    def trusted_check(self, suite=SUITE, app="github-actions"):
+        return {"name": "gate-authority", "head_sha": HEAD, "check_suite": {"id": suite},
+                "app": {"slug": app}}
+
+    def test_a_malformed_gate_record_holds_the_veto(self):
+        """A gate-named record with no readable head_sha is untrusted, not absent."""
+        malformed = {"name": "gate-authority", "head_sha": None,
+                     "check_suite": {"id": self.SUITE}, "app": {"slug": "github-actions"}}
+        self.assertTrue(self.gate([malformed]))
+
+    def test_a_malformed_record_beside_a_trusted_run_still_holds_the_veto(self):
+        """The veto-overwrite case: one malformed record must not be erased by a trusted one."""
+        malformed = {"name": "gate-authority", "head_sha": "not-a-sha",
+                     "check_suite": {"id": self.SUITE}, "app": {"slug": "github-actions"}}
+        self.assertFalse(self.gate([self.trusted_check()], [self.TRUSTED_RUN]))
+        self.assertTrue(self.gate([self.trusted_check(), malformed], [self.TRUSTED_RUN]))
+
+    def test_mixed_trusted_and_untrusted_records_refuse(self):
+        untrusted = self.trusted_check(suite=222)
+        runs = [self.TRUSTED_RUN, dict(self.TRUSTED_RUN, check_suite_id=222, event="pull_request")]
+        self.assertFalse(self.gate([self.trusted_check()], [self.TRUSTED_RUN]))
+        self.assertTrue(self.gate([self.trusted_check(), untrusted], runs))
+
+    def test_a_trusted_head_run_clears_only_the_head_check_veto(self):
+        out, _ = self.facts([self.trusted_check()], [self.TRUSTED_RUN])
+        self.assertFalse(out["gate_authority"]["head_check_present"])
+
+    def test_the_workflow_lookup_is_bounded_to_the_candidate_suites(self):
+        """No whole-history scan: the lookup names the suite it is joining."""
+        _, api = self.facts([self.trusted_check()], [self.TRUSTED_RUN])
+        scans = [url for url in api.calls if "/actions/runs" in url]
+        self.assertTrue(scans, "collect_facts made no workflow-run lookup")
+        for url in scans:
+            self.assertIn("check_suite_id=%d" % self.SUITE, url)
+            self.assertNotIn("per_page=100", url.replace("check_suite_id=%d" % self.SUITE, ""))
+
+
+
+    def test_a_response_carrying_a_foreign_suite_row_is_rejected(self):
+        """Each lookup response is validated against the suite it was asked for."""
+        other = {"id": 10, "check_suite_id": 222,
+                 "path": ".github/workflows/gate-authority.yml", "event": "pull_request_target"}
+
+        class Routed:
+            def __init__(self):
+                self.calls = []
+
+            def __call__(self, url, token):
+                self.calls.append(url)
+                if "/reviews" in url:
+                    return [], ""
+                if "/files" in url:
+                    return [], ""
+                if "/check-runs" in url:
+                    return {"check_runs": [{"name": "gate-authority", "head_sha": HEAD,
+                                            "check_suite": {"id": 111},
+                                            "app": {"slug": "github-actions"}},
+                                           {"name": "gate-authority", "head_sha": HEAD,
+                                            "check_suite": {"id": 222},
+                                            "app": {"slug": "github-actions"}}]}, ""
+                if "check_suite_id=111" in url:
+                    return {"workflow_runs": [{"id": 9, "check_suite_id": 111,
+                                               "path": ".github/workflows/gate-authority.yml",
+                                               "event": "pull_request_target"}, other]}, ""
+                if "check_suite_id=222" in url:
+                    return {"workflow_runs": []}, ""
+                return {"number": 71, "head": {"sha": HEAD},
+                        "base": {"ref": "main", "sha": BASE}}, ""
+
+        self.assertFalse(self.gate([self.trusted_check()], [self.TRUSTED_RUN]))
+        out = lane.collect_facts(
+            self.REPO, 71, None, "test-token", api_url="https://api.test", http=Routed(),
+            pr={"number": 71, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}},
+            required_checks=[],
+        )
+        self.assertTrue(out["gate_authority"]["head_check_present"])
+
+    def test_a_non_dictionary_workflow_row_beside_a_trusted_one_vetoes(self):
+        """A malformed workflow row cannot be dropped while a trusted row clears the veto."""
+        self.assertFalse(self.gate([self.trusted_check()], [self.TRUSTED_RUN]))
+        self.assertTrue(self.gate([self.trusted_check()], [self.TRUSTED_RUN, "junk"]))
+
+    def test_a_workflow_row_without_a_readable_suite_id_beside_a_trusted_one_vetoes(self):
+        """A row the join cannot read is malformed evidence, never an absent one."""
+        malformed = {"id": 11, "path": ".github/workflows/gate-authority.yml",
+                     "event": "pull_request_target"}
+        self.assertFalse(self.gate([self.trusted_check()], [self.TRUSTED_RUN]))
+        self.assertTrue(self.gate([self.trusted_check()], [self.TRUSTED_RUN, malformed]))
+
+    def test_an_empty_candidate_lookup_stays_a_refusal(self):
+        """A candidate suite the lookup cannot resolve is a veto, not an absent run."""
+        self.assertFalse(self.gate([self.trusted_check()], [self.TRUSTED_RUN]))
+        self.assertTrue(self.gate([self.trusted_check()], []))
+
+
+class GateLookupHardeningTests(unittest.TestCase):
+    """The three defects review round 1 found in the new attribution helper."""
+
+    def test_a_non_integer_suite_id_refuses(self):
+        """Suite ids are integers: a numeric string is not a validated id."""
+        check = {"name": "gate-authority", "head_sha": HEAD, "check_suite": {"id": "111"},
+                 "app": {"slug": "github-actions"}}
+        runs = [{"id": 9, "check_suite_id": 111,
+                 "path": ".github/workflows/gate-authority.yml", "event": "pull_request_target"}]
+        self.assertTrue(lane.head_gate_check_untrusted([check], runs))
+
+    def test_the_page_walk_terminates_and_refuses(self):
+        """An endless Link: rel=next must end in a refusal, never an unbounded walk."""
+        class Endless:
+            def __init__(self):
+                self.calls = 0
+            def __call__(self, url, token):
+                self.calls += 1
+                payload = {"workflow_runs": [{"id": 9, "check_suite_id": 111,
+                                              "path": ".github/workflows/gate-authority.yml",
+                                              "event": "pull_request_target"}]}
+                link = '<https://api.test%s>; rel="next"' % url
+                return payload, link
+        api = Endless()
+        with self.assertRaises(lane.FetchError):
+            lane.fetch_workflow_runs("mojomast/rizzstack", "t", api_url="https://api.test", http=api)
+        self.assertLessEqual(api.calls, 10, "the walk must stop at the page bound")
+
+    def test_a_bare_payload_without_a_pagination_envelope_is_refused(self):
+        """A page that did not come with Link metadata is not a complete page."""
+        run = {"id": 9, "check_suite_id": 111,
+               "path": ".github/workflows/gate-authority.yml",
+               "event": "pull_request_target"}
+
+        class Enveloped:
+            def __call__(self, url, token):
+                return {"workflow_runs": [run]}, ""
+
+        class Bare:
+            def __call__(self, url, token):
+                return {"workflow_runs": [run]}
+
+        self.assertEqual(
+            lane.fetch_workflow_runs("mojomast/rizzstack", "t", api_url="https://api.test",
+                                     http=Enveloped(), check_suite_id=111),
+            [run],
+        )
+        with self.assertRaises(lane.FetchError):
+            lane.fetch_workflow_runs("mojomast/rizzstack", "t", api_url="https://api.test",
+                                     http=Bare(), check_suite_id=111)
+
+    def test_an_unreadable_name_is_not_silently_dropped(self):
+        """A record with no readable name cannot be excluded before validation."""
+        class Api:
+            def __init__(self):
+                self.calls = []
+            def __call__(self, url, token):
+                self.calls.append(url)
+                if "/reviews" in url: return [], None
+                if "/files" in url: return [], None
+                if "/check-runs" in url:
+                    return {"check_runs": [{"name": None, "head_sha": HEAD,
+                                            "check_suite": {"id": 111},
+                                            "app": {"slug": "github-actions"}}]}, None
+                if "/actions/runs" in url: return {"workflow_runs": []}, None
+                return {"number": 71, "head": {"sha": HEAD},
+                        "base": {"ref": "main", "sha": BASE}}, None
+        out = lane.collect_facts("mojomast/rizzstack", 71, None, "t", api_url="https://api.test",
+                                 http=Api(), pr={"number": 71, "head": {"sha": HEAD},
+                                                 "base": {"ref": "main", "sha": BASE}},
+                                 required_checks=[])
+        self.assertTrue(out["gate_authority"]["head_check_present"])
 
 
 if __name__ == "__main__":
