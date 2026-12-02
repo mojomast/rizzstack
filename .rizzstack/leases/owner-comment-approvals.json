@@ -1,17 +1,17 @@
 {
  "branch": "feat/owner-comment-approvals",
  "contract_id": "owner-comment-approvals",
- "contract_sha256": "3e9d9cf44abd8e14218bae512f6fad3782815c395c48bc3c4477870deb8e951e",
+ "contract_sha256": "19f905910fea364ea4671fc2b302e804925af44d006cbcc896c922ef7c6e8b5b",
  "derived_from": {
-  "approved_at": "2026-12-02T01:11:39Z",
-  "approved_by": "Kyle (owner) typed: go on #73 r5: supersedes as a list [\"ce48da5b\u2026\"], nothing else changed. Re-freeze, push to the same branch (no force), one review.",
-  "contract": ".rizzstack/contracts/3e9d9cf44abd8e14218bae512f6fad3782815c395c48bc3c4477870deb8e951e.json"
+  "approved_at": "2026-12-02T01:15:44Z",
+  "approved_by": "Kyle (owner) typed: #73: supersedes [] plus one note that r1-r4 were branch-local re-cuts that never reached main. Restore r4's summary and notes otherwise (no other text changes), re-freeze, one review. If APPROVE, run the lane with --merge.",
+  "contract": ".rizzstack/contracts/19f905910fea364ea4671fc2b302e804925af44d006cbcc896c922ef7c6e8b5b.json"
  },
  "id": "owner-comment-approvals",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-02T01:11:39Z",
-  "approved_by": "Kyle (owner) typed: go on #73 r5: supersedes as a list [\"ce48da5b\u2026\"], nothing else changed. Re-freeze, push to the same branch (no force), one review.",
+  "approved_at": "2026-12-02T01:15:44Z",
+  "approved_by": "Kyle (owner) typed: #73: supersedes [] plus one note that r1-r4 were branch-local re-cuts that never reached main. Restore r4's summary and notes otherwise (no other text changes), re-freeze, one review. If APPROVE, run the lane with --merge.",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },

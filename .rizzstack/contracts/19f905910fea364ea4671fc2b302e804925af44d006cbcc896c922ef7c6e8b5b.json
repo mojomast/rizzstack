@@ -374,7 +374,8 @@
     "The approval target is resolved as a pull request before the file check: GET /repos/{repo}/issues/{approval_pr} must return an object carrying a pull_request marker (a plain issue refuses with contract_approval_mismatch), then GET /repos/{repo}/pulls/{approval_pr}/files?per_page=100 is read across pages (Link rel=next, MAX_PAGES) and must contain an entry with status 'added' and filename '.rizzstack/contracts/<contract sha256>.json'. A well-formed non-PR or a file list without that added entry refuses with contract_approval_mismatch; a transport or parse failure on either read refuses with contract_approval_unreadable.",
     "The r3 cases answer the second lease-PR review: the r2 file-list check only proved that an unmerged proposal listed the contract as added, so the pull request must now be merged and its merge commit must be on the base revision; and approval_pr, previously unbounded while interpolated into two authenticated requests, is validated as a bounded positive decimal before any request.",
     "approval_pr normal form is the int GitHub returns; a canonical decimal string is accepted so a hand-written contract can be reviewed, but no other type is, and the value is rendered with a bound rather than passed through str().",
-    "The r4 cases answer the third lease-PR review: the pull request file list describes the proposed diff, and merge ancestry only proves the merge commit is in history, so neither proves the merge introduced the contract. The gate reads GET /repos/{repo}/commits/{merge_commit_sha} and requires an added entry for .rizzstack/contracts/<contract sha256>.json in that commit's files list, which GitHub computes against the commit's first parent; a malformed or mismatched payload refuses with contract_approval_mismatch."
+    "The r4 cases answer the third lease-PR review: the pull request file list describes the proposed diff, and merge ancestry only proves the merge commit is in history, so neither proves the merge introduced the contract. The gate reads GET /repos/{repo}/commits/{merge_commit_sha} and requires an added entry for .rizzstack/contracts/<contract sha256>.json in that commit's files list, which GitHub computes against the commit's first parent; a malformed or mismatched payload refuses with contract_approval_mismatch.",
+    "The r1-r4 predecessor contracts were branch-local re-cuts: each was added and removed inside this lease branch and none of them ever reached main, so supersedes is empty and the head tree carries exactly one owner-comment-approvals contract."
   ],
   "outcome": {
     "observable_behavior": [
@@ -394,11 +395,11 @@
   },
   "review": {
     "status": "approved",
-    "approved_by": "Kyle (owner) typed: go on #73 r5: supersedes as a list [\"ce48da5b\u2026\"], nothing else changed. Re-freeze, push to the same branch (no force), one review.",
-    "approved_at": "2026-12-02T01:11:39Z",
-    "contract_sha256": "3e9d9cf44abd8e14218bae512f6fad3782815c395c48bc3c4477870deb8e951e",
+    "approved_by": "Kyle (owner) typed: #73: supersedes [] plus one note that r1-r4 were branch-local re-cuts that never reached main. Restore r4's summary and notes otherwise (no other text changes), re-freeze, one review. If APPROVE, run the lane with --merge.",
+    "approved_at": "2026-12-02T01:15:44Z",
+    "contract_sha256": "19f905910fea364ea4671fc2b302e804925af44d006cbcc896c922ef7c6e8b5b",
     "test_collection": {
-      "manifest_sha256": "3c36570e53f8231222db2dec552cad9631b3d081acd3d6953083da55a93920f0",
+      "manifest_sha256": "3552388418e1f5d2652d15446604b2ea44410b5698bba21d4ab7d11ba99993bd",
       "source_rev": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d",
       "collected": 97
     }
@@ -440,9 +441,7 @@
     ]
   },
   "source_rev": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d",
-  "supersedes": [
-    "ce48da5b37061bf2315a2fd8f2d8f283547d899a81501941da09667a0bd1d242"
-  ],
+  "supersedes": [],
   "targets": [
     {
       "base": "02d16f1c009ba24ae7ae396bc6edf49f920b9d2e",
