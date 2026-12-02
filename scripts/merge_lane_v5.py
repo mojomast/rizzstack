@@ -102,6 +102,9 @@ MAX_PAGES = 10
 
 #: Returned by ``_get`` when the caller supplied a bare payload with no Link header.
 _NO_ENVELOPE = object()
+
+#: One Link header part: ``<url>; rel="name"``.
+_LINK_PART = re.compile(r'\s*<([^<>]+)>\s*;\s*rel="([A-Za-z]+)"\s*$')
 DEFAULT_REQUIRED_CHECKS = ("ci-gate",)
 DEFAULT_VERIFY_DIR = "~/.hermes/plugin-data/bundlebees/verify-results"
 DEFAULT_PLAN_PATH = "~/.hermes/plugin-data/bundlebees/campaigns/feature-batch-1/plan.json"
@@ -1468,12 +1471,25 @@ def _api_url(environ=None):
 
 
 def _next_page(link_header):
-    if link_header is _NO_ENVELOPE or not link_header:
+    """The ``rel="next"`` URL of a Link header, or "" when this is the last page.
+
+    Every part must parse strictly as ``<url>; rel="name"``.  A part that does
+    not is unreadable metadata, not a final page, so it refuses: a malformed
+    header can never be read as "nothing follows".
+    """
+    if link_header is _NO_ENVELOPE or link_header is None or link_header == "":
         return ""
-    for part in str(link_header).split(","):
-        if 'rel="next"' in part:
-            return part.split(";")[0].strip().strip("<>")
-    return ""
+    if not isinstance(link_header, str):
+        raise FetchError("unreadable pagination metadata")
+    nxt = ""
+    for part in link_header.split(","):
+        match = _LINK_PART.match(part)
+        if match is None:
+            raise FetchError("unreadable pagination metadata: %r" % (part.strip(),))
+        url, rel = match.group(1), match.group(2)
+        if rel == "next":
+            nxt = url
+    return nxt
 
 
 def _get(url, token, http=None):
