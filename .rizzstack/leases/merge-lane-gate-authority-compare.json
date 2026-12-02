@@ -1,0 +1,47 @@
+{
+ "branch": "feat/merge-lane-gate-authority-compare",
+ "contract_id": "merge-lane-gate-authority-compare",
+ "contract_sha256": "7ac505af4c4722d2b36566be902a34aeb448276d85e100c7a444bfa3e4773692",
+ "derived_from": {
+  "approved_at": "2026-12-02T02:24:29Z",
+  "approved_by": "Kyle: approved: merge-lane-gate-authority-compare 7ac505af4c4722d2b36566be902a34aeb448276d85e100c7a444bfa3e4773692 (RED eaa85519aa3f4a0e1e6848e538812272fb97590c on red/w1d-gate-authority-compare)",
+  "contract": ".rizzstack/contracts/7ac505af4c4722d2b36566be902a34aeb448276d85e100c7a444bfa3e4773692.json"
+ },
+ "id": "merge-lane-gate-authority-compare",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-02T02:24:29Z",
+  "approved_by": "Kyle: approved: merge-lane-gate-authority-compare 7ac505af4c4722d2b36566be902a34aeb448276d85e100c7a444bfa3e4773692 (RED eaa85519aa3f4a0e1e6848e538812272fb97590c on red/w1d-gate-authority-compare)",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "scripts/merge_lane_v5.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   "policy/**",
+   ".rizzstack/**",
+   "docs/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "pyproject.toml",
+   "scripts/preauth.py",
+   "scripts/preauth_verify.py",
+   "scripts/compat.py",
+   "scripts/merge_lane_v4.py"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   ".github/scripts/lease_tamper.py",
+   "tests/fixtures/**"
+  ],
+  "test_files": [
+   "tests/test_merge_lane_v5.py"
+  ]
+ },
+ "slice": "W1D",
+ "source_rev": "eaa85519aa3f4a0e1e6848e538812272fb97590c",
+ "verify_sha": "eaa85519aa3f4a0e1e6848e538812272fb97590c"
+}
