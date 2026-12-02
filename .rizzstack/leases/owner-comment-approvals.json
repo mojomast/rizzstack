@@ -1,17 +1,17 @@
 {
  "branch": "feat/owner-comment-approvals",
  "contract_id": "owner-comment-approvals",
- "contract_sha256": "15a28be4782032a377fa516b3389af068470be321ac86b28023924026760f780",
+ "contract_sha256": "3e9d9cf44abd8e14218bae512f6fad3782815c395c48bc3c4477870deb8e951e",
  "derived_from": {
-  "approved_at": "2026-12-02T01:09:33Z",
-  "approved_by": "Kyle (owner) typed: yes to r4 - AC-030 (approval PR's merge commit, diffed against its first parent, adds .rizzstack/contracts/<sha>.json) and AC-031 (rejection case where the file list and ancestry both pass but the merge introduced nothing); correct the description; proceed under the standing approval. Standing approval 2026-12-01: approved: owner-comment-approvals 15a28be4782032a377fa516b3389af068470be321ac86b28023924026760f780 (RED 5326db9a867c12dcd2f07d10b48e8fc161d6d07d on red/owner-comment-approvals-r5).",
-  "contract": ".rizzstack/contracts/15a28be4782032a377fa516b3389af068470be321ac86b28023924026760f780.json"
+  "approved_at": "2026-12-02T01:11:39Z",
+  "approved_by": "Kyle (owner) typed: go on #73 r5: supersedes as a list [\"ce48da5b\u2026\"], nothing else changed. Re-freeze, push to the same branch (no force), one review.",
+  "contract": ".rizzstack/contracts/3e9d9cf44abd8e14218bae512f6fad3782815c395c48bc3c4477870deb8e951e.json"
  },
  "id": "owner-comment-approvals",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-02T01:09:33Z",
-  "approved_by": "Kyle (owner) typed: yes to r4 - AC-030 (approval PR's merge commit, diffed against its first parent, adds .rizzstack/contracts/<sha>.json) and AC-031 (rejection case where the file list and ancestry both pass but the merge introduced nothing); correct the description; proceed under the standing approval. Standing approval 2026-12-01: approved: owner-comment-approvals 15a28be4782032a377fa516b3389af068470be321ac86b28023924026760f780 (RED 5326db9a867c12dcd2f07d10b48e8fc161d6d07d on red/owner-comment-approvals-r5).",
+  "approved_at": "2026-12-02T01:11:39Z",
+  "approved_by": "Kyle (owner) typed: go on #73 r5: supersedes as a list [\"ce48da5b\u2026\"], nothing else changed. Re-freeze, push to the same branch (no force), one review.",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
