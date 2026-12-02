@@ -1796,7 +1796,7 @@ def gate_authority_facts(repo_slug, number, pr, runs, token, api_url=DEFAULT_API
         head_sha = item["head_sha"]
         if base_tip and head_sha:
             try:
-                document = fetch_compare(repo_slug, head_sha, base_tip, token, api_url, http)
+                document = fetch_compare(repo_slug, base_tip, head_sha, token, api_url, http)
                 item["compare_status"] = _text(document.get("status")).strip().lower()
                 if "files" in document:
                     item["compare_files_present"] = True
@@ -1913,6 +1913,9 @@ def gate_authority_state(gate, head, reviews):
         return False, "gate_authority_unproven", verdict_run
     entry_base = _text(((entry.get("base") or {}).get("ref"))).strip()
     if entry_base != base_ref:
+        return False, "gate_authority_wrong_base", verdict_run
+    entry_base_sha = _sha(((entry.get("base") or {}).get("sha")))
+    if entry_base_sha is None or entry_base_sha != _sha(gate.get("base_tip")):
         return False, "gate_authority_wrong_base", verdict_run
     if _text(run.get("compare_status")).strip().lower() not in ("ahead", "identical"):
         return False, "gate_authority_wrong_base", verdict_run

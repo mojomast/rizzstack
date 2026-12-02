@@ -29,6 +29,7 @@ import merge_lane_v5 as lane  # noqa: E402
 HEAD = "a" * 40
 OLDER = "b" * 40
 BASE = "c" * 40
+SLICE_SOURCE_REV = "8" * 40
 
 #: The provenance a slice verify record must carry: the frozen base lease's
 #: repo slug, slice id and contract sha256.
@@ -2102,5 +2103,456 @@ class GateLookupHardeningTests(unittest.TestCase):
         self.assertTrue(out["gate_authority"]["head_check_present"])
 
 
+class GateAuthorityCompareDirectionTests(unittest.TestCase):
+    """W1d: the gated head must contain the current base tip.
+
+    The trusted ``pull_request_target`` run's ``head_sha`` is the pull-request
+    head, not a base commit.  Proving that the run judged the current base
+    therefore means comparing ``base_tip...run.head_sha``: ``ahead`` says the
+    gated head contains the base tip, ``identical`` says it is the tip.  The
+    reverse compare reports ``behind`` for every normal PR whose branch has
+    moved past the base, which is the shape that refused rizzstack#73 while its
+    gate run was green and pinned to exactly the current main.
+    """
+
+    REPO = "mojomast/rizzstack"
+    SUITE = 111
+    RUN_ID = 9
+    PR = 73
+    WORKFLOW = ".github/workflows/gate-authority.yml"
+
+    def base(self):
+        return "c" * 40
+
+    def head(self):
+        return "a" * 40
+
+    def workflow_run(self, run_base=None):
+        head = self.head()
+        base = self.base()
+        return {
+            "id": self.RUN_ID,
+            "check_suite_id": self.SUITE,
+            "path": self.WORKFLOW,
+            "event": "pull_request_target",
+            "head_sha": head,
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-02T01:30:38Z",
+            "run_started_at": "2026-12-02T01:30:36Z",
+            "pull_requests": [
+                {
+                    "number": self.PR,
+                    "head": {"sha": head},
+                    "base": {"ref": "main", "sha": run_base or base},
+                }
+            ],
+            "repository": {"full_name": self.REPO},
+            "head_repository": {"full_name": self.REPO},
+        }
+
+    def pr(self):
+        return {
+            "number": self.PR,
+            "head": {"sha": self.head()},
+            "base": {"ref": "main", "sha": self.base()},
+        }
+
+    def facts(self, base_status="ahead", head_status="behind", compare_error=None,
+              compare_files=None, run_base=None, files_present=True, base_sha_missing=False):
+        """Drive gate_authority_facts through a GitHub double in both directions.
+
+        The base-first key is the direction the fix must request; the head-first
+        key reproduces GitHub's real answer for the reversed direction, so the
+        old code reaches a measured ``behind`` instead of an unreadable fact.
+        """
+        head = self.head()
+        base = self.base()
+        responses = {
+            "git/ref/heads/main": {"object": {"sha": base}},
+            "check-suites/%d" % self.SUITE: {"app": {"slug": "github-actions"}},
+            "compare/%s...%s" % (base, head): (
+                compare_error
+                if compare_error is not None
+                else {
+                    "status": base_status,
+                    "files": compare_files
+                    if compare_files is not None
+                    else [{"filename": "scripts/merge_lane_v5.py", "status": "modified"}],
+                }
+            ),
+            "compare/%s...%s" % (head, base): (
+                compare_error
+                if compare_error is not None
+                else {"status": head_status, "files": []}
+            ),
+        }
+        if not files_present:
+            responses["compare/%s...%s" % (base, head)] = {"status": base_status}
+        run = self.workflow_run(run_base=run_base)
+        if base_sha_missing:
+            run["pull_requests"][0]["base"].pop("sha", None)
+        api = _FakeApi(responses)
+        out = lane.gate_authority_facts(
+            self.REPO,
+            self.PR,
+            self.pr(),
+            [run],
+            "test-token",
+            api_url="https://api.test",
+            http=api,
+            demanded=True,
+        )
+        return out, api
+
+    def identical_facts(self):
+        """The equal-SHA case: the run's head is the base tip itself."""
+        sha = "d" * 40
+        run = self.workflow_run()
+        run["head_sha"] = sha
+        run["pull_requests"][0]["head"]["sha"] = sha
+        run["pull_requests"][0]["base"]["sha"] = sha
+        pr = {"number": self.PR, "head": {"sha": sha}, "base": {"ref": "main", "sha": sha}}
+        api = _FakeApi({
+            "git/ref/heads/main": {"object": {"sha": sha}},
+            "check-suites/%d" % self.SUITE: {"app": {"slug": "github-actions"}},
+            "compare/%s...%s" % (sha, sha): {"status": "identical", "files": []},
+        })
+        out = lane.gate_authority_facts(
+            self.REPO, self.PR, pr, [run], "test-token",
+            api_url="https://api.test", http=api, demanded=True,
+        )
+        return out, api
+
+    def test_a_gate_run_at_the_head_is_proven_against_an_ancestor_base(self):
+        """The #73 shape: run head == PR head, base an ancestor, all green."""
+        facts, _api = self.facts()
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (True, None, self.RUN_ID),
+        )
+
+    def test_the_compare_is_directed_from_the_base_tip_to_the_gated_head(self):
+        """The lane must ask GitHub for base_tip...head, not head...base_tip."""
+        _facts, api = self.facts()
+        compares = [url for url in api.calls if "/compare/" in url]
+        self.assertEqual(len(compares), 1)
+        self.assertIn("compare/%s...%s" % (self.base(), self.head()), compares[0])
+
+    def test_a_changed_gate_path_in_the_compare_still_refuses(self):
+        """The base-first compare's file list still feeds the gate-code check."""
+        entries = (
+            {"filename": ".github/scripts/lease_tamper.py", "status": "modified"},
+            {"filename": ".github/workflows/gate-authority.yml", "status": "modified"},
+            {"filename": "docs/moved.md", "previous_filename": ".github/scripts/lease_tamper.py", "status": "renamed"},
+        )
+        for entry in entries:
+            with self.subTest(entry=entry["filename"]):
+                facts, _api = self.facts(compare_files=[entry])
+                self.assertEqual(
+                    lane.gate_authority_state(facts, self.head(), []),
+                    (False, "gate_authority_stale_gate", self.RUN_ID),
+                )
+
+    def payload_facts(self, tip, payload_base, run_base=None, base_status="ahead", compare_files=None):
+        """A run whose entry and PR payload are older than the fetched tip.
+
+        ``tip`` is what the base ref resolves to now; ``payload_base`` is the
+        PR payload's recorded base sha; ``run_base`` is the run entry's base
+        sha.  The base-first compare is against the tip.
+        """
+        head = self.head()
+        responses = {
+            "git/ref/heads/main": {"object": {"sha": tip}},
+            "check-suites/%d" % self.SUITE: {"app": {"slug": "github-actions"}},
+            "compare/%s...%s" % (tip, head): {
+                "status": base_status,
+                "files": compare_files
+                if compare_files is not None
+                else [{"filename": "scripts/merge_lane_v5.py", "status": "modified"}],
+            },
+            "compare/%s...%s" % (head, tip): {"status": "behind", "files": []},
+        }
+        pr = {"number": self.PR, "head": {"sha": head}, "base": {"ref": "main", "sha": payload_base}}
+        run = self.workflow_run(run_base=run_base or payload_base)
+        api = _FakeApi(responses)
+        out = lane.gate_authority_facts(
+            self.REPO, self.PR, pr, [run], "test-token",
+            api_url="https://api.test", http=api, demanded=True,
+        )
+        return out, api
+
+    def test_a_run_whose_entry_names_an_older_base_sha_before_a_moved_tip_is_refused(self):
+        """The payload and the entry agree on an older sha; the tip moved on."""
+        older = self.base()
+        facts, _api = self.payload_facts(tip="e" * 40, payload_base=older, run_base=older)
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (False, "gate_authority_wrong_base", self.RUN_ID),
+        )
+
+    def test_a_run_whose_entry_names_the_current_tip_is_proven_even_when_the_payload_is_older(self):
+        """The mirror: the entry names the current tip while the payload lags."""
+        facts, _api = self.payload_facts(tip=self.base(), payload_base="b" * 40, run_base=self.base())
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (True, None, self.RUN_ID),
+        )
+
+    def test_a_run_tied_to_an_older_base_is_refused(self):
+        """Ancestry alone is not proof: the run must have judged the base tip."""
+        facts, _api = self.facts(run_base="b" * 40)
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (False, "gate_authority_wrong_base", self.RUN_ID),
+        )
+
+    def test_a_run_without_a_base_sha_is_refused(self):
+        """A run with no entry base sha has not proved which base it judged."""
+        facts, _api = self.facts(base_sha_missing=True)
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (False, "gate_authority_wrong_base", self.RUN_ID),
+        )
+
+    def test_an_incomplete_or_malformed_file_list_is_refused(self):
+        """No readable, complete change set can ever prove the gate."""
+        cases = {
+            "non_list": dict(compare_files="not-a-list"),
+            "limit": dict(compare_files=[{"filename": "docs/f%03d.md" % index, "status": "modified"} for index in range(300)]),
+            "missing_key": dict(files_present=False),
+            "malformed_entry": dict(compare_files=[{"status": "modified"}]),
+            "mixed_list": dict(compare_files=[{"filename": "docs/readme.md", "status": "modified"}, {"status": "modified"}]),
+        }
+        for name, kwargs in cases.items():
+            with self.subTest(case=name):
+                facts, _api = self.facts(**kwargs)
+                self.assertEqual(
+                    lane.gate_authority_state(facts, self.head(), []),
+                    (False, "gate_authority_stale_gate", self.RUN_ID),
+                )
+
+    def test_a_base_that_moved_past_the_gated_head_is_refused(self):
+        """A base the gated head does not contain is still a wrong base."""
+        for status, reverse in (("diverged", "diverged"), ("behind", "ahead")):
+            with self.subTest(status=status):
+                facts, _api = self.facts(base_status=status, head_status=reverse)
+                self.assertEqual(
+                    lane.gate_authority_state(facts, self.head(), []),
+                    (False, "gate_authority_wrong_base", self.RUN_ID),
+                )
+
+    def test_an_unreadable_compare_refuses(self):
+        """An unreadable compare is flagged unreadable and refused as unproven."""
+        facts, _api = self.facts(compare_error=lane.FetchError("compare unavailable"))
+        self.assertTrue(facts["error"])
+        self.assertIsNone(facts["runs"][0]["compare_status"])
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (False, "gate_authority_unproven", None),
+        )
+
+    def test_an_identical_compare_is_accepted(self):
+        """A run whose head is the base tip is proven (equal SHA, identical)."""
+        facts, api = self.identical_facts()
+        sha = "d" * 40
+        self.assertIn("compare/%s...%s" % (sha, sha), " ".join(api.calls))
+        self.assertEqual(
+            lane.gate_authority_state(facts, sha, []),
+            (True, None, self.RUN_ID),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- W4 lane half: a lease PR reaches the checker (OR-0015 re-cut) ----------
+
+LEASE_CONTRACT_BODY = {
+    "acceptance_criteria": [
+        {"id": "AC-001", "statement": "the sample slice does one thing",
+         "tests": ["tests/test_sample.py::test_one"], "verification": "test"},
+    ],
+    "authorization": {"human_gates": ["merge", "tag", "release", "deploy", "publish"],
+                      "not_authorized": ["merge", "tag", "release", "deploy", "publish"]},
+    "contract_version": "acdd/1",
+    "evidence_required": ["red", "green", "review"],
+    "id": "lease-sample",
+    "interfaces": [],
+    "outcome": {"observable_behavior": ["one thing"], "summary": "one thing"},
+    "risk": {"blast_radius": "none", "reasons": ["sample"], "tier": "medium"},
+    "scope": {"assigned_files": ["bundlebees_plugin/example.py"],
+              "prohibited": ["CHANGELOG.md"],
+              "read_only": [],
+              "test_files": ["tests/test_sample.py"]},
+    "source_rev": "9" * 40,
+    "tdd": {"applicable": True},
+    "title": "sample slice",
+    "verification": {"commands": ["python3 -m pytest -q"], "independent": True, "integration": True},
+}
+
+
+def lease_contract_sha():
+    body = {key: value for key, value in LEASE_CONTRACT_BODY.items() if key != "review"}
+    text = json.dumps(body, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def lease_pr_facts(**overrides):
+    """A lease PR measured by the lane: one added contract and one added lease."""
+    contract_sha = lease_contract_sha()
+    contract = dict(LEASE_CONTRACT_BODY)
+    contract["review"] = {"approved_at": "2026-12-02T00:00:00Z", "approved_by": "Kyle typed",
+                          "contract_sha256": contract_sha, "status": "approved"}
+    contract_path = ".rizzstack/contracts/%s.json" % contract_sha
+    lease = {
+        "branch": "feat/lease-sample", "contract_id": "lease-sample",
+        "contract_sha256": contract_sha,
+        "derived_from": {"approved_at": "2026-12-02T00:00:00Z", "approved_by": "Kyle typed",
+                         "contract": contract_path},
+        "id": "lease-sample", "lease_version": "rizzstack.lease/1",
+        "review": {"approved_at": "2026-12-02T00:00:00Z", "approved_by": "Kyle typed",
+                   "note": "frozen", "status": "frozen"},
+        "scope": LEASE_CONTRACT_BODY["scope"], "slice": "lease-sample",
+        "source_rev": LEASE_CONTRACT_BODY["source_rev"],
+    }
+    lease_path = ".rizzstack/leases/lease-sample.json"
+    block = {
+        "repo": "mojomast/example", "number": 101, "head": HEAD, "base": BASE,
+        "changed_paths": [contract_path, lease_path], "added": [contract_path, lease_path],
+        "deleted": [], "modified": [],
+        "contract_path": contract_path,
+        "contract_bytes": json.dumps(contract, sort_keys=True, indent=2),
+        "lease_path": lease_path,
+        "lease_bytes": json.dumps(lease, sort_keys=True, indent=2),
+        "owner_approval": {"state": "APPROVE", "at": HEAD, "review_id": 42},
+        "checks": {"lease_tamper": "success", "gate_authority": "success",
+                   "ci_gate": "success", "at": HEAD},
+        "host_review": {"state": "APPROVE", "at": HEAD, "login": "rizzstack-reviewer[bot]",
+                        "sources_complete": True},
+    }
+    block.update(overrides)
+    value = facts(lease_pr=block)
+    value["class"] = lane.LEASE_PR
+    value["pr"]["files"] = [contract_path, lease_path]
+    return value
+
+
+class _FakePreauth:
+    """Stand-in for scripts/preauth.py: records the check call, never signs."""
+
+    class PreauthRefused(Exception):
+        def __init__(self, reason):
+            self.reason = reason
+
+    def __init__(self):
+        self.calls = []
+
+    def check(self, data, signature, repo, base_rev, contract_sha256, tier, now, facts, is_ancestor):
+        document = json.loads(data.decode("utf-8"))
+        self.calls.append({"repo": repo, "base": base_rev, "contract": contract_sha256,
+                           "tier": tier, "facts": facts,
+                           "action": document.get("action_class")})
+        return {"ok": True, "contract_sha256": contract_sha256,
+                "envelope_id": document.get("id"), "reason": "preauth_ok"}
+
+
+def _store(action="merge_slice", contract=None, slice_id=None, source_rev=None):
+    contract = contract or PROVENANCE["contract_sha256"]
+    document = {"action_class": action, "id": "pa-1", "nonce": "n" * 32, "conditions": [],
+                "review": {"t3_reviewer_login": lane.REVIEWER_LOGIN},
+                "contracts": [{"repo": "mojomast/example", "contract_sha256": contract,
+                               "slice": slice_id or PROVENANCE["slice"],
+                               "source_rev": source_rev or SLICE_SOURCE_REV}]}
+    data = json.dumps(document, sort_keys=True).encode("utf-8")
+    return {"envelopes": [{"name": "e.json", "data": data, "signature": b"sig"}],
+            "ledger": {"revoked": [], "consumed": [], "nonces": {}, "attempts": {},
+                       "bees_in_flight": 0}}
+
+
+class LeasePrLaneTests(unittest.TestCase):
+    def setUp(self):
+        self.fake = _FakePreauth()
+        self._saved = lane.preauth
+        lane.preauth = self.fake
+
+    def tearDown(self):
+        lane.preauth = self._saved
+
+    def authorize(self, value, verdict, action="merge_slice"):
+        return lane.authorize_merge(verdict, value, _store(action), "mojomast/example", BASE,
+                                    None, lambda older, newer: True)
+
+    def test_a_lease_pr_reaches_the_checker_as_merge_lease_pr(self):
+        value = lease_pr_facts()
+        verdict = lane.decide(value)
+        self.assertTrue(verdict["merge"], verdict)
+        self.assertEqual(verdict["class"], lane.LEASE_PR)
+        decision = self.authorize(value, verdict, "merge_lease_pr")
+        self.assertTrue(decision["ok"], decision)
+        self.assertEqual(len(self.fake.calls), 1)
+        self.assertEqual(self.fake.calls[0]["contract"], lease_contract_sha())
+        self.assertEqual(self.fake.calls[0]["facts"]["lease_pr"]["head"], HEAD)
+        self.assertEqual(self.fake.calls[0]["tier"], verdict["tier"])
+
+    def test_any_other_non_slice_pr_still_refuses_contract_unknown(self):
+        value = facts()
+        verdict = {"merge": True, "class": lane.NON_SLICE, "tier": "T2", "head": HEAD}
+        decision = self.authorize(value, verdict)
+        self.assertFalse(decision["ok"])
+        self.assertEqual(decision["reason"], "preauth_contract_unknown")
+        self.assertEqual(self.fake.calls, [])
+
+    def test_an_unmeasured_lease_fact_refuses(self):
+        value = lease_pr_facts()
+        value["lease_pr"]["checks"] = {"lease_tamper": "success", "gate_authority": "success",
+                                       "ci_gate": "success", "at": OLDER}
+        verdict = lane.decide(value)
+        self.assertFalse(verdict["merge"])
+        self.assertEqual(verdict["reason"], "lease_pr_evidence_unproven")
+
+        value = lease_pr_facts(owner_approval={"state": "NONE", "at": HEAD, "review_id": 0})
+        verdict = lane.decide(value)
+        self.assertFalse(verdict["merge"])
+        self.assertEqual(verdict["reason"], "lease_pr_evidence_unproven")
+
+        value = lease_pr_facts(modified=["policy/preauth.md"])
+        verdict = lane.decide(value)
+        self.assertFalse(verdict["merge"])
+        self.assertEqual(verdict["reason"], "lease_pr_shape_invalid")
+
+    def test_one_use_is_recorded_exactly_once(self):
+        value = lease_pr_facts()
+        verdict = lane.decide(value)
+        recorded = []
+        saved = (lane.preauth_lock, lane.load_preauth_store, lane.measure_base_rev,
+                 lane.authorize_merge, lane.record_preauth_use)
+        lane.preauth_lock = lambda directory: __import__("contextlib").nullcontext(Path(directory))
+        lane.load_preauth_store = lambda directory: _store()
+        lane.measure_base_rev = lambda repo, base_ref: BASE
+        lane.authorize_merge = lambda *args, **kwargs: {"ok": True, "contract_sha256": lease_contract_sha(),
+                                                        "envelope_id": "fake"}
+        lane.record_preauth_use = lambda *args, **kwargs: recorded.append(args) or True
+        try:
+            args = types.SimpleNamespace(merge=True, repo=".", repo_slug="mojomast/example", pr=101)
+            import contextlib
+            with contextlib.ExitStack() as stack:
+                lane.preauthorize(verdict, value, {"base": {"ref": "main"}}, HEAD, args, None, stack)
+        finally:
+            (lane.preauth_lock, lane.load_preauth_store, lane.measure_base_rev,
+             lane.authorize_merge, lane.record_preauth_use) = saved
+        self.assertTrue(verdict["preauth"]["ok"])
+        self.assertEqual(len(recorded), 1)
+
+    def test_a_slice_still_takes_the_existing_merge_slice_path(self):
+        value = facts(verify={"records": [verify()], "compare": {},
+                              "provenance": dict(PROVENANCE, source_rev=SLICE_SOURCE_REV)})
+        value["class"] = lane.SLICE
+        value["lease_tamper"] = gate_record(tail="lease-tamper: class=slice TIER=T3\n")
+        verdict = lane.decide(value)
+        self.assertTrue(verdict["merge"], verdict)
+        self.assertEqual(verdict["class"], lane.SLICE)
+        decision = self.authorize(value, verdict)
+        self.assertTrue(decision["ok"], decision)
+        self.assertEqual(self.fake.calls[0]["contract"], PROVENANCE["contract_sha256"])
