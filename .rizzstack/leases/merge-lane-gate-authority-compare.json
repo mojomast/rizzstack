@@ -1,18 +1,18 @@
 {
- "branch": "feat/merge-lane-gate-authority-compare-r7",
+ "branch": "feat/merge-lane-gate-authority-compare-r8",
  "contract_id": "merge-lane-gate-authority-compare",
- "contract_sha256": "708908296376b5a6451c7b8afabf2f7512b033844015610bdb2cc21618ec310e",
+ "contract_sha256": "ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870",
  "derived_from": {
-  "approved_at": "2026-12-02T04:24:10Z",
-  "approved_by": "Kyle: approved: merge-lane-gate-authority-compare 708908296376b5a6451c7b8afabf2f7512b033844015610bdb2cc21618ec310e (RED dbf5705661801c2ef08db81ec917105c7d7bc19c on red/w1d-gate-authority-compare-r7).",
-  "contract": ".rizzstack/contracts/708908296376b5a6451c7b8afabf2f7512b033844015610bdb2cc21618ec310e.json"
+  "approved_at": "2026-12-02T20:44:09Z",
+  "approved_by": "Kyle (delegated to the outside reviewer, 2026-12-02 15:37 America/Toronto): approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
+  "contract": ".rizzstack/contracts/ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870.json"
  },
  "id": "merge-lane-gate-authority-compare",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-02T04:24:10Z",
-  "approved_by": "Kyle: approved: merge-lane-gate-authority-compare 708908296376b5a6451c7b8afabf2f7512b033844015610bdb2cc21618ec310e (RED dbf5705661801c2ef08db81ec917105c7d7bc19c on red/w1d-gate-authority-compare-r7).",
-  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "approved_at": "2026-12-02T20:44:09Z",
+  "approved_by": "Kyle (delegated to the outside reviewer, 2026-12-02 15:37 America/Toronto): approved: merge-lane-gate-authority-compare ca9a8cac734a09c18635ec263abe5101556aaef53535d4d043e24689fc130870 (RED 344225f2ef0ec19363e8de02acb52cfecdc8fbc9 on red/w1d-gate-authority-compare-r8c).",
+  "note": "contract_sha256 names the approved frozen contract; the slice branch carries its two-line fix on the RED",
   "status": "frozen"
  },
  "scope": {
@@ -38,10 +38,11 @@
    "tests/fixtures/**"
   ],
   "test_files": [
-   "tests/test_merge_lane_v5.py"
+   "tests/test_merge_lane_v5.py",
+   "tests/test_gate_authority.py"
   ]
  },
  "slice": "W1D",
- "source_rev": "dbf5705661801c2ef08db81ec917105c7d7bc19c",
- "verify_sha": "dbf5705661801c2ef08db81ec917105c7d7bc19c"
+ "source_rev": "344225f2ef0ec19363e8de02acb52cfecdc8fbc9",
+ "verify_sha": "344225f2ef0ec19363e8de02acb52cfecdc8fbc9"
 }
