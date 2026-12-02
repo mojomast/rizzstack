@@ -2102,5 +2102,197 @@ class GateLookupHardeningTests(unittest.TestCase):
         self.assertTrue(out["gate_authority"]["head_check_present"])
 
 
+class GateAuthorityCompareDirectionTests(unittest.TestCase):
+    """W1d: the gated head must contain the current base tip.
+
+    The trusted ``pull_request_target`` run's ``head_sha`` is the pull-request
+    head, not a base commit.  Proving that the run judged the current base
+    therefore means comparing ``base_tip...run.head_sha``: ``ahead`` says the
+    gated head contains the base tip, ``identical`` says it is the tip.  The
+    reverse compare reports ``behind`` for every normal PR whose branch has
+    moved past the base, which is the shape that refused rizzstack#73 while its
+    gate run was green and pinned to exactly the current main.
+    """
+
+    REPO = "mojomast/rizzstack"
+    SUITE = 111
+    RUN_ID = 9
+    PR = 73
+    WORKFLOW = ".github/workflows/gate-authority.yml"
+
+    def base(self):
+        return "c" * 40
+
+    def head(self):
+        return "a" * 40
+
+    def workflow_run(self, run_base=None):
+        head = self.head()
+        base = self.base()
+        return {
+            "id": self.RUN_ID,
+            "check_suite_id": self.SUITE,
+            "path": self.WORKFLOW,
+            "event": "pull_request_target",
+            "head_sha": head,
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-02T01:30:38Z",
+            "run_started_at": "2026-12-02T01:30:36Z",
+            "pull_requests": [
+                {
+                    "number": self.PR,
+                    "head": {"sha": head},
+                    "base": {"ref": "main", "sha": run_base or base},
+                }
+            ],
+            "repository": {"full_name": self.REPO},
+            "head_repository": {"full_name": self.REPO},
+        }
+
+    def pr(self):
+        return {
+            "number": self.PR,
+            "head": {"sha": self.head()},
+            "base": {"ref": "main", "sha": self.base()},
+        }
+
+    def facts(self, base_status="ahead", head_status="behind", compare_error=None,
+              compare_files=None, run_base=None):
+        """Drive gate_authority_facts through a GitHub double in both directions.
+
+        The base-first key is the direction the fix must request; the head-first
+        key reproduces GitHub's real answer for the reversed direction, so the
+        old code reaches a measured ``behind`` instead of an unreadable fact.
+        """
+        head = self.head()
+        base = self.base()
+        responses = {
+            "git/ref/heads/main": {"object": {"sha": base}},
+            "check-suites/%d" % self.SUITE: {"app": {"slug": "github-actions"}},
+            "compare/%s...%s" % (base, head): (
+                compare_error
+                if compare_error is not None
+                else {
+                    "status": base_status,
+                    "files": compare_files
+                    if compare_files is not None
+                    else [{"filename": "scripts/merge_lane_v5.py", "status": "modified"}],
+                }
+            ),
+            "compare/%s...%s" % (head, base): (
+                compare_error
+                if compare_error is not None
+                else {"status": head_status, "files": []}
+            ),
+        }
+        api = _FakeApi(responses)
+        out = lane.gate_authority_facts(
+            self.REPO,
+            self.PR,
+            self.pr(),
+            [self.workflow_run(run_base=run_base)],
+            "test-token",
+            api_url="https://api.test",
+            http=api,
+            demanded=True,
+        )
+        return out, api
+
+    def identical_facts(self):
+        """The equal-SHA case: the run's head is the base tip itself."""
+        sha = "d" * 40
+        run = self.workflow_run()
+        run["head_sha"] = sha
+        run["pull_requests"][0]["head"]["sha"] = sha
+        run["pull_requests"][0]["base"]["sha"] = sha
+        pr = {"number": self.PR, "head": {"sha": sha}, "base": {"ref": "main", "sha": sha}}
+        api = _FakeApi({
+            "git/ref/heads/main": {"object": {"sha": sha}},
+            "check-suites/%d" % self.SUITE: {"app": {"slug": "github-actions"}},
+            "compare/%s...%s" % (sha, sha): {"status": "identical", "files": []},
+        })
+        out = lane.gate_authority_facts(
+            self.REPO, self.PR, pr, [run], "test-token",
+            api_url="https://api.test", http=api, demanded=True,
+        )
+        return out, api
+
+    def test_a_gate_run_at_the_head_is_proven_against_an_ancestor_base(self):
+        """The #73 shape: run head == PR head, base an ancestor, all green."""
+        facts, _api = self.facts()
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (True, None, self.RUN_ID),
+        )
+
+    def test_the_compare_is_directed_from_the_base_tip_to_the_gated_head(self):
+        """The lane must ask GitHub for base_tip...head, not head...base_tip."""
+        _facts, api = self.facts()
+        compares = [url for url in api.calls if "/compare/" in url]
+        self.assertEqual(len(compares), 1)
+        self.assertIn("compare/%s...%s" % (self.base(), self.head()), compares[0])
+
+    def test_a_changed_gate_path_in_the_compare_still_refuses(self):
+        """The base-first compare's file list still feeds the gate-code check."""
+        for filename in (".github/scripts/lease_tamper.py", ".github/workflows/gate-authority.yml"):
+            with self.subTest(filename=filename):
+                facts, _api = self.facts(
+                    compare_files=[{"filename": filename, "status": "modified"}]
+                )
+                self.assertEqual(
+                    lane.gate_authority_state(facts, self.head(), []),
+                    (False, "gate_authority_stale_gate", self.RUN_ID),
+                )
+
+    def test_a_run_tied_to_an_older_base_is_refused(self):
+        """Ancestry alone is not proof: the run must have judged the base tip."""
+        facts, _api = self.facts(run_base="b" * 40)
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (False, "gate_authority_wrong_base", self.RUN_ID),
+        )
+
+    def test_an_incomplete_or_malformed_file_list_is_refused(self):
+        """A truncated or unreadable compare file list can never prove the gate."""
+        for files in ("not-a-list", [{"filename": "docs/f%03d.md" % index, "status": "modified"} for index in range(300)]):
+            with self.subTest(files=type(files).__name__):
+                facts, _api = self.facts(compare_files=files)
+                self.assertEqual(
+                    lane.gate_authority_state(facts, self.head(), []),
+                    (False, "gate_authority_stale_gate", self.RUN_ID),
+                )
+
+    def test_a_base_that_moved_past_the_gated_head_is_refused(self):
+        """A base the gated head does not contain is still a wrong base."""
+        for status, reverse in (("diverged", "diverged"), ("behind", "ahead")):
+            with self.subTest(status=status):
+                facts, _api = self.facts(base_status=status, head_status=reverse)
+                self.assertEqual(
+                    lane.gate_authority_state(facts, self.head(), []),
+                    (False, "gate_authority_wrong_base", self.RUN_ID),
+                )
+
+    def test_an_unreadable_compare_refuses(self):
+        """An unreadable compare is flagged unreadable and refused as unproven."""
+        facts, _api = self.facts(compare_error=lane.FetchError("compare unavailable"))
+        self.assertTrue(facts["error"])
+        self.assertIsNone(facts["runs"][0]["compare_status"])
+        self.assertEqual(
+            lane.gate_authority_state(facts, self.head(), []),
+            (False, "gate_authority_unproven", None),
+        )
+
+    def test_an_identical_compare_is_accepted(self):
+        """A run whose head is the base tip is proven (equal SHA, identical)."""
+        facts, api = self.identical_facts()
+        sha = "d" * 40
+        self.assertIn("compare/%s...%s" % (sha, sha), " ".join(api.calls))
+        self.assertEqual(
+            lane.gate_authority_state(facts, sha, []),
+            (True, None, self.RUN_ID),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
