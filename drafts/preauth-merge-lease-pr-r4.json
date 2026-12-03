@@ -179,7 +179,7 @@
   "outcome": {
     "observable_behavior": [
       "one envelope permits at most five lease-PR merges inside seven days, one lease PR per use",
-      "an owner-signed envelope can merge exactly one lease PR, and only when the PR is metadata-only and every approval is measured at the head",
+      "each use of an owner-signed envelope merges exactly one lease PR, and only when the PR is metadata-only and every approval is measured at the head",
       "a lease that would change the preauth system itself is refused",
       "the five existing classes are unchanged",
       "the merge lane routes a lease PR to the preauth checker as merge_lease_pr with facts it measured at the head",
