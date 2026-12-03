@@ -87,6 +87,7 @@ REFUSAL_REASONS = frozenset({
     "envelope_repo_mismatch", "envelope_base_mismatch", "envelope_contract_not_listed",
     "envelope_tier_exceeded", "envelope_oracle_unproven", "envelope_oracle_changed",
     "envelope_nonce_reused", "envelope_replayed", "envelope_budget_exhausted",
+    "envelope_lease_shape_invalid", "envelope_merge_evidence_unproven",
 })
 
 #: The frozen trust root.  Changing policy/allowed_signers needs a new owner-approved contract.
@@ -94,7 +95,7 @@ ALLOWED_SIGNERS_SHA256 = "be7d243277ad0073c9d03dc09355f1b769824cde7c2ed0b662c0c1
 #: The owner fingerprints the trust root may name.  Empty until the owner adds a key.
 OWNER_FINGERPRINTS: frozenset = frozenset()
 
-ALLOWED_ACTIONS = {"merge_slice", "refreeze_contract", "vendor_sync", "close_superseded_pr", "dispatch_wave"}
+ALLOWED_ACTIONS = {"merge_slice", "refreeze_contract", "vendor_sync", "close_superseded_pr", "dispatch_wave", "merge_lease_pr"}
 REPO = "mojomast/bundlebees"
 OTHER_REPO = "mojomast/hyvv"
 SIGNED_BASE = "a" * 40
