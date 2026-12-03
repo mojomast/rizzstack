@@ -258,8 +258,8 @@
   },
   "review": {
     "status": "approved",
-    "approved_by": "PENDING — owner line not yet given",
-    "approved_at": "2026-12-03T08:07:22Z",
+    "approved_by": "Kyle: approved: preauth-merge-lease-pr d1461c41980dc329a0122fa11666cf12938c6eb0b43a5a834997e499788175f7 (RED 3a8b74e5810eed41f9dd01ae33a1b2a8245c2e8e on red/w4-merge-lease-pr-r14).",
+    "approved_at": "2026-12-03T11:49:52Z",
     "contract_sha256": "d1461c41980dc329a0122fa11666cf12938c6eb0b43a5a834997e499788175f7",
     "test_collection": {
       "manifest_sha256": "f301eda9274bff5f96665372c4e4ea08efc409f4a8de4e43c9a3ddc1ac244ac0",

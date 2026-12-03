@@ -3,15 +3,15 @@
  "contract_id": "preauth-merge-lease-pr",
  "contract_sha256": "d1461c41980dc329a0122fa11666cf12938c6eb0b43a5a834997e499788175f7",
  "derived_from": {
-  "approved_at": "2026-12-03T08:07:22Z",
-  "approved_by": "PENDING — owner line not yet given",
+  "approved_at": "2026-12-03T11:49:52Z",
+  "approved_by": "Kyle: approved: preauth-merge-lease-pr d1461c41980dc329a0122fa11666cf12938c6eb0b43a5a834997e499788175f7 (RED 3a8b74e5810eed41f9dd01ae33a1b2a8245c2e8e on red/w4-merge-lease-pr-r14).",
   "contract": ".rizzstack/contracts/d1461c41980dc329a0122fa11666cf12938c6eb0b43a5a834997e499788175f7.json"
  },
  "id": "preauth-merge-lease-pr",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-03T08:07:22Z",
-  "approved_by": "PENDING — owner line not yet given",
+  "approved_at": "2026-12-03T11:49:52Z",
+  "approved_by": "Kyle: approved: preauth-merge-lease-pr d1461c41980dc329a0122fa11666cf12938c6eb0b43a5a834997e499788175f7 (RED 3a8b74e5810eed41f9dd01ae33a1b2a8245c2e8e on red/w4-merge-lease-pr-r14).",
   "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
   "status": "frozen"
  },
