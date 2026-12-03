@@ -9,7 +9,7 @@
 | When | What |
 |---|---|
 | 2026-12-02T21:00:15Z | Last green gate run — [46969556184](https://github.com/mojomast/rizzstack/actions/runs/46969556184) @ `170bb771` |
-| 2026-12-02T21:06:25Z | `main` tip `97e0c21` — **no repository change after this** |
+| 2026-12-02T21:06:25Z | `main` tip `97e0c21` — **no repository change in this diagnostic window** |
 | 2026-12-02 | GitHub enforces its default `pull_request_target` event policy (see root cause) |
 | 2026-12-03T02:04:02Z | First `startup_failure` — [47016701699](https://github.com/mojomast/rizzstack/actions/runs/47016701699) |
 | 2026-12-03T11:50Z | `gitleaks` run 47099746669 **succeeds** at the same head `cda42f55` (5 jobs) — Actions itself is healthy |
@@ -39,21 +39,24 @@ Proposed rollback, also unvalidated: `DELETE /repos/mojomast/rizzstack/actions/p
 
 ## Resolved
 
-The owner applied a repository Actions policy on 2026-12-03 at about 22:37Z, scoped to `.github/workflows/gate-authority.yml` only — the proposal below is what shipped, and no other workflow was widened. The outside reviewer edited the [#99](https://github.com/mojomast/rizzstack/pull/99) body once to trigger a run; `gate-authority` reached a real conclusion and succeeded at `cda42f55` at 22:38Z, the stale `rerun base gate` job was re-run to green, and #99 went `clean` and merged as `ed7797c3` (squash, pinned to `cda42f55`) with the owner's approval line and the host APPROVE at that head.
+The owner applied a repository Actions policy on 2026-12-03 at about 22:37Z, reported as scoped to `.github/workflows/gate-authority.yml` only. The policy object and its effective scope could not be read without admin (see *What remains unproven*), so the exactness of that scope is the owner's report, not an observation: a green run on this workflow shows the event is allowed for it, not which other workflows the policy permits. The outside reviewer edited the [#99](https://github.com/mojomast/rizzstack/pull/99) body once to trigger a run; `gate-authority` reached a real conclusion and succeeded at `cda42f55` at 22:38Z, the stale `rerun base gate` job was re-run to green, and #99 went `clean` and merged as `ed7797c3` (squash, pinned to `cda42f55`) with the owner's approval line and the host APPROVE at that head.
 
 That is the post-fix evidence the earlier draft said did not exist: a required context that had been absent for 19 consecutive runs now exists, runs, and gates a merge. What is still unproven is the rollback path (no one has removed the policy) and the alerting gap below — the policy restored the event; it did not add the alert.
+
+
+**Outstanding: the base-ref threat-model inspection.** `.github/workflows/gate-authority.yml` at the base ref has not been inspected for the `pull_request_target` threat model — any checkout, expression or environment value taken from the PR head and then used with a privileged token or secret. A successful run does not test that boundary. The inspected revision and its result belong here when it is done, and the item stays open with the policy decision.
 
 ## Impact and detection gap
 
 - **No job-level observability.** 0 jobs ⇒ no steps ⇒ no logs ⇒ no replay. Run-level metadata did exist (conclusion `startup_failure`, 0-job payload, and the run-page annotation), but no alert watched it; the first human-visible signal was downstream, on a PR.
 - **Required context never created.** Ruleset 27975829 "main: baseline" requires `ci-gate`, `gitleaks`, `gate-authority`. On [#99](https://github.com/mojomast/rizzstack/pull/99) (head `cda42f55`) the other five checks are green and `gate-authority` is **absent**, so the PR is `BLOCKED` with nothing red to explain it. The red `rerun base gate` is a symptom (the helper 403s re-running a run that never started), not the required check.
-- **#73 is not a control.** It reads `CLEAN`, but its greens date from 2026-12-02T01:30Z — pre-enforcement. It looks healthy only because nothing re-triggered its gate since.
+- **#73 is not a control.** As read at 2026-12-03T12:13Z it is `CLEAN`, but its greens date from 2026-12-02T01:30Z — pre-enforcement. It looked healthy only because nothing had re-triggered its gate since.
 - **`state: active` is not health.** Workflow `owner-held gate` (430578250) lists `active` for a file that no longer exists on `main`.
 - **Detection gap:** 19 blocked runs across ~10h produced no alert; the outage surfaced only when a required check failed to appear on a PR.
 
 ## Follow-ups
 
-1. **Alert on consecutive `startup_failure` in required gate workflows.** Poll `/actions/workflows/433512219/runs` and page at ≥2 consecutive `startup_failure` — or at any required context missing at a PR head — before a PR stalls. Two thresholds are needed because neither fires at 02:04Z, but they are two different signals. A terminal `startup_failure` is distinguishable from a queued run by its conclusion, so paging on the second consecutive failure is a deliberate choice to page on recurrence rather than on the first block (the second run was 47029482506 at 03:40:45Z, ~96 min after the first at 02:04:02Z). An absent required context is ambiguous on its own — a PR may simply not have finished registering its checks — so that condition needs a grace period of at least one normal registration interval before it pages.
+1. **Alert on consecutive `startup_failure` in required gate workflows.** Poll `/actions/workflows/433512219/runs` and page at ≥2 consecutive `startup_failure` — or at any required context missing at a PR head — before a PR stalls. Two thresholds are needed because they are two different signals and the first block produced neither. A terminal `startup_failure` is distinguishable from a queued run by its conclusion, so paging on the second consecutive failure is a deliberate choice to page on recurrence rather than on the first block (the second run was 47029482506 at 03:40:45Z, ~96 min after the first at 02:04:02Z). An absent required context is ambiguous on its own — a PR may simply not have finished registering its checks — so that condition needs a grace period of at least one normal registration interval before it pages.
 2. **Make the `review rerun` 403 actionable.** `review-rerun.yml` dies on `gh: This workflow run cannot be retried (HTTP 403)`. Distinguish it from transient errors, print the run URL and an "event blocked by an Actions policy" hint, and never leave a required context silently absent.
 3. **Document the settings/permissions `gate-authority` depends on** — a base-pinned `pull_request_target` event policy, and `Administration: write` to change it — next to the workflow, so a settings audit starts from a checklist and the next agent learns in one step that escalation sits with the owner.
 

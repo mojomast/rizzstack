@@ -10,13 +10,14 @@ failures is worthless.
 
 ### Incidents
 
-- **`gate-authority` stopped starting at 02:04Z — 19 blocked runs by 12:13Z, PR #99 stuck.** GitHub's default
-  Actions event policy now blocks `pull_request_target` in public repositories; the workflow file was
-  unchanged since 2026-11-29 and actionlint-clean, and every blocked run had 0 jobs and no logs. The fix
-  is one repository Actions policy scoped to `gate-authority.yml`, which needs `Administration: write`
-  (the two app identities tested get 403; changing repository settings is the owner's decision). That
-  policy is **proposed, not validated** — the owner must confirm the supported rule and the exact workflow
-  scope before creating it. Cause, timeline,
+- **`gate-authority` stopped starting at 02:04Z — 19 blocked runs by 12:13Z, PR #99 stuck; resolved at 22:38Z.** GitHub's default
+  Actions event policy blocks `pull_request_target` in public repositories; the workflow file was
+  unchanged since 2026-11-29 and actionlint-clean, and every blocked run had 0 jobs and no logs. The owner
+  created one repository Actions policy for `gate-authority.yml`, the gate ran green at `cda42f55` at
+  22:38Z, and #99 merged as `ed7797c3`. **Still outstanding:** the policy's effective scope could not be
+  read without admin, so it is recorded as the owner's intended scope rather than a verified one, and the
+  base-ref threat-model inspection of the workflow is not yet recorded — neither needs a second settings
+  change. Cause, timeline,
   blast radius, detection gap and follow-ups:
   [`docs/incidents/2026-12-03-gate-authority-startup-failure.md`](docs/incidents/2026-12-03-gate-authority-startup-failure.md).
 
