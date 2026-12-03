@@ -1,16 +1,16 @@
 {
   "branch": "feat/preauth-merge-lease-pr-r9",
   "contract_id": "preauth-merge-lease-pr",
-  "contract_sha256": "8a81a9150c2f71be03ef30250658c7b02db26fc93b2ee7c2c957a71d42537e86",
+  "contract_sha256": "b2733ff2eb49721649316140fd0e3d24fa8b87e334c4b06d6ce64f2f40c94e3a",
   "derived_from": {
-    "approved_at": "2026-12-03T06:03:56Z",
+    "approved_at": "2026-12-03T06:41:42Z",
     "approved_by": "PENDING \u2014 owner line not yet given",
-    "contract": ".rizzstack/contracts/8a81a9150c2f71be03ef30250658c7b02db26fc93b2ee7c2c957a71d42537e86.json"
+    "contract": ".rizzstack/contracts/b2733ff2eb49721649316140fd0e3d24fa8b87e334c4b06d6ce64f2f40c94e3a.json"
   },
   "id": "preauth-merge-lease-pr",
   "lease_version": "rizzstack.lease/1",
   "review": {
-    "approved_at": "2026-12-03T06:03:56Z",
+    "approved_at": "2026-12-03T06:41:42Z",
     "approved_by": "PENDING \u2014 owner line not yet given",
     "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
     "status": "frozen"
