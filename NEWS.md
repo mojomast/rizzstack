@@ -14,8 +14,9 @@ failures is worthless.
   Actions event policy now blocks `pull_request_target` in public repositories; the workflow file was
   unchanged since 2026-11-29 and actionlint-clean, and every blocked run had 0 jobs and no logs. The fix
   is one repository Actions policy scoped to `gate-authority.yml`, which needs `Administration: write`
-  (owner-only in practice: both app identities get 403). That policy is **proposed, not validated** — the
-  owner must confirm the supported rule and the exact workflow scope before creating it. Cause, timeline,
+  (the two app identities tested get 403; changing repository settings is the owner's decision). That
+  policy is **proposed, not validated** — the owner must confirm the supported rule and the exact workflow
+  scope before creating it. Cause, timeline,
   blast radius, detection gap and follow-ups:
   [`docs/incidents/2026-12-03-gate-authority-startup-failure.md`](docs/incidents/2026-12-03-gate-authority-startup-failure.md).
 
