@@ -1,0 +1,48 @@
+{
+  "branch": "feat/preauth-merge-lease-pr-r8",
+  "contract_id": "preauth-merge-lease-pr",
+  "contract_sha256": "796c4d92281623e1e322738660bc50c93202c589ab35519e70c2184d7fa33d1a",
+  "derived_from": {
+    "approved_at": "2026-12-03T06:01:58Z",
+    "approved_by": "PENDING \u2014 owner line not yet given",
+    "contract": ".rizzstack/contracts/796c4d92281623e1e322738660bc50c93202c589ab35519e70c2184d7fa33d1a.json"
+  },
+  "id": "preauth-merge-lease-pr",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-03T06:01:58Z",
+    "approved_by": "PENDING \u2014 owner line not yet given",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "scripts/preauth.py",
+      "scripts/merge_lane_v5.py",
+      "policy/preauth.md",
+      "schemas/preauth.schema.json",
+      "policy/README.md"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      "policy/allowed_signers",
+      "scripts/preauth_verify.py",
+      ".github/**"
+    ],
+    "read_only": [
+      ".github/scripts/lease_tamper.py",
+      "policy/outside-review.md",
+      "policy/allowed_signers",
+      "tests/test_preauth_envelope.py"
+    ],
+    "test_files": [
+      "tests/test_preauth_merge_lease.py",
+      "tests/test_preauth_envelope.py",
+      "tests/test_merge_lane_v5.py"
+    ]
+  },
+  "slice": "preauth-merge-lease-pr",
+  "source_rev": "96bb4857dc4be9d3de3644f95383db435acee872",
+  "verify_sha": "96bb4857dc4be9d3de3644f95383db435acee872"
+}
