@@ -6,6 +6,19 @@ failures is worthless.
 
 ---
 
+## 2026-12-03
+
+### Incidents
+
+- **`gate-authority` stopped starting at 02:04Z — 18 blocked runs, PR #99 stuck.** GitHub's default
+  Actions event policy now blocks `pull_request_target` in public repositories; the workflow file was
+  unchanged since 2026-11-29 and actionlint-clean, and every blocked run had 0 jobs and no logs. The fix
+  is one repository Actions policy scoped to `gate-authority.yml`, which needs `Administration: write`
+  (owner-only; both app identities get 403). Cause, timeline, blast radius, detection gap and follow-ups:
+  [`docs/incidents/2026-12-03-gate-authority-startup-failure.md`](docs/incidents/2026-12-03-gate-authority-startup-failure.md).
+
+---
+
 ## 2026-11-27
 
 *Covers 2026-11-25 to 2026-11-27, America/Toronto. Pull request numbers are read from GitHub.*
