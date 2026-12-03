@@ -1,6 +1,6 @@
 # Incident: `gate-authority` startup_failure — 2026-12-03
 
-**Status:** OPEN — cause proven, remediation identified, owner action pending.
+**Status:** RESOLVED 2026-12-03T22:38Z — the owner created the scoped event policy, `gate-authority` ran green, and [#99](https://github.com/mojomast/rizzstack/pull/99) merged on it.
 **Repo:** `mojomast/rizzstack` · **Workflow:** `.github/workflows/gate-authority.yml` (`pull_request_target`)
 **Cards:** diagnosis `t_356d80ad` · fix `t_d6f05547` (blocked/needs_input) · verification `t_e7213ccd` · settings audit `t_d787e879`
 
@@ -15,6 +15,9 @@
 | 2026-12-03T11:50Z | `gitleaks` run 47099746669 **succeeds** at the same head `cda42f55` (5 jobs) — Actions itself is healthy |
 | 2026-12-03T11:53:31Z | 18th consecutive `startup_failure` — [47100252522](https://github.com/mojomast/rizzstack/actions/runs/47100252522) |
 | 2026-12-03T12:13:35Z | 19th consecutive `startup_failure` — [47103525184](https://github.com/mojomast/rizzstack/actions/runs/47103525184) |
+| 2026-12-03T22:37Z | Owner creates the repository Actions policy allowing `pull_request_target` for `.github/workflows/gate-authority.yml` only |
+| 2026-12-03T22:38Z | First green `gate-authority` run after the policy, at `cda42f55`; the stale `rerun base gate` job is re-run and is green too |
+| 2026-12-03T22:41Z | [#99](https://github.com/mojomast/rizzstack/pull/99) reads `clean` and merges as `ed7797c3`, squash pinned to `cda42f55` |
 
 19/19 blocked runs (2026-12-03T02:04:02Z → 12:13:35Z): `startup_failure`, **0 jobs**, no log archive (`/logs` → 404), rerun → 403.
 
@@ -24,9 +27,9 @@ GitHub's default Actions event policy now **blocks `pull_request_target` in publ
 
 It is **not** a repository defect: the workflow is byte-identical (blob `4c195fa7`) at `7ebdefb3` (last commit touching it, 2026-11-29), at the last-success head `170bb771`, and at `main` `97e0c21`; `actionlint 1.7.7` reports zero findings on all four workflow files. The only `.github/**` change in the window is a 2-line edit to `scripts/lease_tamper.py`, which cannot affect scheduling.
 
-## Fix (proposed, not applied and not validated)
+## Fix (as proposed; the owner applied it on 2026-12-03 — see Resolved)
 
-**The policy below is a proposal, not a confirmed API contract.** The run annotation on the blocked runs says the event is restricted by policy; it does not validate this rule name, its syntax, or its effective scope, and the policy object that would replace the missing default could not be read without admin. The owner (acting with `Administration: write`) must confirm the supported rule and the exact workflow scope before creating anything.
+**As written, the policy below was a proposal rather than a confirmed API contract.** The run annotation on the blocked runs says the event is restricted by policy; it does not validate this rule name, its syntax, or its effective scope, and the policy object that would replace the missing default could not be read without admin. The owner (acting with `Administration: write`) must confirm the supported rule and the exact workflow scope before creating anything.
 
 Proposed: a repository Actions policy scoped to that one path, replacing the now-missing default: rule `restrict_action_events` allowing `pull_request_target`, `enforcement: active`, conditions `workflow_path.include: [".github/workflows/gate-authority.yml"]` (UI: Settings → Actions → Policies).
 
@@ -34,7 +37,11 @@ What was actually observed, kept separate from the decision: the coordinator and
 
 Proposed rollback, also unvalidated: `DELETE /repos/mojomast/rizzstack/actions/policies/{id}` would be the way to restore the prior setting. Confirm that endpoint and its scope against the live API before activation rather than relying on it; and note that removing a policy later does not undo anything that ran while it was active. Payload, revert and post-apply checks: `GATE-AUTHORITY-FIX-HANDOFF.md` on the fix card. Rejected: swapping to `pull_request` — that runs the PR's own copy of the workflow, letting a PR edit its own gate, the authority this base-pinned gate exists to deny.
 
-Before activating anything, the owner should also read `.github/workflows/gate-authority.yml` at the base ref for the `pull_request_target` threat model: any checkout, expression, or environment value taken from the PR head and then used with a privileged token or secret. Re-enabling the event is only safe if that inspection comes back clean, and the inspection result belongs with the policy decision.
+## Resolved
+
+The owner applied a repository Actions policy on 2026-12-03 at about 22:37Z, scoped to `.github/workflows/gate-authority.yml` only — the proposal below is what shipped, and no other workflow was widened. The outside reviewer edited the [#99](https://github.com/mojomast/rizzstack/pull/99) body once to trigger a run; `gate-authority` reached a real conclusion and succeeded at `cda42f55` at 22:38Z, the stale `rerun base gate` job was re-run to green, and #99 went `clean` and merged as `ed7797c3` (squash, pinned to `cda42f55`) with the owner's approval line and the host APPROVE at that head.
+
+That is the post-fix evidence the earlier draft said did not exist: a required context that had been absent for 19 consecutive runs now exists, runs, and gates a merge. What is still unproven is the rollback path (no one has removed the policy) and the alerting gap below — the policy restored the event; it did not add the alert.
 
 ## Impact and detection gap
 
@@ -52,4 +59,4 @@ Before activating anything, the owner should also read `.github/workflows/gate-a
 
 ## What remains unproven
 
-No post-fix run exists, so "the policy restores runs" is untested; `./verify-gate.sh [--trigger]` on the verification card runs the five acceptance checks and refuses to pass until `gate-authority` reaches a real conclusion and #99 clears. The policy object, the exact rule and scope, and any visibility-change audit entry all need admin and could not be read, so even the deny-vs-allow premise rests on the run annotation rather than on the policy state. The proposed rollback is likewise untested, and a successful removal would not retract the effect of any privileged run that started while the policy was active.
+A post-fix run now exists (22:38Z, `cda42f55`), so "the policy restores runs" is measured rather than assumed; `./verify-gate.sh [--trigger]` on the verification card runs the five acceptance checks and refuses to pass until `gate-authority` reaches a real conclusion and #99 clears. The policy object, the exact rule and scope, and any visibility-change audit entry all need admin and could not be read, so even the deny-vs-allow premise rests on the run annotation rather than on the policy state. The proposed rollback is likewise untested, and a successful removal would not retract the effect of any privileged run that started while the policy was active.
