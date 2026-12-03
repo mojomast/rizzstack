@@ -15,9 +15,9 @@ failures is worthless.
   unchanged since 2026-11-29 and actionlint-clean, and every blocked run had 0 jobs and no logs. The owner
   created one repository Actions policy for `gate-authority.yml`, the gate ran green at `cda42f55` at
   22:38Z, and #99 merged as `ed7797c3`. **Still outstanding:** the policy's effective scope could not be
-  read without admin, so it is recorded as the owner's intended scope rather than a verified one, and the
-  base-ref threat-model inspection of the workflow is not yet recorded — neither needs a second settings
-  change. Cause, timeline,
+  read without admin, so it is recorded as the owner's intended scope rather than a verified one; the
+  base-ref threat-model inspection of the workflow came back clean at `ed7797c3` and is recorded in the
+  incident note. Cause, timeline,
   blast radius, detection gap and follow-ups:
   [`docs/incidents/2026-12-03-gate-authority-startup-failure.md`](docs/incidents/2026-12-03-gate-authority-startup-failure.md).
 
