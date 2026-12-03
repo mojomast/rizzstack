@@ -1,0 +1,267 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "An envelope with action_class merge_lease_pr merges one lease PR whose measured facts satisfy every condition, each use merges exactly one lease PR, and the class is in the module allowlist and the schema enum.",
+      "tests": [
+        "tests/test_preauth_merge_lease.py::MergeLeasePrAcceptTest::test_merge_lease_pr_merges_one_lease_pr",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrAcceptTest::test_merge_lease_pr_is_an_allowed_action_class"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "A merge_lease_pr envelope allows at most five uses within seven days. The boundary is the count of uses already recorded inside the window, not the ordinal of the request: with four prior uses inside the window the request decides ok and records the fifth use; a request with five prior uses inside the window refuses envelope_budget_exhausted; uses older than seven days are not counted.",
+      "tests": [
+        "tests/test_preauth_merge_lease.py::MergeLeasePrBudgetTest::test_more_than_five_uses_is_forbidden",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrBudgetTest::test_five_uses_is_the_ceiling",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrBudgetTest::test_four_prior_uses_decide_ok_and_the_fifth_is_recorded",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrBudgetTest::test_a_sixth_use_inside_the_seven_day_window_is_refused",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrBudgetTest::test_uses_older_than_the_window_do_not_count"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "statement": "The lease-shape detector enforces the same exact shape as the lane's AC-009: the diff is exactly one added contract and one added lease. Any modified, renamed or deleted file, and any other added file anywhere \u2014 including under .rizzstack/** \u2014 refuses envelope_lease_shape_invalid; so does a contract file whose name is not its canonical hash, a lease whose contract_sha256 differs from the added contract's name, a lease whose id differs from the contract's id, a lease whose verify_sha differs from the contract's source_rev, a contract with an empty review.approved_by, and a lease whose scope or source_rev differs from the contract.",
+      "tests": [
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_change_outside_the_lease_metadata_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_two_added_contracts_refuse",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_an_added_lease_whose_contract_sha256_is_wrong_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_contract_without_the_owner_approved_by_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_hand_edited_contract_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_lease_whose_scope_differs_from_the_contract_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_lease_whose_source_rev_differs_from_the_contract_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_lease_that_deletes_a_contract_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_lease_whose_id_differs_from_the_contract_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_lease_whose_verify_sha_names_another_commit_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_modified_existing_lease_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_an_extra_added_metadata_file_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_a_second_added_lease_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrShapeTest::test_an_extra_changed_protected_path_refuses_as_a_shape_error"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "statement": "A lease whose contract assigns, in its scope, any preauth-system path refuses envelope_action_forbidden and names that path in the refusal. The never-pre-authorizable set is .github/** (workflows and .github/scripts), policy/**, scripts/preauth*.py, scripts/merge_lane_*.py (including scripts/merge_lane_v5.py, which collects the evidence, decides whether to proceed and calls the checker), schemas/preauth*.json, .rizzstack/** outside the one added contract and the one added lease, and the tests that pin those files (tests/test_preauth_*.py, tests/test_merge_lane_*.py, tests/test_gate_authority.py, tests/test_lease_tamper.py). Precedence: a diff that is not exactly the two added metadata files is refused first by AC-003's exact-shape rule as envelope_lease_shape_invalid, even when the extra path is one of these; AC-004's envelope_action_forbidden with the path named applies to the lease's assigned scope, which the shape rule does not inspect. The preauth system is never pre-authorizable, even through its own lease.",
+      "tests": [
+        "tests/test_preauth_merge_lease.py::MergeLeasePrNeverPreauthorizableTest::test_a_lease_for_the_preauth_system_itself_cannot_be_preauthorized",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrNeverPreauthorizableTest::test_a_lease_that_assigns_the_merge_lane_cannot_be_preauthorized",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrNeverPreauthorizableTest::test_a_lease_that_assigns_a_workflow_cannot_be_preauthorized"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "statement": "The owner's approval review, the lease-tamper, gate-authority and ci-gate checks, and the host verdict must all be measured at the exact head being merged, green, an APPROVE, and with complete sources; anything else refuses envelope_merge_evidence_unproven.",
+      "tests": [
+        "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_owner_approval_must_be_at_the_exact_head",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_a_missing_owner_approval_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_every_gate_check_must_be_green_at_the_head",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_the_gate_checks_must_be_measured_at_the_head",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_the_host_verdict_must_be_an_approval_at_the_head",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_the_host_verdict_must_carry_complete_sources"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-006",
+      "statement": "A missing lease_pr fact block, or one measured under another repo, refuses (envelope_facts_unproven / envelope_lease_shape_invalid).",
+      "tests": [
+        "tests/test_preauth_merge_lease.py::MergeLeasePrFactsFailClosedTest::test_a_missing_lease_pr_block_refuses",
+        "tests/test_preauth_merge_lease.py::MergeLeasePrFactsFailClosedTest::test_a_repo_other_than_the_measured_one_refuses"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-007",
+      "statement": "policy/preauth.md states P6 with its conditions, schemas/preauth.schema.json lists merge_lease_pr in the action_class enum, and the frozen pins (allowlist, schema, closed refusal set) agree with the module.",
+      "tests": [
+        "tests/test_preauth_envelope.py::ScopeTest::test_action_class_is_an_allowlist",
+        "tests/test_preauth_envelope.py::KeyCustodyTest::test_schema_matches_the_checker",
+        "tests/test_preauth_envelope.py::ProductionEntryPointTest::test_refusal_reasons_are_a_closed_set"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-008",
+      "regression": true,
+      "statement": "The five existing action classes still decide exactly as before: a merge_slice envelope needs no lease_pr facts. (Passes at source_rev; a regression guard, not RED.)",
+      "tests": [
+        "tests/test_preauth_merge_lease.py::MergeLeasePrFactsFailClosedTest::test_merge_slice_does_not_read_the_lease_pr_facts"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-009",
+      "statement": "A PR whose changed paths are exactly one added contract and one added lease is classified lease_pr; decide() allows it only when the lease shape and the four measured facts hold at the head; authorize_merge calls preauth.check with action merge_lease_pr, the added contract's canonical hash, the gate's tier and the measured lease_pr fact block instead of refusing preauth_contract_unknown.",
+      "tests": [
+        "tests/test_merge_lane_v5.py::LeasePrLaneTests::test_a_lease_pr_reaches_the_checker_as_merge_lease_pr",
+        "tests/test_merge_lane_v5.py::LeasePrLaneTests::test_an_unmeasured_lease_fact_refuses"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-010",
+      "statement": "A merge-executing lease run records exactly one use in the preauth ledger, not two.",
+      "tests": [
+        "tests/test_merge_lane_v5.py::LeasePrLaneTests::test_one_use_is_recorded_exactly_once"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-011",
+      "regression": true,
+      "statement": "Any other non-slice PR still refuses preauth_contract_unknown and never reaches the checker. (Passes at source_rev; a regression guard, not RED.)",
+      "tests": [
+        "tests/test_merge_lane_v5.py::LeasePrLaneTests::test_any_other_non_slice_pr_still_refuses_contract_unknown"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-012",
+      "regression": true,
+      "statement": "A slice PR still takes the existing merge_slice path with its provenance contract. (Passes at source_rev; a regression guard, not RED.)",
+      "tests": [
+        "tests/test_merge_lane_v5.py::LeasePrLaneTests::test_a_slice_still_takes_the_existing_merge_slice_path"
+      ],
+      "verification": "test"
+    }
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "edit approved tests"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "id": "preauth-merge-lease-pr",
+  "interfaces": [
+    {
+      "change": "modify",
+      "kind": "module",
+      "name": "scripts/preauth.py::ALLOWED_ACTION_CLASSES"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "scripts/merge_lane_v5.py::decide"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "scripts/merge_lane_v5.py::authorize_merge"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "scripts/merge_lane_v5.py::collect_facts"
+    },
+    {
+      "change": "add",
+      "kind": "module",
+      "name": "scripts/merge_lane_v5.py::LEASE_PR"
+    }
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "one envelope permits at most five lease-PR merges inside seven days, one lease PR per use",
+      "each use of an owner-signed envelope merges exactly one lease PR, and only when the PR is metadata-only and every approval is measured at the head",
+      "a lease that would change the preauth system itself is refused",
+      "the five existing classes are unchanged",
+      "the merge lane routes a lease PR to the preauth checker as merge_lease_pr with facts it measured at the head",
+      "every other non-slice PR is refused before the checker, unchanged",
+      "a slice still merges on merge_slice evidence, unchanged"
+    ],
+    "summary": "P6: the merge_lease_pr action class in scripts/preauth.py and its lease-shape/merge-evidence rules, the schema enum member, the policy text, and the lane half in scripts/merge_lane_v5.py that classifies a metadata-only lease PR, measures the four facts at the head, routes it to preauth.check as merge_lease_pr and records one use. policy/allowed_signers keeps its placeholder and bytes; the trust root stays empty until the owner supplies a key."
+  },
+  "risk": {
+    "blast_radius": "every future pre-authorized lease merge; the preauth checker and the merge lane",
+    "reasons": [
+      "this is the first class that merges something without a typed owner line",
+      "a detector bug merges metadata the owner did not approve",
+      "the checker is a never-pre-authorizable file, so this slice needs the owner's own hash approval",
+      "the lane now reaches the checker for a non-slice class, so a shape bug can authorize a metadata merge"
+    ],
+    "tier": "high"
+  },
+  "scope": {
+    "assigned_files": [
+      "scripts/preauth.py",
+      "scripts/merge_lane_v5.py",
+      "policy/preauth.md",
+      "schemas/preauth.schema.json",
+      "policy/README.md"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      "policy/allowed_signers",
+      "scripts/preauth_verify.py",
+      ".github/**"
+    ],
+    "read_only": [
+      ".github/scripts/lease_tamper.py",
+      "policy/outside-review.md",
+      "policy/allowed_signers",
+      "tests/test_preauth_envelope.py"
+    ],
+    "test_files": [
+      "tests/test_preauth_merge_lease.py",
+      "tests/test_preauth_envelope.py",
+      "tests/test_merge_lane_v5.py"
+    ]
+  },
+  "source_rev": "c8322e71c04bb91c99e4c496cd2419924c3bcdd0",
+  "targets": [
+    {
+      "base": "97e0c21fbea2931ad82a57d909b59963baa40e05",
+      "red": "c8322e71c04bb91c99e4c496cd2419924c3bcdd0",
+      "red_branch": "red/w4-merge-lease-pr-r6b",
+      "repo": "mojomast/rizzstack"
+    }
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "title": "P6: merge one lease PR under a signed envelope, from the lane through the checker",
+  "verification": {
+    "commands": [
+      "env -u PYTHONPATH -u VIRTUAL_ENV python3 -m pytest -q -p no:cacheprovider tests",
+      "env -u PYTHONPATH -u VIRTUAL_ENV python3 -m pytest -q -p no:cacheprovider tests/test_preauth_merge_lease.py tests/test_preauth_envelope.py tests/test_merge_lane_v5.py"
+    ],
+    "independent": true,
+    "integration": true
+  },
+  "review": {
+    "status": "approved",
+    "approved_by": "PENDING \u2014 owner line not yet given",
+    "approved_at": "2026-12-03T05:59:18Z",
+    "contract_sha256": "3cf51dc94976ee3f377e93b1275e90b34e93bb598c0539aede6c1c48a1eb16af",
+    "test_collection": {
+      "manifest_sha256": "2a1018f9c590b37139c6090be6d238a3a30e01e4bc2165a8fbb7a33e3ff899e0",
+      "source_rev": "c8322e71c04bb91c99e4c496cd2419924c3bcdd0",
+      "collected": 318
+    }
+  }
+}
