@@ -29,6 +29,7 @@ import merge_lane_v5 as lane  # noqa: E402
 HEAD = "a" * 40
 OLDER = "b" * 40
 BASE = "c" * 40
+SLICE_SOURCE_REV = "8" * 40
 
 #: The provenance a slice verify record must carry: the frozen base lease's
 #: repo slug, slice id and contract sha256.
@@ -2364,3 +2365,194 @@ class GateAuthorityCompareDirectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- W4 lane half: a lease PR reaches the checker (OR-0015 re-cut) ----------
+
+LEASE_CONTRACT_BODY = {
+    "acceptance_criteria": [
+        {"id": "AC-001", "statement": "the sample slice does one thing",
+         "tests": ["tests/test_sample.py::test_one"], "verification": "test"},
+    ],
+    "authorization": {"human_gates": ["merge", "tag", "release", "deploy", "publish"],
+                      "not_authorized": ["merge", "tag", "release", "deploy", "publish"]},
+    "contract_version": "acdd/1",
+    "evidence_required": ["red", "green", "review"],
+    "id": "lease-sample",
+    "interfaces": [],
+    "outcome": {"observable_behavior": ["one thing"], "summary": "one thing"},
+    "risk": {"blast_radius": "none", "reasons": ["sample"], "tier": "medium"},
+    "scope": {"assigned_files": ["bundlebees_plugin/example.py"],
+              "prohibited": ["CHANGELOG.md"],
+              "read_only": [],
+              "test_files": ["tests/test_sample.py"]},
+    "source_rev": "9" * 40,
+    "tdd": {"applicable": True},
+    "title": "sample slice",
+    "verification": {"commands": ["python3 -m pytest -q"], "independent": True, "integration": True},
+}
+
+
+def lease_contract_sha():
+    body = {key: value for key, value in LEASE_CONTRACT_BODY.items() if key != "review"}
+    text = json.dumps(body, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def lease_pr_facts(**overrides):
+    """A lease PR measured by the lane: one added contract and one added lease."""
+    contract_sha = lease_contract_sha()
+    contract = dict(LEASE_CONTRACT_BODY)
+    contract["review"] = {"approved_at": "2026-12-02T00:00:00Z", "approved_by": "Kyle typed",
+                          "contract_sha256": contract_sha, "status": "approved"}
+    contract_path = ".rizzstack/contracts/%s.json" % contract_sha
+    lease = {
+        "branch": "feat/lease-sample", "contract_id": "lease-sample",
+        "contract_sha256": contract_sha,
+        "derived_from": {"approved_at": "2026-12-02T00:00:00Z", "approved_by": "Kyle typed",
+                         "contract": contract_path},
+        "id": "lease-sample", "lease_version": "rizzstack.lease/1",
+        "review": {"approved_at": "2026-12-02T00:00:00Z", "approved_by": "Kyle typed",
+                   "note": "frozen", "status": "frozen"},
+        "scope": LEASE_CONTRACT_BODY["scope"], "slice": "lease-sample",
+        "source_rev": LEASE_CONTRACT_BODY["source_rev"],
+    }
+    lease_path = ".rizzstack/leases/lease-sample.json"
+    block = {
+        "repo": "mojomast/example", "number": 101, "head": HEAD, "base": BASE,
+        "changed_paths": [contract_path, lease_path], "added": [contract_path, lease_path],
+        "deleted": [], "modified": [],
+        "contract_path": contract_path,
+        "contract_bytes": json.dumps(contract, sort_keys=True, indent=2),
+        "lease_path": lease_path,
+        "lease_bytes": json.dumps(lease, sort_keys=True, indent=2),
+        "owner_approval": {"state": "APPROVE", "at": HEAD, "review_id": 42},
+        "checks": {"lease_tamper": "success", "gate_authority": "success",
+                   "ci_gate": "success", "at": HEAD},
+        "host_review": {"state": "APPROVE", "at": HEAD, "login": "rizzstack-reviewer[bot]",
+                        "sources_complete": True},
+    }
+    block.update(overrides)
+    value = facts(lease_pr=block)
+    value["class"] = lane.LEASE_PR
+    value["pr"]["files"] = [contract_path, lease_path]
+    return value
+
+
+class _FakePreauth:
+    """Stand-in for scripts/preauth.py: records the check call, never signs."""
+
+    class PreauthRefused(Exception):
+        def __init__(self, reason):
+            self.reason = reason
+
+    def __init__(self):
+        self.calls = []
+
+    def check(self, data, signature, repo, base_rev, contract_sha256, tier, now, facts, is_ancestor):
+        document = json.loads(data.decode("utf-8"))
+        self.calls.append({"repo": repo, "base": base_rev, "contract": contract_sha256,
+                           "tier": tier, "facts": facts,
+                           "action": document.get("action_class")})
+        return {"ok": True, "contract_sha256": contract_sha256,
+                "envelope_id": document.get("id"), "reason": "preauth_ok"}
+
+
+def _store(action="merge_slice", contract=None, slice_id=None, source_rev=None):
+    contract = contract or PROVENANCE["contract_sha256"]
+    document = {"action_class": action, "id": "pa-1", "nonce": "n" * 32, "conditions": [],
+                "review": {"t3_reviewer_login": lane.REVIEWER_LOGIN},
+                "contracts": [{"repo": "mojomast/example", "contract_sha256": contract,
+                               "slice": slice_id or PROVENANCE["slice"],
+                               "source_rev": source_rev or SLICE_SOURCE_REV}]}
+    data = json.dumps(document, sort_keys=True).encode("utf-8")
+    return {"envelopes": [{"name": "e.json", "data": data, "signature": b"sig"}],
+            "ledger": {"revoked": [], "consumed": [], "nonces": {}, "attempts": {},
+                       "bees_in_flight": 0}}
+
+
+class LeasePrLaneTests(unittest.TestCase):
+    def setUp(self):
+        self.fake = _FakePreauth()
+        self._saved = lane.preauth
+        lane.preauth = self.fake
+
+    def tearDown(self):
+        lane.preauth = self._saved
+
+    def authorize(self, value, verdict, action="merge_slice"):
+        return lane.authorize_merge(verdict, value, _store(action), "mojomast/example", BASE,
+                                    None, lambda older, newer: True)
+
+    def test_a_lease_pr_reaches_the_checker_as_merge_lease_pr(self):
+        value = lease_pr_facts()
+        verdict = lane.decide(value)
+        self.assertTrue(verdict["merge"], verdict)
+        self.assertEqual(verdict["class"], lane.LEASE_PR)
+        decision = self.authorize(value, verdict, "merge_lease_pr")
+        self.assertTrue(decision["ok"], decision)
+        self.assertEqual(len(self.fake.calls), 1)
+        self.assertEqual(self.fake.calls[0]["contract"], lease_contract_sha())
+        self.assertEqual(self.fake.calls[0]["facts"]["lease_pr"]["head"], HEAD)
+        self.assertEqual(self.fake.calls[0]["tier"], verdict["tier"])
+
+    def test_any_other_non_slice_pr_still_refuses_contract_unknown(self):
+        value = facts()
+        verdict = {"merge": True, "class": lane.NON_SLICE, "tier": "T2", "head": HEAD}
+        decision = self.authorize(value, verdict)
+        self.assertFalse(decision["ok"])
+        self.assertEqual(decision["reason"], "preauth_contract_unknown")
+        self.assertEqual(self.fake.calls, [])
+
+    def test_an_unmeasured_lease_fact_refuses(self):
+        value = lease_pr_facts()
+        value["lease_pr"]["checks"] = {"lease_tamper": "success", "gate_authority": "success",
+                                       "ci_gate": "success", "at": OLDER}
+        verdict = lane.decide(value)
+        self.assertFalse(verdict["merge"])
+        self.assertEqual(verdict["reason"], "lease_pr_evidence_unproven")
+
+        value = lease_pr_facts(owner_approval={"state": "NONE", "at": HEAD, "review_id": 0})
+        verdict = lane.decide(value)
+        self.assertFalse(verdict["merge"])
+        self.assertEqual(verdict["reason"], "lease_pr_evidence_unproven")
+
+        value = lease_pr_facts(modified=["policy/preauth.md"])
+        verdict = lane.decide(value)
+        self.assertFalse(verdict["merge"])
+        self.assertEqual(verdict["reason"], "lease_pr_shape_invalid")
+
+    def test_one_use_is_recorded_exactly_once(self):
+        value = lease_pr_facts()
+        verdict = lane.decide(value)
+        recorded = []
+        saved = (lane.preauth_lock, lane.load_preauth_store, lane.measure_base_rev,
+                 lane.authorize_merge, lane.record_preauth_use)
+        lane.preauth_lock = lambda directory: __import__("contextlib").nullcontext(Path(directory))
+        lane.load_preauth_store = lambda directory: _store()
+        lane.measure_base_rev = lambda repo, base_ref: BASE
+        lane.authorize_merge = lambda *args, **kwargs: {"ok": True, "contract_sha256": lease_contract_sha(),
+                                                        "envelope_id": "fake"}
+        lane.record_preauth_use = lambda *args, **kwargs: recorded.append(args) or True
+        try:
+            args = types.SimpleNamespace(merge=True, repo=".", repo_slug="mojomast/example", pr=101)
+            import contextlib
+            with contextlib.ExitStack() as stack:
+                lane.preauthorize(verdict, value, {"base": {"ref": "main"}}, HEAD, args, None, stack)
+        finally:
+            (lane.preauth_lock, lane.load_preauth_store, lane.measure_base_rev,
+             lane.authorize_merge, lane.record_preauth_use) = saved
+        self.assertTrue(verdict["preauth"]["ok"])
+        self.assertEqual(len(recorded), 1)
+
+    def test_a_slice_still_takes_the_existing_merge_slice_path(self):
+        value = facts(verify={"records": [verify()], "compare": {},
+                              "provenance": dict(PROVENANCE, source_rev=SLICE_SOURCE_REV)})
+        value["class"] = lane.SLICE
+        value["lease_tamper"] = gate_record(tail="lease-tamper: class=slice TIER=T3\n")
+        verdict = lane.decide(value)
+        self.assertTrue(verdict["merge"], verdict)
+        self.assertEqual(verdict["class"], lane.SLICE)
+        decision = self.authorize(value, verdict)
+        self.assertTrue(decision["ok"], decision)
+        self.assertEqual(self.fake.calls[0]["contract"], PROVENANCE["contract_sha256"])
