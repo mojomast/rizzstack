@@ -56,7 +56,7 @@
     },
     {
       "id": "AC-005",
-      "statement": "The owner's approval exists as two separate records and the lane must not conflate them: (a) the frozen contract's review.approved_by/approved_at is the freeze-time approval of this exact sha256 \u2014 it carries the owner's line, is recorded when the contract is frozen, and must predate the lease PR head; it is not re-measured at that head; and (b) the exact-head merge approval is an owner APPROVE review whose commit_id is the PR head the lane is about to merge, measured at merge time. This exact-head requirement is checked by AC-005's own tests (test_owner_approval_must_be_at_the_exact_head, test_a_missing_owner_approval_refuses for the owner review; test_the_gate_checks_must_be_measured_at_the_head for the gate checks; test_the_host_verdict_must_be_an_approval_at_the_head and test_the_host_verdict_must_carry_complete_sources for the host verdict), and the lane-side measurement of those facts at the head is AC-009's. The lease's review.approved_by/approved_at and its derived_from.approved_by/approved_at must reproduce the contract's freeze-time record verbatim; they are not required to equal the merge review's timestamp, and a lease whose approval record differs from the contract's refuses envelope_lease_shape_invalid.",
+      "statement": "The owner's approval exists as two separate records and the lane must not conflate them: (a) the frozen contract's review.approved_by/approved_at is the freeze-time approval of this exact sha256 \u2014 it carries the owner's line, is recorded when the contract is frozen, and must predate the lease PR head; it is not re-measured at that head; and (b) the exact-head merge approval is an owner APPROVE review whose commit_id is the PR head the lane is about to merge, measured at merge time. This exact-head requirement is checked by AC-005's own tests (test_owner_approval_must_be_at_the_exact_head, test_a_missing_owner_approval_refuses for the owner review; test_the_gate_checks_must_be_measured_at_the_head for the gate checks; test_the_host_verdict_must_be_an_approval_at_the_head and test_the_host_verdict_must_carry_complete_sources for the host verdict), and the lane-side measurement of those facts at the head is AC-009's. The lease's review.approved_by/approved_at and its derived_from.approved_by/approved_at must reproduce the contract's freeze-time record verbatim; they are not required to equal the merge review's timestamp. The lane's freeze-time check is exactly that equality and nothing more: a lease whose approval record is missing, malformed, empty, still a non-empty placeholder, or differs from the contract's refuses envelope_lease_shape_invalid (the same equality AC-003's shape detector enforces). That check establishes consistency, not authenticity: both timestamps live in PR-authored files, so neither the lane nor the checker can establish from them when the owner approved. The merge gate is therefore the exact-head owner APPROVE review, which GitHub authenticates and which the lane re-measures at the head; the signed pre-authorisation that would authenticate a freeze-time approval is later work and is not claimed here.",
       "tests": [
         "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_owner_approval_must_be_at_the_exact_head",
         "tests/test_preauth_merge_lease.py::MergeLeasePrEvidenceTest::test_a_missing_owner_approval_refuses",
@@ -98,7 +98,7 @@
     },
     {
       "id": "AC-009",
-      "statement": "A PR whose changed paths are exactly one added contract and one added lease is classified lease_pr; decide() allows it only when the lease shape and the four measured facts hold at the head; authorize_merge calls preauth.check with action merge_lease_pr, the added contract's canonical hash, the gate's tier and the measured lease_pr fact block instead of refusing preauth_contract_unknown.",
+      "statement": "A PR whose changed paths are exactly one added contract and one added lease is classified lease_pr; decide() allows it only when the lease shape holds and all four facts it measures at the head hold: (1) an owner APPROVE review whose commit_id is that head; (2) every gate check green at that head; (3) those gate checks measured at that head rather than carried from an earlier run; and (4) a host APPROVE verdict at that head whose record carries complete sources. Any one of the four missing or measured elsewhere refuses; authorize_merge calls preauth.check with action merge_lease_pr, the added contract's canonical hash, the gate's tier and the measured lease_pr fact block instead of refusing preauth_contract_unknown.",
       "tests": [
         "tests/test_merge_lane_v5.py::LeasePrLaneTests::test_a_lease_pr_reaches_the_checker_as_merge_lease_pr",
         "tests/test_merge_lane_v5.py::LeasePrLaneTests::test_an_unmeasured_lease_fact_refuses"
@@ -259,10 +259,10 @@
   "review": {
     "status": "approved",
     "approved_by": "PENDING \u2014 owner line not yet given",
-    "approved_at": "2026-12-03T06:41:42Z",
-    "contract_sha256": "b2733ff2eb49721649316140fd0e3d24fa8b87e334c4b06d6ce64f2f40c94e3a",
+    "approved_at": "2026-12-03T06:47:19Z",
+    "contract_sha256": "2deef36428b35dc98fb149b1c663349cb601f6ae055506b5343ddb9739d37309",
     "test_collection": {
-      "manifest_sha256": "83fa121f7d401a015d3a77e20f70d7e031c0108871803a1fe00f258ee1c44745",
+      "manifest_sha256": "c0e9138d0571a957d82e53c8d2919e97a9abb6b17ae7a66a8e83b766d95eee0f",
       "source_rev": "96bb4857dc4be9d3de3644f95383db435acee872",
       "collected": 320
     }
