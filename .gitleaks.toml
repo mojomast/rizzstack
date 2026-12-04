@@ -1,0 +1,31 @@
+# gitleaks configuration for rizzstack.
+#
+# The default rule set stays in force; this file only adds one narrow allowlist.
+#
+# Signed test-collection manifests (`.rizzstack/collections/<sha256>.manifest.json`)
+# carry `test_fingerprints`: an object mapping each test file to the sha256 of
+# its bytes. These are public, deterministic digests, not credentials, but the
+# `generic-api-key` rule matches them as `test_x.py":"<64 hex>"`.
+#
+# The allowlist needs BOTH conditions:
+#   1. the file is a manifest under `.rizzstack/collections/` named by a 64-hex
+#      contract hash, and
+#   2. the matched text is exactly a fingerprint entry: a `test_*.py` key and a
+#      64-hex lowercase value.
+# Any other `generic-api-key` match in a manifest (a key in another field) is
+# still reported, as is every other rule, and every file outside that path.
+#
+# Recorded decision 2026-12-04 (rizzstack#90 OR-0116): allowlist now; a manifest
+# encoding that does not resemble a key is on the roadmap, so this can go.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+[rules.allowlist]
+description = "test-collection manifest fingerprints (sha256 of a test file), not secrets"
+condition = "AND"
+paths = ['''^\.rizzstack/collections/[0-9a-f]{64}\.manifest\.json$''']
+regexTarget = "match"
+regexes = ['''^test_[A-Za-z0-9_]+\.py":\s*"[0-9a-f]{64}"$''']
