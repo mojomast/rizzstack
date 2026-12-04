@@ -262,7 +262,7 @@
     "approved_at": "2026-12-03T11:49:52Z",
     "contract_sha256": "d1461c41980dc329a0122fa11666cf12938c6eb0b43a5a834997e499788175f7",
     "test_collection": {
-      "manifest_sha256": "f301eda9274bff5f96665372c4e4ea08efc409f4a8de4e43c9a3ddc1ac244ac0",
+      "manifest_sha256": "e531093283dec77a4f6785c0a3f1a029d54ffc0a45de889b3d83ade4539f74a1",
       "source_rev": "3a8b74e5810eed41f9dd01ae33a1b2a8245c2e8e",
       "collected": 320
     }
