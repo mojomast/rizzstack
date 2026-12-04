@@ -28,7 +28,7 @@ The owner made his choices in chat; **a choice in chat is not a typed owner line
 
 ## 3. Where work waits
 
-Measured from GitHub (**VERIFIED**): PRs created 2026-11-21…27 (pre) against 2026-11-28…12-03 (post), classified by title. The data is in `pr_stage_rows.json`, `stage_summary.json` and `contract_lifecycle.json`; the scripts are `stages.py` and `analyze.py`.
+Measured from GitHub (**VERIFIED**): PRs created 2026-11-21…27 (pre) against 2026-11-28…12-03 (post), classified by title. The data is in `pr_stage_rows.json`, `stage_summary.json` and `contract_lifecycle.json`, and the scripts are `stages.py` and `analyze.py`. All five are pinned in [`../EVIDENCE.md`](../EVIDENCE.md).
 
 | Kind | Opened pre (7 d) | Opened post (6 d) | Per day pre → post | Open→merge p50 / p90 (h), pre → post |
 |---|---|---|---|---|
@@ -36,6 +36,7 @@ Measured from GitHub (**VERIFIED**): PRs created 2026-11-21…27 (pre) against 2
 | feat/fix | 74 | 12 | 10.6 → 2.0 | 0.99 / 20.0 → 1.37 / 7.2 |
 | lease | 18 | 56 | 2.6 → 9.3 | 1.91 / 2.6 → 1.91 / 12.8 |
 | docs/chore | 141 | 17 | 20.1 → 2.8 | 0.45 / 9.7 → 0.78 / 11.5 |
+| other (titles matching none of the kinds above) | 124 | 7 | 17.7 → 1.2 | not computed |
 | **all** | 445 | 102 | 63.6 → 17.0 | 0.47 / 9.7 → 1.16 / 11.1 |
 
 Other changes between the windows:

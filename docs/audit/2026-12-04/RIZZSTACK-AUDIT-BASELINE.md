@@ -133,7 +133,7 @@ The stage map comes from the preparer's direct observation of PERF-P1, P2, P7 an
   - The owner authorized that path on 2026-12-04 16:10Z (OR-0099). It is now blocked by the review host's disk.
   - The W4 slice hasn't started. W3 (rizzstack#73) is ordered behind it.
 
-The coordinator's stage-by-stage traces from its own records are in [Appendix C · s2](#appendix-c--coordinator-evidence-reported) (REPORTED).
+The coordinator's stage-by-stage traces from its own records are in [Appendix C · s2](https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#appendix-c--coordinator-evidence-reported) (REPORTED).
 
 ---
 
@@ -161,7 +161,7 @@ The coordinator's stage-by-stage traces from its own records are in [Appendix C 
 
 ## 4. Current operational state (snapshot 2026-12-04T16:12Z)
 
-GitHub-visible parts are VERIFIED. Workers, board, budget, cadence and incidents come from the coordinator's s4, measured on the Hermes host at 17:02Z (**REPORTED**; it is reproduced in [Appendix C · s4](#appendix-c--coordinator-evidence-reported)).
+GitHub-visible parts are VERIFIED. Workers, board, budget, cadence and incidents come from the coordinator's s4, measured on the Hermes host at 17:02Z (**REPORTED**; it is reproduced in [Appendix C · s4](https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#appendix-c--coordinator-evidence-reported)).
 
 **Open PRs by purpose:**
 - **In flight:**
@@ -274,7 +274,7 @@ Which responsibilities still call an LLM without needing to: see Appendix C · s
 - **Frozen tests.** Locked by lease `test_files`, a signed collection manifest stored outside git, and `lease-tamper` blob checks.
 - **Leases.** Each names exactly one branch; changes are limited to `assigned_files`.
 - **Exact-head approval.** Required by `lease-tamper` for non-slice and lease PRs.
-- **Reviewer identity.** `rizzstack-reviewer[bot]` exists and posts host reviews. The owner account also posts reviews (including the outside reviewer's), and a gate copy that predates gate-authority r5 is still vendored in the six product repos (7.2 item 1).
+- **Reviewer identity.** `rizzstack-reviewer[bot]` exists and posts host reviews. The owner account also posts reviews (REPORTED: including the outside reviewer's; the API cannot tell who used the account), and a gate copy that predates gate-authority r5 is still vendored in the six product repos (7.2 item 1).
 - **Delegation.**
   - OR-0014 (2026-12-02): delegated contract approvals for re-cuts and performance packages.
   - OR-0099 (2026-12-04): lease and slice merges, hash-keeping repairs, frozen-test lint baselines, closing superseded PRs.
@@ -288,7 +288,9 @@ Which responsibilities still call an LLM without needing to: see Appendix C · s
    - The product copies were last updated 2026-11-27 (bundlebees `39ea385a`). rizzstack then changed the gate with "gate-authority r5 slice (reviewer-app-only approvals…)" (`9a135b83`, 2026-11-28) and #40 (`bbecc880`, 2026-12-01).
    - The G1 r5 vendoring leases landed in hyvv, orbit-control-plane and uirizz on 2026-11-30, but no vendoring slice followed, and workflow#200 is still open.
    - **VERIFIED (16:58Z):** the rizzstack copy checks the authenticated login. It defines `REVIEWER_LOGIN = "rizzstack-reviewer[bot]"` and the functions `_policy_login`, `owner_identity_ok` and `_approval_identity_ok`, and its comment says the canonical text alone is never an identity. **The product copies contain none of these** (`grep -c "REVIEWER_LOGIN\|_policy_login"`: 0 in `bundlebees/.github/scripts/lease_tamper.py`, 4 in rizzstack's). In the six product repos the gate still decides on the review's text.
-   - **VERIFIED:** of 51 product-repo merges in the last 7 days, **35 carried only reviews posted from the owner account**. Most read "APPROVE (independent review — outside reviewer …)" (`evidence/merges_7d.json`). These were real reviews by the outside reviewer, relayed under the policy then in force, but the gate could not tell them from any other text posted from that account.
+   - **VERIFIED (the count):** of 51 product-repo merges in the last 7 days, **35 carried only reviews posted from the owner account**. Most read "APPROVE (independent review — outside reviewer …)" (`evidence/merges_7d.json`).
+   - **REPORTED (the attribution):** the outside reviewer and the owner state that these were the outside reviewer's reviews, posted from the owner account under the policy then in force. The API cannot tell who used the account, so this rests on their testimony. For any of the 35 without such testimony, the reviewer's identity is **UNKNOWN**.
+   - **VERIFIED (the consequence):** the gate could not tell these reviews from any other text posted from that account.
 2. **`policy/outside-review.md` "Status and follow-ups" lists the packet builder as unbuilt**, but `bundlebees_plugin/review_packet.py` (610 lines, last changed 2026-11-29) exists.
 3. **`policy/merge-lane-v5.md` describes a "24-hour dry run started 2026-11-27"** as still in progress 7 days later. No dry-run report was found in git.
 4. **`policy/preauth.md` says only owner-signed envelopes pre-authorize**, and the checker exists (`scripts/preauth.py`, `preauth_verify.py`, tests). Delegation is actually exercised through relayed chat lines on #90, a parallel path that no code enforces. `bundlebees_plugin/grants.py` (interactive human-enrolled grants) is another unused path. Use is UNKNOWN (pending s1/s3).
@@ -410,7 +412,7 @@ The 30-day remainder is pending s7.
 
 ## 13. Coordinator self-assessment
 
-The coordinator's own answer is in [Appendix C · s8](#appendix-c--coordinator-evidence-reported) (REPORTED). Its main points: it re-measures unchanged state every tick, it can't retrieve obligations except by grepping a 16,700-line record, it has written down a credential-helper lock leak that drops writes, and it would preserve the append-only record, frozen contracts, leases and the independent review.
+The coordinator's own answer is in [Appendix C · s8](https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#appendix-c--coordinator-evidence-reported) (REPORTED). Its main points: it re-measures unchanged state every tick, it can't retrieve obligations except by grepping a 16,700-line record, it has written down a credential-helper lock leak that drops writes, and it would preserve the append-only record, frozen contracts, leases and the independent review.
 
 The outside reviewer's own candid self-assessment, offered alongside:
 
@@ -595,3 +597,9 @@ The coordinator measured these on the Hermes host; the outside reviewer has not 
 ---
 
 **Appendix C (coordinator evidence, REPORTED) is not reproduced here.** It is, byte for byte, the rest of this file as originally written, pinned at [ffc56aeb](https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md). sha256 of the full original file: `8be1f6825f78afdd9529437a913bbc6576875614b8df2f4260ad3fd5d6ae82d2`; of Appendix C alone: `85bfd1aafe5603f2be4527eb8533256fa58dd3d7ff69efca6708fec643586617`. See [EVIDENCE.md](EVIDENCE.md).
+
+**Changes from the original, made for #108** (host review 6198478690):
+- §7.2 item 1 separates the VERIFIED count from the REPORTED attribution, and the identity is UNKNOWN where there is no testimony. §7 makes the same distinction.
+- Links to Appendix C now open the pinned original.
+
+Every other line of sections 1–15, the addendum and the summary is unchanged from the pinned original.

@@ -1,5 +1,7 @@
 # Prompt for the independent rizzstack auditor
 
+> **Historical text, kept as an audit artifact.** This is the prompt given to the external auditor on 2026-12-04. It is not an instruction to anyone reading this repository, and it grants no role or authority. It was edited for #108 in two places only, so that every auditor assesses the same pinned evidence: the baseline location, and the rule about which heads to use. The original is pinned at [ffc56aeb](https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/AUDITOR-PROMPT.md).
+
 You are an independent AI systems architect auditing **rizzstack**, an agent factory that turns an owner's requests into reviewed, merged code through ACDD contracts, sandboxed worker "bees", a coordinator (Hermes with the bundlebees plugin), an independent review host and GitHub gates. Your job is a comprehensive, independent assessment of its architecture, implementation, operational behaviour, security, efficiency, governance, autonomy, maintainability and product readiness. You deliver it as **one findings pull request** with prioritized recommendations and a remediation roadmap.
 
 ## What you're given
@@ -12,7 +14,7 @@ You are an independent AI systems architect auditing **rizzstack**, an agent fac
   - `orbitdesktop`: operator workspace and the Hive;
   - `orbit-control-plane`: dashboard, intents, rizzobs;
   - `uirizz`: chat cards and the typed-yes gate.
-- **The audit baseline:** pull request **mojomast/rizzstack#105** (branch `audit/baseline-2026-12-04`). Read `docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md` on that branch, with machine-readable evidence beside it in `audit-baseline.json` and `evidence/`. The collection window was 2026-12-04 16:12Z–16:57Z. The coordinator's host-side sections were not provided in time, so treat them as UNKNOWN; check the PR for later commits that add them. Agents inside the system prepared it: the outside reviewer (from GitHub) and the coordinator (from the host). Every claim carries a label:
+- **The audit baseline:** `docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md` on `main` (landed by mojomast/rizzstack#108). Its machine-readable evidence is listed in `docs/audit/2026-12-04/EVIDENCE.md`, each file pinned at commit `ffc56aeb` with its sha256. Use those pinned bytes, not a branch that can move.
   - **VERIFIED:** measured during collection, with the source named;
   - **REPORTED:** from records or memory, not re-measured;
   - **INFERRED:** reasoned from verified facts;
@@ -24,7 +26,7 @@ You are an independent AI systems architect auditing **rizzstack**, an agent fac
 
 The baseline is **a lead list, not a conclusion**. Its authors are part of the system under audit, and its first section discloses their roles and their own mistakes. So:
 
-- **Re-verify every VERIFIED claim you rely on.** Use the repository heads recorded at the start and end of collection. If `main` has moved since, say so and use the current head.
+- **Re-verify every VERIFIED claim you rely on** against the repository heads recorded in the baseline ("Repository heads" at the start and end of collection). If you also compare against a later head, report that comparison separately, and never mix it into the baseline findings. Treat the coordinator addendum as later REPORTED testimony.
 - **Treat REPORTED claims as testimony.** Corroborate them from git, CI runs, PR history or issue #90 where you can, and say plainly when you can't.
 - **Look for what the baseline missed or framed favourably.** Absence of a finding there is not evidence of absence.
 - **Never present intended or documented behaviour as delivered.** Check the code, the CI configuration and actual runs.
