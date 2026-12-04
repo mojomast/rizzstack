@@ -485,7 +485,7 @@ Sources: `rizzstack/codemap/gaps.md` on `main` (gaps 1–17, VERIFIED), the refr
 
 ## Executive summary
 
-**Ten most significant weaknesses**
+**Most significant weaknesses** (the first two were added from the coordinator's s4 after first publication)
 0a. **Silent failure in production:** Rails ingest has exited 3 on every run for five days with no alert; the timer shows `active` (REPORTED, s4).
 0b. **The machinery that would make the factory autonomous is switched off:** dispatch-beat, auto-merge-v5 and the lane dry run are among 12 disabled jobs; the dry run stopped logging 2026-11-28; 0 of 37 ready board cards are dispatchable (REPORTED, s4).
 1. Throughput collapsed after governance hardening: 30–122 merges a day before 2026-11-28, 7–15 a day after (VERIFIED).
