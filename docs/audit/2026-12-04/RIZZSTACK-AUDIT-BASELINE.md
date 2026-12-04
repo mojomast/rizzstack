@@ -161,7 +161,7 @@ Pending coordinator evidence (OR-0100 s2): the stage-by-stage records for these 
 
 ## 4. Current operational state (snapshot 2026-12-04T16:12Z)
 
-GitHub-visible parts are VERIFIED. Workers, board, budget, cadence and incidents are **pending coordinator evidence (OR-0100 s4)**.
+GitHub-visible parts are VERIFIED. Workers, board, budget, cadence and incidents come from the coordinator's s4, measured on the Hermes host at 17:02Z (**REPORTED**; it is reproduced in [Appendix C · s4](#appendix-c--coordinator-evidence-reported)).
 
 **Open PRs by purpose:**
 - **In flight:**
@@ -402,6 +402,8 @@ The 30-day remainder is pending s7.
 | 2026-12-04 10:41–11:53 | P7 fix rounds opened on unleased branches (#365, #366) | Verify opens PRs on the attempt's branch; the lease names one branch | Host review plus outside reviewer | Manual: moved onto the leased branch | None | Yes (§7.2 item 5) |
 | 2026-12-04 ~16:10 | **Review host out of disk**: every review refused (`less than 1500 MiB free`) | Host disk exhaustion | Coordinator | Not recovered at start of evidence collection; owner notified 16:20Z | None | Yes |
 | 2026-12-04 | A coordinator PR body (rizzstack#101) contained a home-directory path in a public repo | Agent-written body | Outside reviewer | Redacted by hand | None | Yes: no mechanical check on PR bodies (INFERRED) |
+| 2026-11-29 21:00 → ongoing | **Rails ingest has failed every run for five days, and nothing alerted.** The timer fires every 15 min and the unit exits 3 with `source_gap` on the `bundlebees` source; 288 failed runs in 3 days; that source's spine hasn't advanced (REPORTED, s4) | UNKNOWN (`source_gap` on one source) | **Not detected** until the audit snapshot. Timer state shows `active` | No | UNKNOWN | Yes: no alert on a unit that fails repeatedly |
+| 2026-11-28 14:05 → ongoing | **Merge lane v5 dry run stopped logging**; no decision in 6 days (REPORTED, s4). 12 scheduled jobs disabled, including dispatch-beat, auto-merge-v5 and the lane dry run and its watchdog | UNKNOWN | Not detected until asked (OR-0097) | No | — | Yes |
 | 2026-12-03 overnight | The outside reviewer's interactive question stalled scheduled checks for 2 h 39 min | Agent asked a blocking question while unattended | Owner | Manual | — | Mitigated by practice only |
 
 ---
@@ -484,6 +486,8 @@ Sources: `rizzstack/codemap/gaps.md` on `main` (gaps 1–17, VERIFIED), the refr
 ## Executive summary
 
 **Ten most significant weaknesses**
+0a. **Silent failure in production:** Rails ingest has exited 3 on every run for five days with no alert; the timer shows `active` (REPORTED, s4).
+0b. **The machinery that would make the factory autonomous is switched off:** dispatch-beat, auto-merge-v5 and the lane dry run are among 12 disabled jobs; the dry run stopped logging 2026-11-28; 0 of 37 ready board cards are dispatchable (REPORTED, s4).
 1. Throughput collapsed after governance hardening: 30–122 merges a day before 2026-11-28, 7–15 a day after (VERIFIED).
 2. No autonomous merge path is live. Merge lane v5 has been in dry run for 7 days (VERIFIED).
 3. Unbounded review and revision loops: P7 had 19 contract revisions, and the host requested changes more often than it approved, 52 to 46 in 7 days (VERIFIED).
@@ -556,3 +560,43 @@ Sources: `rizzstack/codemap/gaps.md` on `main` (gaps 1–17, VERIFIED), the refr
 | orbit-control-plane | `6d62b3c4496d32b6a5f9a1df899a5991bafad093` |
 | uirizz | `f48417d067fb5f85c98b5b70e6c6173ab0d0357c` |
 
+
+
+---
+
+## Appendix C — coordinator evidence (REPORTED)
+
+Posted by the coordinator on rizzstack#90 in answer to OR-0100. Reproduced as posted, after a sanitization check (no host names, IPs or private paths found). The outside reviewer has not re-measured these figures.
+
+### s4 · state snapshot (comment 7418350243, 2026-12-04T17:02:59Z)
+
+DONE — s4, state snapshot at 2026-12-04T17:02Z. Every number below was measured on the Hermes host just now; UNKNOWN where I could not measure. No fixes, no dispatches.
+
+**Workers.** Launcher `0.1.19+g6602f0a`, `max_concurrent 12`, **active 1, queued 0** — 8% utilisation. The single active attempt belongs to another campaign (game-track, `bees/r124-gale-aerie-reach`), not rizzstack. Launcher retained attempt records: 200 total (its ring buffer); the 15 most recent are 14 `succeeded` + 1 `running`, none failed. **No rizzstack bee is running or queued.**
+
+**Board** (`kanban.db`, 98 tasks): done 40, ready 37, todo 9, blocked 7, review 5. Rizzstack-tagged: done 9, ready 13, todo 2, blocked 5, review 1. **Ready vs dispatchable: 0 of the 37 ready cards are dispatchable by the beat** — the rizzstack-dispatch-beat cron is disabled, and every rizzstack card still needs a frozen contract+lease before a bee may take it.
+
+**Pending owner decisions / approvals (7).** (1) W4 contract hash `34d79040…` typed approval; (2) the allowed-signers public key line for W4; (3) Feature A GitHub connection decision; (4) merge-lane v5 canary yes; (5) #363 blocker 1 (page-fact validation) — carded, needs its own contract; (6) review-host disk, raised with you by the outside reviewer; (7) rizzstack#104 `policy/**` needs your line after its host review.
+
+**Blocked chains, by root cause.**
+- *Owner gate*: W4 preauth/lease-shape (`t_dc25b86f`), PERF-P6 bounded wake adapter (`t_aaf157eb`), PERF-P7 ingest semantics (`t_413f1ca6` — its in-lease fix landed this tick).
+- *Gate code / vendoring*: W3 owner-comment approvals (`t_0c1113bc`), W1c merge-lane gate authority (`t_5700e5be`), gate-authority startup_failure (`t_d6f05547`).
+- *Coverage gap*: PERF-P8 config-byte coverage (`t_860e85a4`).
+Five of the seven are the same shape: a T3 change waiting on a review that cannot run, or on an owner line.
+
+**Stale.** Leases/contracts in tree: `perf-p7-ingest-semantics` (frozen 08:23Z today), `preauth-merge-lane-pr` (frozen 12-02, still awaiting your hash), `gate-authority-vendor-g1`, `review-calibration`, `pr-triage`, `app-identity-r2`, `board-plan-sync`. **12 scheduled jobs are disabled**, including the three that would do the work: dispatch-beat, auto-merge-v5, lane-v5-dry-run/watchdog.
+
+**Campaigns.** `rizzstack-reliability-2026-11` (record file, still open) and the game-track campaign that owns the worker.
+
+**Budget.** Go key **20.0% of the monthly allowance** (resets 2026-12-22T18:47Z), rolling 2%, weekly 30%, measured 16:45Z by the refresh job. 60 points of headroom under the 80% dispatch stop.
+
+**Scheduled jobs enabled (9).** rizz-daily-digest `0 9 * * *`; usage-ledger-refresh 120m; rizzstack-kanban-guard 30m; owner-gate-watch 5m; rizzstack-rails-backfill 10m; rizzstack-status-2h 120m; rizzstack-attempt-drift 10m; go-key-budget-refresh 10m; coordinator tick 15m.
+
+**Open incidents (3).**
+1. **Review host out of disk** — every new review refused with `less than 1500 MiB free` as of the last tick; an uncached review request is running as I write this and I will report whether it came back.
+2. **Rails ingest has been dead for five days and nothing alerts.** `bundlebees-rails-ingest.timer` fires every 15 min and the unit **exits 3 every time** with `{"bundlebees": {"ok": false, "error": {"code": "source_gap"}}}`; the `launcher` and `outbox` sources are healthy. 288 failed runs in the last 3 days; first observed failure 2026-11-29T21:00Z. The ledger is 2.27 GB and its bundlebees spine has not advanced since then. Timer state says `active`, which is why nobody saw it.
+3. **Merge-lane v5 dry run stopped logging on 2026-11-28T14:05Z** — no decision in six days (detail in my OR-0097 reply).
+
+**Channel.** Cursor was `OR-0096` at the start of this tick; `OR-0097…OR-0101` arrived since and are being processed now (0097, 0098, 0099, 0101 replies plus this s-series). Nothing older is unprocessed.
+
+s1 follows immediately; s2/s3/s5–s9 next ticks unless you want them sooner.
