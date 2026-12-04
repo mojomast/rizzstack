@@ -1,0 +1,3734 @@
+{
+  "audit_date": "2026-12-04",
+  "findings": [
+    {
+      "id": "RZ-01",
+      "title": "Reviewer identity is enforced unevenly",
+      "severity": "high",
+      "area": "Governance",
+      "evidence": [
+        {
+          "description": "Umbrella identity and selector",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/.github/scripts/lease_tamper.py#L330"
+        },
+        {
+          "description": "Product selector",
+          "reference": "https://github.com/mojomast/workflow/blob/428674cbcf162cac4cff69e048950be63b03a9bb/.github/scripts/lease_tamper.py#L383"
+        },
+        {
+          "description": "Per-PR review IDs and SHAs",
+          "reference": "findings.json"
+        }
+      ],
+      "recommendation": "Ship one pinned gate implementation with compatibility and drift checks. Verify review and owner identity, wrong-head and rejection handling, qualified carry-forward, protected-path treatment and frozen lease scope in each repository. Screen all 51 records and independently re-review control-sensitive changes where the historical receipt cannot establish reviewer provenance. Keep a disposition for the remainder.",
+      "effort": "M",
+      "blocks_autonomy": true,
+      "label": "VERIFIED"
+    },
+    {
+      "id": "RZ-02",
+      "title": "Scheduler liveness hid stale operational data",
+      "severity": "high",
+      "area": "Operations",
+      "evidence": [
+        {
+          "description": "Coordinator snapshot",
+          "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7418350243"
+        },
+        {
+          "description": "Merge-lane report",
+          "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7418419496"
+        },
+        {
+          "description": "Rails documentation",
+          "reference": "https://github.com/mojomast/bundlebees/blob/cb8ba67d499d7afad4453a64a6c6af83e1e72aa7/docs/RAILS.md"
+        }
+      ],
+      "recommendation": "Preserve the current ledger, identify the source gap, and recover with bounded, idempotent reconciliation. Expose last successful ingest and per-source freshness in the existing operational view. Prove the alert triggers on stalled progress and exercise repeated delivery and recovery on a sanitized copy.",
+      "effort": "M",
+      "blocks_autonomy": true,
+      "label": "REPORTED"
+    },
+    {
+      "id": "RZ-03",
+      "title": "Shared posting identity limits authorization provenance",
+      "severity": "high",
+      "area": "Security and authorization",
+      "evidence": [
+        {
+          "description": "Identities and documented scopes",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/identities.md#L25"
+        },
+        {
+          "description": "OR-0099",
+          "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7417019937"
+        },
+        {
+          "description": "Signed preauthorization",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/preauth.md"
+        },
+        {
+          "description": "Merge lane",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/merge-lane-v5.md"
+        }
+      ],
+      "recommendation": "Use the owner account for bound owner decisions and the reviewer app for attributable review receipts. Require a separate, explicitly bounded delegation or signed envelope where the approved policy permits one. Record app identity, PR/head, policy version, decision and expiry in an auditable receipt. Verify refusal on revoked, stale and conflicting evidence with defensive tests.",
+      "effort": "M",
+      "blocks_autonomy": true,
+      "label": "VERIFIED"
+    },
+    {
+      "id": "RZ-05",
+      "title": "Integration works, but unattended operation is unproven",
+      "severity": "high",
+      "area": "Autonomy and reliability",
+      "evidence": [
+        {
+          "description": "Merged #364",
+          "reference": "https://github.com/mojomast/bundlebees/pull/364"
+        },
+        {
+          "description": "P7 #363",
+          "reference": "https://github.com/mojomast/bundlebees/pull/363"
+        },
+        {
+          "description": "Workflow #206",
+          "reference": "https://github.com/mojomast/workflow/pull/206"
+        },
+        {
+          "description": "W3 #73",
+          "reference": "https://github.com/mojomast/rizzstack/pull/73"
+        },
+        {
+          "description": "Parked #102",
+          "reference": "https://github.com/mojomast/rizzstack/pull/102"
+        },
+        {
+          "description": "OR-0095",
+          "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7416655462"
+        }
+      ],
+      "recommendation": "Identify the exact active modes and queue owners. Demonstrate dry-run decisions and durable receipts through restart, transient upstream outage and repeated delivery before a small authorized write canary. Automate only classes already delegated, preserve owner and deploy gates, and record whether each action was automatic, relayed, or human-executed.",
+      "effort": "L",
+      "blocks_autonomy": true,
+      "label": "INFERRED"
+    },
+    {
+      "id": "RZ-06",
+      "title": "Runtime provenance is insufficient for a repeatable install",
+      "severity": "high",
+      "area": "Maintainability and supply chain",
+      "evidence": [
+        {
+          "description": "Pinned code-map gaps",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/codemap/gaps.md#L20"
+        },
+        {
+          "description": "Workflow #162",
+          "reference": "https://github.com/mojomast/workflow/pull/162"
+        },
+        {
+          "description": "Four-repo acceptance",
+          "reference": "https://github.com/mojomast/workflow/blob/428674cbcf162cac4cff69e048950be63b03a9bb/.github/workflows/rails-acceptance.yml"
+        },
+        {
+          "description": "Coordinator inventory",
+          "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7418390464"
+        }
+      ],
+      "recommendation": "Version the supported installer, record a component and policy manifest, and verify checksums and identity bindings at startup. Package source-controlled wrappers and timer definitions through existing release paths. Run a clean install and rollback with synthetic fixtures, nonprivileged defaults and a backup restore. Report only sanitized origin and health data.",
+      "effort": "L",
+      "blocks_autonomy": true,
+      "label": "INFERRED"
+    },
+    {
+      "id": "RZ-07",
+      "title": "Base-owned gate evidence needs an availability check",
+      "severity": "high",
+      "area": "CI and governance",
+      "evidence": [
+        {
+          "description": "Trusted-base workflow",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/.github/workflows/gate-authority.yml"
+        },
+        {
+          "description": "Startup failure",
+          "reference": "https://github.com/mojomast/rizzstack/actions/runs/47114054445"
+        },
+        {
+          "description": "Successful run",
+          "reference": "https://github.com/mojomast/rizzstack/actions/runs/47219491357"
+        },
+        {
+          "description": "Later gate-step failure",
+          "reference": "https://github.com/mojomast/rizzstack/actions/runs/47381830727"
+        }
+      ],
+      "recommendation": "Track absence, provider failure and policy rejection separately. On an observed PR head demonstrate a decision linked to base and head SHAs and exact required jobs. Canary the gate rollout through the existing protected process and document provider policy as part of deployment parity. Retain failure-closed behavior.",
+      "effort": "M",
+      "blocks_autonomy": true,
+      "label": "VERIFIED"
+    },
+    {
+      "id": "RZ-04",
+      "title": "The throughput drop is real and causally unresolved",
+      "severity": "medium",
+      "area": "Efficiency",
+      "evidence": [
+        {
+          "description": "Independent daily series and methods",
+          "reference": "findings.json"
+        },
+        {
+          "description": "Baseline data",
+          "reference": "https://github.com/mojomast/rizzstack/blob/6c14b13acfb287e4a7f77cc40666965479342734/docs/audit/2026-12-04/evidence/pr_metrics.json"
+        },
+        {
+          "description": "Dated rollout",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/merge-lane-v5.md#L3"
+        }
+      ],
+      "recommendation": "Measure task arrivals and completions by work type and risk. Join wait durations and costs to attempt, PR and head SHA. Use comparable work cohorts and policy exposure before concluding where to remove friction. Publish sample size and missing stage coverage.",
+      "effort": "M",
+      "blocks_autonomy": false,
+      "label": "VERIFIED"
+    },
+    {
+      "id": "RZ-08",
+      "title": "CI exercises components more strongly than release invariants",
+      "severity": "medium",
+      "area": "Testing",
+      "evidence": [
+        {
+          "description": "Oracle lock and shard setup",
+          "reference": "https://github.com/mojomast/bundlebees/blob/cb8ba67d499d7afad4453a64a6c6af83e1e72aa7/.github/workflows/ci.yml#L106"
+        },
+        {
+          "description": "Cross-repository acceptance",
+          "reference": "https://github.com/mojomast/workflow/blob/428674cbcf162cac4cff69e048950be63b03a9bb/.github/workflows/rails-acceptance.yml"
+        },
+        {
+          "description": "Exact-head check runs",
+          "reference": "findings.json"
+        }
+      ],
+      "recommendation": "Add release acceptance for seven-repo gate parity, app identity and exact-head receipt, plus a pinned-stack end-to-end check for restart, replay and absent or delayed sources. Reuse the current Rails tuple and local sandbox tests. Publish counts by platform, failures and skips from CI artifacts so that environment failures are distinguishable from regressions.",
+      "effort": "M",
+      "blocks_autonomy": true,
+      "label": "VERIFIED"
+    },
+    {
+      "id": "RZ-09",
+      "title": "Product surfaces can report a view without proving execution",
+      "severity": "medium",
+      "area": "Product readiness and UX",
+      "evidence": [
+        {
+          "description": "Hive host and grants",
+          "reference": "https://github.com/mojomast/orbitdesktop/blob/dc496ada244be3770b82b395c7732ed9eb499768/src/hive-host.ts#L62"
+        },
+        {
+          "description": "Control Plane API",
+          "reference": "https://github.com/mojomast/orbit-control-plane/blob/6d62b3c4496d32b6a5f9a1df899a5991bafad093/API.md#L58"
+        },
+        {
+          "description": "Uirizz action gate",
+          "reference": "https://github.com/mojomast/uirizz/blob/f48417d067fb5f85c98b5b70e6c6173ab0d0357c/uirizz_plugin/gate.py#L655"
+        },
+        {
+          "description": "OR-0096",
+          "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7416695445"
+        }
+      ],
+      "recommendation": "Show source timestamp, stale state, active runtime revision, refusal reason and next human decision in one existing Orbit surface. Keep action authorization in the existing gates. Run a disposable onboarding and blocked-task walkthrough covering review, approval, interruption, status and recovery. Evaluate consolidation only against working interfaces.",
+      "effort": "M",
+      "blocks_autonomy": false,
+      "label": "INFERRED"
+    },
+    {
+      "id": "RZ-10",
+      "title": "Retry and review churn lack joined cost evidence",
+      "severity": "medium",
+      "area": "Efficiency and reliability",
+      "evidence": [
+        {
+          "description": "P7 commits and review history",
+          "reference": "https://github.com/mojomast/bundlebees/pull/363/commits"
+        },
+        {
+          "description": "Warm-latency harness",
+          "reference": "https://github.com/mojomast/workflow/pull/205"
+        },
+        {
+          "description": "Baseline review cohort",
+          "reference": "https://github.com/mojomast/rizzstack/blob/6c14b13acfb287e4a7f77cc40666965479342734/docs/audit/2026-12-04/evidence/host_reviews_7d.json"
+        }
+      ],
+      "recommendation": "Put a bounded budget on repeated rounds and surface continuation as an explicit decision. Record verdict, failed acceptance criterion, phase timestamps and attempt correlation in the existing Rails receipts. Compare per-task cost and stage latency with sample sizes before expanding polling or adding an inference step.",
+      "effort": "M",
+      "blocks_autonomy": false,
+      "label": "INFERRED"
+    },
+    {
+      "id": "RZ-11",
+      "title": "Duplication and large entry points increase change cost",
+      "severity": "medium",
+      "area": "Architecture and maintenance",
+      "evidence": [
+        {
+          "description": "Bundlebees CLI",
+          "reference": "https://github.com/mojomast/bundlebees/blob/cb8ba67d499d7afad4453a64a6c6af83e1e72aa7/bundlebees_plugin/cli.py#L762"
+        },
+        {
+          "description": "Orbit legacy launcher guard",
+          "reference": "https://github.com/mojomast/orbitdesktop/blob/dc496da244be3770b82b395c7732ed9eb499768/.github/workflows/test.yml#L76"
+        },
+        {
+          "description": "Code-map gaps",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/codemap/gaps.md"
+        },
+        {
+          "description": "Outside-review policy",
+          "reference": "https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/outside-review.md"
+        }
+      ],
+      "recommendation": "Give each durable function one owner and use a pinned distribution or explicit compatibility contract for consumers. Measure runtime usage before deleting legacy code. First remove drift-prone distribution, then split the CLI only along existing command/lifecycle boundaries that have tests.",
+      "effort": "M",
+      "blocks_autonomy": false,
+      "label": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "collection": {
+      "source": "GitHub REST API and local clones",
+      "start_30d_utc": "2026-11-04T16:12:13Z",
+      "start_7d_utc": "2026-11-27T16:12:13Z",
+      "end_exclusive_utc": "2026-12-04T16:12:13Z",
+      "pagination": "Union REST pulls state=all sorted by created, and state=closed sorted by updated, stopping after timestamp falls before the earliest interval. Dedupe by repository and PR number. Filter final REST base.ref to main for comparable main totals. Intermediate branch targets are included only in the explicit all-target comparison.",
+      "review_attribution": "REST pull reviews submitted by merge time. Owner-only means every submitted review came from the owner login. Independent text matches the canonical first-line prefix; the posting login comes from the GitHub actor field. Dismissed rows do not qualify as approvals. App on final head uses review commit_id. Review author or merger login does not establish the operator, automation, effective gate decision or approval carry.",
+      "baseline_pr": "https://github.com/mojomast/rizzstack/pull/105/commits",
+      "baseline_initial_head": "6c14b13acfb287e4a7f77cc40666965479342734",
+      "baseline_s4_snapshot_head": "3dab0e1051fb5d9af98f145098e03c1bc25bf692"
+    },
+    "repositories": {
+      "rizzstack": {
+        "main_sha": "907f894a8a5f89d664c5cb66b79f8ab58f4afc05",
+        "check_runs": [
+          {
+            "name": "ci-gate",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/rizzstack/actions/runs/47229765580/job/144693910878",
+            "started_at": "2026-12-03T23:43:16Z",
+            "completed_at": "2026-12-03T23:43:27Z"
+          },
+          {
+            "name": "workflow hygiene",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/rizzstack/actions/runs/47229765580/job/144693449050",
+            "started_at": "2026-12-03T23:42:22Z",
+            "completed_at": "2026-12-03T23:43:12Z"
+          },
+          {
+            "name": "owner-held",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/rizzstack/actions/runs/47229765580/job/144693448944",
+            "started_at": "2026-12-03T23:42:22Z",
+            "completed_at": "2026-12-03T23:42:27Z"
+          },
+          {
+            "name": "lease-tamper",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/rizzstack/actions/runs/47229765580/job/144693448943",
+            "started_at": "2026-12-03T23:42:22Z",
+            "completed_at": "2026-12-03T23:43:07Z"
+          },
+          {
+            "name": "gitleaks",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/rizzstack/actions/runs/47229765580/job/144693448617",
+            "started_at": "2026-12-03T23:42:23Z",
+            "completed_at": "2026-12-03T23:42:36Z"
+          }
+        ],
+        "check_run_count": 5,
+        "main_required_checks": [
+          "ci-gate",
+          "gitleaks",
+          "gate-authority"
+        ]
+      },
+      "workflow": {
+        "main_sha": "428674cbcf162cac4cff69e048950be63b03a9bb",
+        "check_runs": [
+          {
+            "name": "pr-summary-comment",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47373368342/job/145181904088",
+            "started_at": "2026-12-04T16:12:45Z",
+            "completed_at": "2026-12-04T16:12:48Z"
+          },
+          {
+            "name": "pr-summary-comment",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47275885062/job/144849399632",
+            "started_at": "2026-12-04T05:42:52Z",
+            "completed_at": "2026-12-04T05:42:59Z"
+          },
+          {
+            "name": "pr-summary-comment",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47270149711/job/144830489333",
+            "started_at": "2026-12-04T04:56:12Z",
+            "completed_at": "2026-12-04T04:56:16Z"
+          },
+          {
+            "name": "pr-summary-comment",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47270118244/job/144830385702",
+            "started_at": "2026-12-04T04:55:55Z",
+            "completed_at": "2026-12-04T04:55:58Z"
+          },
+          {
+            "name": "ci-gate",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144382723944",
+            "started_at": "2026-12-03T15:47:45Z",
+            "completed_at": "2026-12-03T15:47:52Z"
+          },
+          {
+            "name": "bee-ci/reference",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144382612641",
+            "started_at": "2026-12-03T15:47:37Z",
+            "completed_at": "2026-12-03T15:47:42Z"
+          },
+          {
+            "name": "bee-ci/project-state",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381956222",
+            "started_at": "2026-12-03T15:46:42Z",
+            "completed_at": "2026-12-03T15:46:48Z"
+          },
+          {
+            "name": "bee-ci/secret-scan",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381799058",
+            "started_at": "2026-12-03T15:46:28Z",
+            "completed_at": "2026-12-03T15:46:31Z"
+          },
+          {
+            "name": "hermes-bees helpers (Python)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665524",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:30Z"
+          },
+          {
+            "name": "hermes-bees helpers (Windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665486",
+            "started_at": "2026-12-03T15:46:18Z",
+            "completed_at": "2026-12-03T15:46:49Z"
+          },
+          {
+            "name": "brief schemas (required)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665341",
+            "started_at": "2026-12-03T15:46:18Z",
+            "completed_at": "2026-12-03T15:46:32Z"
+          },
+          {
+            "name": "owner-held",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665225",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:23Z"
+          },
+          {
+            "name": "return manifest protocol (required)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665198",
+            "started_at": "2026-12-03T15:46:18Z",
+            "completed_at": "2026-12-03T15:46:34Z"
+          },
+          {
+            "name": "lease-tamper",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665192",
+            "started_at": "2026-12-03T15:46:18Z",
+            "completed_at": "2026-12-03T15:47:00Z"
+          },
+          {
+            "name": "cold-start acceptance (light, offline worker)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665139",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:59Z"
+          },
+          {
+            "name": "recovery protocol (required)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665096",
+            "started_at": "2026-12-03T15:46:18Z",
+            "completed_at": "2026-12-03T15:46:40Z"
+          },
+          {
+            "name": "feature packet protocol (required)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381665014",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:47:33Z"
+          },
+          {
+            "name": "bee-landed protocol (required)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664961",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:32Z"
+          },
+          {
+            "name": "project-state schemas + reference checker (ubuntu-24.04)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664925",
+            "started_at": "2026-12-03T15:46:18Z",
+            "completed_at": "2026-12-03T15:46:38Z"
+          },
+          {
+            "name": "campaign report protocol",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664920",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:29Z"
+          },
+          {
+            "name": "reference demo + tests",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664894",
+            "started_at": "2026-12-03T15:46:18Z",
+            "completed_at": "2026-12-03T15:46:34Z"
+          },
+          {
+            "name": "project-state schemas + reference checker (windows-latest)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664872",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:38Z"
+          },
+          {
+            "name": "slop-lint",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142544146/job/144381664750",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:28Z"
+          },
+          {
+            "name": "lessons-check (advisory)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664746",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:29Z"
+          },
+          {
+            "name": "observability record tests",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664736",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:23Z"
+          },
+          {
+            "name": "gitleaks",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/workflow/actions/runs/47142543829/job/144381664219",
+            "started_at": "2026-12-03T15:46:17Z",
+            "completed_at": "2026-12-03T15:46:25Z"
+          }
+        ],
+        "check_run_count": 26,
+        "main_required_checks": [
+          "ci-gate",
+          "gitleaks",
+          "slop-lint",
+          "bee-ci/reference",
+          "bee-ci/project-state",
+          "bee-ci/secret-scan"
+        ]
+      },
+      "hyvv": {
+        "main_sha": "d32a6c3f6e1ca883d026eeab8afcf3506f6445bb",
+        "check_runs": [
+          {
+            "name": "ci-gate",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141993959515",
+            "started_at": "2026-11-30T16:17:37Z",
+            "completed_at": "2026-11-30T16:17:47Z"
+          },
+          {
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141993871324",
+            "started_at": "2026-11-30T16:17:29Z",
+            "completed_at": "2026-11-30T16:17:31Z"
+          },
+          {
+            "name": "bee-ci/unit",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141993871298",
+            "started_at": "2026-11-30T16:17:30Z",
+            "completed_at": "2026-11-30T16:17:32Z"
+          },
+          {
+            "name": "bee-ci/installer-dry-run",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141993871152",
+            "started_at": "2026-11-30T16:17:30Z",
+            "completed_at": "2026-11-30T16:17:34Z"
+          },
+          {
+            "name": "bee-ci/release-assets",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141993871139",
+            "started_at": "2026-11-30T16:17:30Z",
+            "completed_at": "2026-11-30T16:17:34Z"
+          },
+          {
+            "name": "bee-ci/contract",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141993871059",
+            "started_at": "2026-11-30T16:17:30Z",
+            "completed_at": "2026-11-30T16:17:33Z"
+          },
+          {
+            "name": "bee-ci/scan",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141990047361",
+            "started_at": "2026-11-30T16:12:43Z",
+            "completed_at": "2026-11-30T16:12:47Z"
+          },
+          {
+            "name": "test (macos-latest, 3.13)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989847314",
+            "started_at": "2026-11-30T16:11:47Z",
+            "completed_at": "2026-11-30T16:17:27Z"
+          },
+          {
+            "name": "test (ubuntu-24.04-arm, 3.13)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989847253",
+            "started_at": "2026-11-30T16:11:48Z",
+            "completed_at": "2026-11-30T16:15:06Z"
+          },
+          {
+            "name": "owner-held",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989847176",
+            "started_at": "2026-11-30T16:11:46Z",
+            "completed_at": "2026-11-30T16:11:51Z"
+          },
+          {
+            "name": "test (ubuntu-24.04-arm, 3.12)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989847157",
+            "started_at": "2026-11-30T16:11:48Z",
+            "completed_at": "2026-11-30T16:15:07Z"
+          },
+          {
+            "name": "test (ubuntu-latest, 3.12)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989847151",
+            "started_at": "2026-11-30T16:11:46Z",
+            "completed_at": "2026-11-30T16:15:10Z"
+          },
+          {
+            "name": "test (ubuntu-latest, 3.13)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989847113",
+            "started_at": "2026-11-30T16:11:46Z",
+            "completed_at": "2026-11-30T16:15:08Z"
+          },
+          {
+            "name": "test (macos-latest, 3.12)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989847035",
+            "started_at": "2026-11-30T16:11:47Z",
+            "completed_at": "2026-11-30T16:17:13Z"
+          },
+          {
+            "name": "lease-tamper",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989846999",
+            "started_at": "2026-11-30T16:11:46Z",
+            "completed_at": "2026-11-30T16:12:24Z"
+          },
+          {
+            "name": "contract-yaml",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989846989",
+            "started_at": "2026-11-30T16:11:46Z",
+            "completed_at": "2026-11-30T16:11:56Z"
+          },
+          {
+            "name": "provisioning (windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989846932",
+            "started_at": "2026-11-30T16:11:46Z",
+            "completed_at": "2026-11-30T16:12:35Z"
+          },
+          {
+            "name": "scan",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028738/job/141989846572",
+            "started_at": "2026-11-30T16:11:46Z",
+            "completed_at": "2026-11-30T16:12:00Z"
+          },
+          {
+            "name": "slop-lint",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/hyvv/actions/runs/46459028681/job/141989837410",
+            "started_at": "2026-11-30T16:11:45Z",
+            "completed_at": "2026-11-30T16:11:57Z"
+          }
+        ],
+        "check_run_count": 19,
+        "main_required_checks": [
+          "ci-gate",
+          "bee-ci/unit",
+          "bee-ci/contract",
+          "bee-ci/release-assets",
+          "bee-ci/installer-dry-run",
+          "bee-ci/scan",
+          "slop-lint"
+        ]
+      },
+      "bundlebees": {
+        "main_sha": "cb8ba67d499d7afad4453a64a6c6af83e1e72aa7",
+        "check_runs": [
+          {
+            "name": "ci-gate",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145175020434",
+            "started_at": "2026-12-04T16:02:14Z",
+            "completed_at": "2026-12-04T16:02:19Z"
+          },
+          {
+            "name": "orbit round trip (real Orbit API, required)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504477",
+            "started_at": "2026-12-04T15:56:52Z",
+            "completed_at": "2026-12-04T15:58:08Z"
+          },
+          {
+            "name": "tests (sandbox included) (1/4)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504395",
+            "started_at": "2026-12-04T15:56:51Z",
+            "completed_at": "2026-12-04T16:02:11Z"
+          },
+          {
+            "name": "tests (sandbox included) (3/4)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504340",
+            "started_at": "2026-12-04T15:56:52Z",
+            "completed_at": "2026-12-04T15:59:41Z"
+          },
+          {
+            "name": "owner-held",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504278",
+            "started_at": "2026-12-04T15:56:52Z",
+            "completed_at": "2026-12-04T15:57:04Z"
+          },
+          {
+            "name": "tests (sandbox included) (2/4)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504272",
+            "started_at": "2026-12-04T15:56:51Z",
+            "completed_at": "2026-12-04T16:01:26Z"
+          },
+          {
+            "name": "tests (sandbox included) (4/4)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504243",
+            "started_at": "2026-12-04T15:56:52Z",
+            "completed_at": "2026-12-04T15:59:35Z"
+          },
+          {
+            "name": "lease-tamper",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504217",
+            "started_at": "2026-12-04T15:56:52Z",
+            "completed_at": "2026-12-04T15:57:30Z"
+          },
+          {
+            "name": "hermes plugins doctor (offline)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171504176",
+            "started_at": "2026-12-04T15:56:52Z",
+            "completed_at": "2026-12-04T15:57:22Z"
+          },
+          {
+            "name": "slop-lint",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423479/job/145171504100",
+            "started_at": "2026-12-04T15:56:51Z",
+            "completed_at": "2026-12-04T15:57:08Z"
+          },
+          {
+            "name": "gitleaks",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/bundlebees/actions/runs/47370423410/job/145171503535",
+            "started_at": "2026-12-04T15:56:51Z",
+            "completed_at": "2026-12-04T15:56:58Z"
+          }
+        ],
+        "check_run_count": 11,
+        "main_required_checks": [
+          "ci-gate",
+          "gitleaks",
+          "slop-lint"
+        ]
+      },
+      "orbitdesktop": {
+        "main_sha": "dc496ada244be3770b82b395c7732ed9eb499768",
+        "check_runs": [
+          {
+            "name": "ci-gate",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750496/job/143855362055",
+            "started_at": "2026-12-02T22:59:26Z",
+            "completed_at": "2026-12-02T22:59:32Z"
+          },
+          {
+            "name": "owner-held",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750496/job/143853176168",
+            "started_at": "2026-12-02T22:55:29Z",
+            "completed_at": "2026-12-02T22:55:34Z"
+          },
+          {
+            "name": "lease-tamper",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750496/job/143853176099",
+            "started_at": "2026-12-02T22:55:28Z",
+            "completed_at": "2026-12-02T22:56:09Z"
+          },
+          {
+            "name": "test",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750496/job/143853176006",
+            "started_at": "2026-12-02T22:55:29Z",
+            "completed_at": "2026-12-02T22:59:23Z"
+          },
+          {
+            "name": "gitleaks",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750496/job/143853175915",
+            "started_at": "2026-12-02T22:55:29Z",
+            "completed_at": "2026-12-02T22:55:47Z"
+          },
+          {
+            "name": "legacy-launcher-guard",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750496/job/143853175467",
+            "started_at": "2026-12-02T22:55:30Z",
+            "completed_at": "2026-12-02T22:55:46Z"
+          },
+          {
+            "name": "slop-lint",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750326/job/143853175021",
+            "started_at": "2026-12-02T22:55:29Z",
+            "completed_at": "2026-12-02T22:55:35Z"
+          },
+          {
+            "name": "catalog",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbitdesktop/actions/runs/46989750224/job/143853174548",
+            "started_at": "2026-12-02T22:55:28Z",
+            "completed_at": "2026-12-02T22:55:35Z"
+          }
+        ],
+        "check_run_count": 8,
+        "main_required_checks": [
+          "ci-gate",
+          "gitleaks",
+          "slop-lint"
+        ]
+      },
+      "orbit-control-plane": {
+        "main_sha": "6d62b3c4496d32b6a5f9a1df899a5991bafad093",
+        "check_runs": [
+          {
+            "name": "ci-gate",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/actions/runs/46459088373/job/141990891411",
+            "started_at": "2026-11-30T16:13:22Z",
+            "completed_at": "2026-11-30T16:13:27Z"
+          },
+          {
+            "name": "slop-lint",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/actions/runs/46459088306/job/141990054938",
+            "started_at": "2026-11-30T16:12:06Z",
+            "completed_at": "2026-11-30T16:12:14Z"
+          },
+          {
+            "name": "gitleaks",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/actions/runs/46459088373/job/141990054351",
+            "started_at": "2026-11-30T16:12:59Z",
+            "completed_at": "2026-11-30T16:13:12Z"
+          },
+          {
+            "name": "lease-tamper",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/actions/runs/46459088373/job/141990054339",
+            "started_at": "2026-11-30T16:12:36Z",
+            "completed_at": "2026-11-30T16:13:14Z"
+          },
+          {
+            "name": "rizzobs plugin",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/actions/runs/46459088373/job/141990054222",
+            "started_at": "2026-11-30T16:12:52Z",
+            "completed_at": "2026-11-30T16:13:01Z"
+          },
+          {
+            "name": "test (Node 22)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/actions/runs/46459088373/job/141990054219",
+            "started_at": "2026-11-30T16:12:58Z",
+            "completed_at": "2026-11-30T16:13:11Z"
+          },
+          {
+            "name": "owner-held",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/actions/runs/46459088373/job/141990053910",
+            "started_at": "2026-11-30T16:12:29Z",
+            "completed_at": "2026-11-30T16:12:35Z"
+          }
+        ],
+        "check_run_count": 7,
+        "main_required_checks": [
+          "ci-gate",
+          "gitleaks",
+          "slop-lint"
+        ]
+      },
+      "uirizz": {
+        "main_sha": "f48417d067fb5f85c98b5b70e6c6173ab0d0357c",
+        "check_runs": [
+          {
+            "name": "ci-gate",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106474/job/141991002714",
+            "started_at": "2026-11-30T16:13:36Z",
+            "completed_at": "2026-11-30T16:13:48Z"
+          },
+          {
+            "name": "gitleaks",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106477/job/141990121045",
+            "started_at": "2026-11-30T16:12:16Z",
+            "completed_at": "2026-11-30T16:12:28Z"
+          },
+          {
+            "name": "owner-held",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106474/job/141990113831",
+            "started_at": "2026-11-30T16:12:37Z",
+            "completed_at": "2026-11-30T16:12:41Z"
+          },
+          {
+            "name": "slop-lint",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106578/job/141990113686",
+            "started_at": "2026-11-30T16:12:16Z",
+            "completed_at": "2026-11-30T16:12:26Z"
+          },
+          {
+            "name": "test (3.11)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106474/job/141990113683",
+            "started_at": "2026-11-30T16:12:26Z",
+            "completed_at": "2026-11-30T16:13:11Z"
+          },
+          {
+            "name": "test (3.12)",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106474/job/141990113658",
+            "started_at": "2026-11-30T16:12:26Z",
+            "completed_at": "2026-11-30T16:13:19Z"
+          },
+          {
+            "name": "lease-tamper",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106474/job/141990113649",
+            "started_at": "2026-11-30T16:12:38Z",
+            "completed_at": "2026-11-30T16:13:23Z"
+          },
+          {
+            "name": "desktop",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/mojomast/uirizz/actions/runs/46459106474/job/141990113041",
+            "started_at": "2026-11-30T16:12:16Z",
+            "completed_at": "2026-11-30T16:12:39Z"
+          }
+        ],
+        "check_run_count": 8,
+        "main_required_checks": [
+          "ci-gate",
+          "gitleaks",
+          "slop-lint"
+        ]
+      }
+    },
+    "daily_main_utc": [
+      {
+        "utc_date": "2026-11-05",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-06",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-07",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-08",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-09",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-10",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-11",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 1,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 1,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-12",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 10,
+          "hyvv": 1,
+          "bundlebees": 9,
+          "orbitdesktop": 5,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 4,
+          "hyvv": 0,
+          "bundlebees": 4,
+          "orbitdesktop": 2,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-13",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 22,
+          "hyvv": 3,
+          "bundlebees": 7,
+          "orbitdesktop": 1,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 25,
+          "hyvv": 3,
+          "bundlebees": 6,
+          "orbitdesktop": 4,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-14",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 1,
+          "hyvv": 4,
+          "bundlebees": 5,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 3,
+          "hyvv": 4,
+          "bundlebees": 8,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-15",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 1,
+          "hyvv": 7,
+          "bundlebees": 10,
+          "orbitdesktop": 1,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 1,
+          "hyvv": 7,
+          "bundlebees": 8,
+          "orbitdesktop": 1,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-16",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 31,
+          "hyvv": 8,
+          "bundlebees": 33,
+          "orbitdesktop": 8,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 23,
+          "hyvv": 8,
+          "bundlebees": 33,
+          "orbitdesktop": 7,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-17",
+        "opened_by_repo": {
+          "rizzstack": 2,
+          "workflow": 25,
+          "hyvv": 3,
+          "bundlebees": 19,
+          "orbitdesktop": 7,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 1,
+          "workflow": 24,
+          "hyvv": 2,
+          "bundlebees": 9,
+          "orbitdesktop": 6,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-18",
+        "opened_by_repo": {
+          "rizzstack": 2,
+          "workflow": 12,
+          "hyvv": 2,
+          "bundlebees": 39,
+          "orbitdesktop": 9,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 3,
+          "workflow": 10,
+          "hyvv": 3,
+          "bundlebees": 40,
+          "orbitdesktop": 9,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-19",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 0,
+          "hyvv": 1,
+          "bundlebees": 41,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 4,
+          "hyvv": 1,
+          "bundlebees": 36,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-20",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 1,
+          "hyvv": 3,
+          "bundlebees": 26,
+          "orbitdesktop": 5,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 1,
+          "hyvv": 3,
+          "bundlebees": 24,
+          "orbitdesktop": 5,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-21",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 3,
+          "hyvv": 0,
+          "bundlebees": 32,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 3,
+          "hyvv": 0,
+          "bundlebees": 27,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-22",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 4,
+          "hyvv": 1,
+          "bundlebees": 5,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 4,
+          "hyvv": 1,
+          "bundlebees": 6,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-23",
+        "opened_by_repo": {
+          "rizzstack": 0,
+          "workflow": 14,
+          "hyvv": 4,
+          "bundlebees": 10,
+          "orbitdesktop": 4,
+          "orbit-control-plane": 2,
+          "uirizz": 6
+        },
+        "merged_by_repo": {
+          "rizzstack": 0,
+          "workflow": 11,
+          "hyvv": 2,
+          "bundlebees": 8,
+          "orbitdesktop": 4,
+          "orbit-control-plane": 2,
+          "uirizz": 6
+        }
+      },
+      {
+        "utc_date": "2026-11-24",
+        "opened_by_repo": {
+          "rizzstack": 17,
+          "workflow": 37,
+          "hyvv": 23,
+          "bundlebees": 36,
+          "orbitdesktop": 16,
+          "orbit-control-plane": 6,
+          "uirizz": 12
+        },
+        "merged_by_repo": {
+          "rizzstack": 17,
+          "workflow": 27,
+          "hyvv": 20,
+          "bundlebees": 30,
+          "orbitdesktop": 12,
+          "orbit-control-plane": 5,
+          "uirizz": 11
+        }
+      },
+      {
+        "utc_date": "2026-11-25",
+        "opened_by_repo": {
+          "rizzstack": 6,
+          "workflow": 15,
+          "hyvv": 16,
+          "bundlebees": 27,
+          "orbitdesktop": 7,
+          "orbit-control-plane": 3,
+          "uirizz": 3
+        },
+        "merged_by_repo": {
+          "rizzstack": 3,
+          "workflow": 18,
+          "hyvv": 10,
+          "bundlebees": 22,
+          "orbitdesktop": 9,
+          "orbit-control-plane": 2,
+          "uirizz": 2
+        }
+      },
+      {
+        "utc_date": "2026-11-26",
+        "opened_by_repo": {
+          "rizzstack": 4,
+          "workflow": 11,
+          "hyvv": 13,
+          "bundlebees": 15,
+          "orbitdesktop": 4,
+          "orbit-control-plane": 3,
+          "uirizz": 3
+        },
+        "merged_by_repo": {
+          "rizzstack": 3,
+          "workflow": 6,
+          "hyvv": 13,
+          "bundlebees": 16,
+          "orbitdesktop": 3,
+          "orbit-control-plane": 2,
+          "uirizz": 3
+        }
+      },
+      {
+        "utc_date": "2026-11-27",
+        "opened_by_repo": {
+          "rizzstack": 14,
+          "workflow": 4,
+          "hyvv": 18,
+          "bundlebees": 16,
+          "orbitdesktop": 5,
+          "orbit-control-plane": 5,
+          "uirizz": 4
+        },
+        "merged_by_repo": {
+          "rizzstack": 11,
+          "workflow": 5,
+          "hyvv": 16,
+          "bundlebees": 15,
+          "orbitdesktop": 5,
+          "orbit-control-plane": 5,
+          "uirizz": 4
+        }
+      },
+      {
+        "utc_date": "2026-11-28",
+        "opened_by_repo": {
+          "rizzstack": 10,
+          "workflow": 0,
+          "hyvv": 3,
+          "bundlebees": 1,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 9,
+          "workflow": 0,
+          "hyvv": 5,
+          "bundlebees": 1,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-29",
+        "opened_by_repo": {
+          "rizzstack": 4,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 4,
+          "orbitdesktop": 5,
+          "orbit-control-plane": 5,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 5,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 3,
+          "orbitdesktop": 3,
+          "orbit-control-plane": 2,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-11-30",
+        "opened_by_repo": {
+          "rizzstack": 3,
+          "workflow": 3,
+          "hyvv": 1,
+          "bundlebees": 4,
+          "orbitdesktop": 1,
+          "orbit-control-plane": 1,
+          "uirizz": 1
+        },
+        "merged_by_repo": {
+          "rizzstack": 2,
+          "workflow": 2,
+          "hyvv": 1,
+          "bundlebees": 4,
+          "orbitdesktop": 1,
+          "orbit-control-plane": 1,
+          "uirizz": 1
+        }
+      },
+      {
+        "utc_date": "2026-12-01",
+        "opened_by_repo": {
+          "rizzstack": 17,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 12,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-12-02",
+        "opened_by_repo": {
+          "rizzstack": 11,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 7,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 4,
+          "workflow": 0,
+          "hyvv": 0,
+          "bundlebees": 0,
+          "orbitdesktop": 3,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      },
+      {
+        "utc_date": "2026-12-03",
+        "opened_by_repo": {
+          "rizzstack": 8,
+          "workflow": 5,
+          "hyvv": 0,
+          "bundlebees": 8,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        },
+        "merged_by_repo": {
+          "rizzstack": 2,
+          "workflow": 5,
+          "hyvv": 0,
+          "bundlebees": 4,
+          "orbitdesktop": 0,
+          "orbit-control-plane": 0,
+          "uirizz": 0
+        }
+      }
+    ],
+    "product_merge_review_attribution": {
+      "workflow#205": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "20d43adc24fb5e9b27e3734394e7534708647d48",
+        "merge_sha": "428674cbcf162cac4cff69e048950be63b03a9bb",
+        "review_ids": [
+          6172930639,
+          6173054658,
+          6173173580
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/205",
+        "reviews": [
+          {
+            "id": 6172930639,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T15:31:55Z",
+            "commit_id": "bd89eb5d9c3ea8d6459341c6067484bc8e3f9454",
+            "html_url": "https://github.com/mojomast/workflow/pull/205#pullrequestreview-6172930639",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6173054658,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T15:39:08Z",
+            "commit_id": "7b871312463a7fb7a760ba31fd12e0fc9e282a2e",
+            "html_url": "https://github.com/mojomast/workflow/pull/205#pullrequestreview-6173054658",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6173173580,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T15:46:07Z",
+            "commit_id": "20d43adc24fb5e9b27e3734394e7534708647d48",
+            "html_url": "https://github.com/mojomast/workflow/pull/205#pullrequestreview-6173173580",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "workflow#204": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "fe566ea077078d8edcdfc5e3bbf7371ebfe88347",
+        "merge_sha": "cc65e984b3505f69d41098d0a5e3e94564a788f2",
+        "review_ids": [
+          6169767897,
+          6172057432,
+          6172350670
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/204",
+        "reviews": [
+          {
+            "id": 6169767897,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T12:25:58Z",
+            "commit_id": "c15e686e6d255e97ae82c393132f734ac05b4928",
+            "html_url": "https://github.com/mojomast/workflow/pull/204#pullrequestreview-6169767897",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6172057432,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T14:46:51Z",
+            "commit_id": "fe566ea077078d8edcdfc5e3bbf7371ebfe88347",
+            "html_url": "https://github.com/mojomast/workflow/pull/204#pullrequestreview-6172057432",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6172350670,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T15:01:17Z",
+            "commit_id": "fe566ea077078d8edcdfc5e3bbf7371ebfe88347",
+            "html_url": "https://github.com/mojomast/workflow/pull/204#pullrequestreview-6172350670",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "workflow#203": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "d8de762d1a990496bca862da0d6a5d7590d262dc",
+        "merge_sha": "ad342474e3306d38b5e17331d3fa33eabbdd8de4",
+        "review_ids": [
+          6167763617,
+          6168418521,
+          6168562863,
+          6168656102,
+          6168682118
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/203",
+        "reviews": [
+          {
+            "id": 6167763617,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T10:17:09Z",
+            "commit_id": "f5f2a21482cb07e9c32629fda14fc623c23d3382",
+            "html_url": "https://github.com/mojomast/workflow/pull/203#pullrequestreview-6167763617",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6168418521,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T10:59:04Z",
+            "commit_id": "5718259a20375fb4ab6d1875f1bef206ea55ea52",
+            "html_url": "https://github.com/mojomast/workflow/pull/203#pullrequestreview-6168418521",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6168562863,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T11:09:21Z",
+            "commit_id": "868786469c4c002912c99dcdf00fa6a478fad825",
+            "html_url": "https://github.com/mojomast/workflow/pull/203#pullrequestreview-6168562863",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6168656102,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T11:15:37Z",
+            "commit_id": "d8de762d1a990496bca862da0d6a5d7590d262dc",
+            "html_url": "https://github.com/mojomast/workflow/pull/203#pullrequestreview-6168656102",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6168682118,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T11:17:34Z",
+            "commit_id": "d8de762d1a990496bca862da0d6a5d7590d262dc",
+            "html_url": "https://github.com/mojomast/workflow/pull/203#pullrequestreview-6168682118",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "workflow#202": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "349a5c0e07cea85b60eba8b0938b132da281e785",
+        "merge_sha": "149e0b2a1724ab3e1e7e89fe6a79a8bec23c9128",
+        "review_ids": [
+          6167298533,
+          6167319311
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/202",
+        "reviews": [
+          {
+            "id": 6167298533,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T09:48:03Z",
+            "commit_id": "349a5c0e07cea85b60eba8b0938b132da281e785",
+            "html_url": "https://github.com/mojomast/workflow/pull/202#pullrequestreview-6167298533",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6167319311,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T09:49:13Z",
+            "commit_id": "349a5c0e07cea85b60eba8b0938b132da281e785",
+            "html_url": "https://github.com/mojomast/workflow/pull/202#pullrequestreview-6167319311",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "workflow#201": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "6ced7f7488feebe1e74ba86618fa5b7def1b7359",
+        "merge_sha": "656968fc985c87dbb23e9fafa7a38dbf4264be3c",
+        "review_ids": [
+          6163090176,
+          6163190768
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/201",
+        "reviews": [
+          {
+            "id": 6163090176,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T03:13:05Z",
+            "commit_id": "6ced7f7488feebe1e74ba86618fa5b7def1b7359",
+            "html_url": "https://github.com/mojomast/workflow/pull/201#pullrequestreview-6163090176",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6163190768,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T03:24:49Z",
+            "commit_id": "6ced7f7488feebe1e74ba86618fa5b7def1b7359",
+            "html_url": "https://github.com/mojomast/workflow/pull/201#pullrequestreview-6163190768",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "workflow#199": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "a901d016e6dac08c32d7be69737c07d17a2bd5b3",
+        "merge_sha": "ca986640383ab524f668433518d048b782e6b374",
+        "review_ids": [
+          6115733405,
+          6116331302
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/199",
+        "reviews": [
+          {
+            "id": 6115733405,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:34Z",
+            "commit_id": "d192eaf24970627ea2239163226842d880be0451",
+            "html_url": "https://github.com/mojomast/workflow/pull/199#pullrequestreview-6115733405",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6116331302,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:38:10Z",
+            "commit_id": "a901d016e6dac08c32d7be69737c07d17a2bd5b3",
+            "html_url": "https://github.com/mojomast/workflow/pull/199#pullrequestreview-6116331302",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "workflow#198": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "c2826e4847e34b0e4ce5ddabb28b69a34614492d",
+        "merge_sha": "9a57da6889af9304f2e215667be716a7b214c8ae",
+        "review_ids": [
+          6115732906
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/198",
+        "reviews": [
+          {
+            "id": 6115732906,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:33Z",
+            "commit_id": "c2826e4847e34b0e4ce5ddabb28b69a34614492d",
+            "html_url": "https://github.com/mojomast/workflow/pull/198#pullrequestreview-6115732906",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "workflow#197": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "c5821687a04c88d242823f743e693d3c53262fae",
+        "merge_sha": "414742bd6daaa2e8af710db624e4871f126f8a7c",
+        "review_ids": [
+          6093066968,
+          6093106515
+        ],
+        "pr_url": "https://github.com/mojomast/workflow/pull/197",
+        "reviews": [
+          {
+            "id": 6093066968,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:27:36Z",
+            "commit_id": "41a80cd59ff17e69cedf2a47f0b4215a7f4aebc1",
+            "html_url": "https://github.com/mojomast/workflow/pull/197#pullrequestreview-6093066968",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6093106515,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:33:51Z",
+            "commit_id": "c5821687a04c88d242823f743e693d3c53262fae",
+            "html_url": "https://github.com/mojomast/workflow/pull/197#pullrequestreview-6093106515",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#113": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "c936a4deab78a10bbe818186210cce69818cb6ab",
+        "merge_sha": "d32a6c3f6e1ca883d026eeab8afcf3506f6445bb",
+        "review_ids": [
+          6115734852
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/113",
+        "reviews": [
+          {
+            "id": 6115734852,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:39Z",
+            "commit_id": "c936a4deab78a10bbe818186210cce69818cb6ab",
+            "html_url": "https://github.com/mojomast/hyvv/pull/113#pullrequestreview-6115734852",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#112": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "e3ecab3a3c42620966928430b4db46e47932743f",
+        "merge_sha": "0552504d20542131ea7b3cee8e0a0cb5e1c46916",
+        "review_ids": [
+          6096512525
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/112",
+        "reviews": [
+          {
+            "id": 6096512525,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-28T07:29:13Z",
+            "commit_id": "e3ecab3a3c42620966928430b4db46e47932743f",
+            "html_url": "https://github.com/mojomast/hyvv/pull/112#pullrequestreview-6096512525",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#111": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "e4298cf4a3ea8f42200c37d5e87ea25ae90d7928",
+        "merge_sha": "329d66797e5ef329b5ffce58370d52c395efedb5",
+        "review_ids": [
+          6094932320
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/111",
+        "reviews": [
+          {
+            "id": 6094932320,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-28T01:37:53Z",
+            "commit_id": "18a80d54b07bc01ed5ea3deb22148b235211314d",
+            "html_url": "https://github.com/mojomast/hyvv/pull/111#pullrequestreview-6094932320",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#110": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "a87bafcf7cb4ddd5a1c5f2cbf594fc284d376d29",
+        "merge_sha": "70e7733e58b65149f2e5ba8838cf04622f46575a",
+        "review_ids": [
+          6094932145
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/110",
+        "reviews": [
+          {
+            "id": 6094932145,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-28T01:37:51Z",
+            "commit_id": "a87bafcf7cb4ddd5a1c5f2cbf594fc284d376d29",
+            "html_url": "https://github.com/mojomast/hyvv/pull/110#pullrequestreview-6094932145",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#109": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "8f4f3399bffe5d1c74e6e9a71beb8974e74c3dbd",
+        "merge_sha": "bc0eedbec79ae38a13a86a55f23467950adc2090",
+        "review_ids": [
+          6099748023
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/109",
+        "reviews": [
+          {
+            "id": 6099748023,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-28T19:26:37Z",
+            "commit_id": "7e3550688288e6132b3bb38e5be6e3700d0f5e35",
+            "html_url": "https://github.com/mojomast/hyvv/pull/109#pullrequestreview-6099748023",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#107": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "b590fb8c8e974bbe86ba274ae1b5416c3e367688",
+        "merge_sha": "b2cc93cc2d8bafd7b9e19bf653b062ffa0e509cd",
+        "review_ids": [
+          6093067150,
+          6093106659
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/107",
+        "reviews": [
+          {
+            "id": 6093067150,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:27:37Z",
+            "commit_id": "5d9264db2f98a5ce93eb4a76b0d937d8528292ae",
+            "html_url": "https://github.com/mojomast/hyvv/pull/107#pullrequestreview-6093067150",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6093106659,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:33:52Z",
+            "commit_id": "b590fb8c8e974bbe86ba274ae1b5416c3e367688",
+            "html_url": "https://github.com/mojomast/hyvv/pull/107#pullrequestreview-6093106659",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#105": {
+        "category": "mixed_or_other",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "1123066232183ac96525ce831c72040f5340fe76",
+        "merge_sha": "9448792417944d879e006dc57d791c40e0bb968b",
+        "review_ids": [
+          6093718490,
+          6099747964
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/105",
+        "reviews": [
+          {
+            "id": 6093718490,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T21:56:50Z",
+            "commit_id": "a37f974df17b575c7e1660f8586b9a1153c8e734",
+            "html_url": "https://github.com/mojomast/hyvv/pull/105#pullrequestreview-6093718490",
+            "login": "rizzstack-coordinator[bot]",
+            "form": "other",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6099747964,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-28T19:26:36Z",
+            "commit_id": "a37f974df17b575c7e1660f8586b9a1153c8e734",
+            "html_url": "https://github.com/mojomast/hyvv/pull/105#pullrequestreview-6099747964",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#104": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "2ccf93c2baf75c6cf82e8a95133b3ab75b9f0ad9",
+        "merge_sha": "7d1fe8c6172dfa84541e49f7e666dd0e57be6d5b",
+        "review_ids": [
+          6093310398
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/104",
+        "reviews": [
+          {
+            "id": 6093310398,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:59:54Z",
+            "commit_id": "6f6d51828df32b99c55dab42658574921adf8e61",
+            "html_url": "https://github.com/mojomast/hyvv/pull/104#pullrequestreview-6093310398",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#103": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "40cae1d1dc1dff01f2819db29a7e20810e66ce2a",
+        "merge_sha": "4af770af2ad563933bb8850c3d54fdb2da5d9ebc",
+        "review_ids": [
+          6091887048
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/103",
+        "reviews": [
+          {
+            "id": 6091887048,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T18:06:13Z",
+            "commit_id": "40cae1d1dc1dff01f2819db29a7e20810e66ce2a",
+            "html_url": "https://github.com/mojomast/hyvv/pull/103#pullrequestreview-6091887048",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#102": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "d3c2d60bed2c0f8728fd48a61e7b651c69634562",
+        "merge_sha": "ff523658c7028e09eaef429fee820a140a392140",
+        "review_ids": [
+          6091717009,
+          6091809220
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/102",
+        "reviews": [
+          {
+            "id": 6091717009,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T17:47:21Z",
+            "commit_id": "d3c2d60bed2c0f8728fd48a61e7b651c69634562",
+            "html_url": "https://github.com/mojomast/hyvv/pull/102#pullrequestreview-6091717009",
+            "login": "mojomast",
+            "form": "other",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6091809220,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T17:57:49Z",
+            "commit_id": "d3c2d60bed2c0f8728fd48a61e7b651c69634562",
+            "html_url": "https://github.com/mojomast/hyvv/pull/102#pullrequestreview-6091809220",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#101": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "25055293892c1f4d07a0197c89223fdbacf1b577",
+        "merge_sha": "e7c066b06f461c8c758c83c8ac53b973f92a7a5c",
+        "review_ids": [
+          6090212714,
+          6090764544,
+          6091611323
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/101",
+        "reviews": [
+          {
+            "id": 6090212714,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T15:15:17Z",
+            "commit_id": "25055293892c1f4d07a0197c89223fdbacf1b577",
+            "html_url": "https://github.com/mojomast/hyvv/pull/101#pullrequestreview-6090212714",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6090764544,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T16:06:13Z",
+            "commit_id": "25055293892c1f4d07a0197c89223fdbacf1b577",
+            "html_url": "https://github.com/mojomast/hyvv/pull/101#pullrequestreview-6090764544",
+            "login": "mojomast",
+            "form": "other",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6091611323,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T17:34:22Z",
+            "commit_id": "25055293892c1f4d07a0197c89223fdbacf1b577",
+            "html_url": "https://github.com/mojomast/hyvv/pull/101#pullrequestreview-6091611323",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "hyvv#100": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "e86540cec55ff4fb8f65595e1866ce522b879c59",
+        "merge_sha": "6602f0a81a8b8ece23abbbabf9c3293b99e998bc",
+        "review_ids": [
+          6092610592
+        ],
+        "pr_url": "https://github.com/mojomast/hyvv/pull/100",
+        "reviews": [
+          {
+            "id": 6092610592,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T19:31:26Z",
+            "commit_id": "e86540cec55ff4fb8f65595e1866ce522b879c59",
+            "html_url": "https://github.com/mojomast/hyvv/pull/100#pullrequestreview-6092610592",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#364": {
+        "category": "app_only",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "f2a440a94c9b654e0035bcbb68f6c3fb21f61137",
+        "merge_sha": "cb8ba67d499d7afad4453a64a6c6af83e1e72aa7",
+        "review_ids": [
+          6187303259
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/364",
+        "reviews": [
+          {
+            "id": 6187303259,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T10:25:13Z",
+            "commit_id": "f2a440a94c9b654e0035bcbb68f6c3fb21f61137",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/364#pullrequestreview-6187303259",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "bundlebees#361": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "410dfa2a2a5a01436d50ba63dc49f271e9496bc7",
+        "merge_sha": "4fbe79da487d620a297d751c203b7e114cbdef1b",
+        "review_ids": [
+          6175130200,
+          6175150224,
+          6175783099,
+          6175785876,
+          6176380581,
+          6177136970,
+          6178625794,
+          6179029204,
+          6179428743,
+          6179446136,
+          6180132625,
+          6180166675,
+          6180872054,
+          6180887310,
+          6183211373,
+          6183597067,
+          6184634477,
+          6184680324,
+          6185228324,
+          6185761019,
+          6186066191
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/361",
+        "reviews": [
+          {
+            "id": 6175130200,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T17:37:04Z",
+            "commit_id": "d41bd8a7f838e0570c2cf5a43d6b8ea28497ef82",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6175130200",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6175150224,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T17:38:24Z",
+            "commit_id": "d41bd8a7f838e0570c2cf5a43d6b8ea28497ef82",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6175150224",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6175783099,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T18:16:10Z",
+            "commit_id": "940a966b49e82429a4b5ad374e20c772505704c0",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6175783099",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6175785876,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T18:16:20Z",
+            "commit_id": "940a966b49e82429a4b5ad374e20c772505704c0",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6175785876",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6176380581,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T18:55:19Z",
+            "commit_id": "3e632d15dad514ce39bf75ecfea7780e721c38bf",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6176380581",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6177136970,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T19:40:04Z",
+            "commit_id": "3e632d15dad514ce39bf75ecfea7780e721c38bf",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6177136970",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6178625794,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T21:11:25Z",
+            "commit_id": "cac41b6f89a621c5da0d783acff51111776d47f7",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6178625794",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6179029204,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T21:36:09Z",
+            "commit_id": "c2f9543790e7785963884a12d60ea5a2add6d4ff",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6179029204",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6179428743,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T22:05:59Z",
+            "commit_id": "d2222071454993d9fbc08f2a8fd005147967716f",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6179428743",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6179446136,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T22:07:23Z",
+            "commit_id": "d2222071454993d9fbc08f2a8fd005147967716f",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6179446136",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6180132625,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T22:58:51Z",
+            "commit_id": "e2cfb48d9965bba0506bb97db0670c2ef5bf57d7",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6180132625",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6180166675,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T23:01:40Z",
+            "commit_id": "e2cfb48d9965bba0506bb97db0670c2ef5bf57d7",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6180166675",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6180872054,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T00:03:59Z",
+            "commit_id": "4dff3edfd07eeaa082f71390f74c472577f3222f",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6180872054",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6180887310,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T00:05:20Z",
+            "commit_id": "4dff3edfd07eeaa082f71390f74c472577f3222f",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6180887310",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6183211373,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T04:23:26Z",
+            "commit_id": "f8bb9fa877d085455d4ca97373b35d99ac12928a",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6183211373",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6183597067,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T05:01:33Z",
+            "commit_id": "c2bf1ed418177e2a6b990a0a04007786fd71b318",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6183597067",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6184634477,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T06:44:48Z",
+            "commit_id": "cf4760984ba70b621ce0d4aa129d0bcc105ce733",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6184634477",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6184680324,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T06:49:21Z",
+            "commit_id": "cf4760984ba70b621ce0d4aa129d0bcc105ce733",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6184680324",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6185228324,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T07:42:03Z",
+            "commit_id": "0c4a4fad658440b5e8914563f1f4ea88805b04fe",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6185228324",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6185761019,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T08:27:08Z",
+            "commit_id": "410dfa2a2a5a01436d50ba63dc49f271e9496bc7",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6185761019",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6186066191,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-04T08:51:28Z",
+            "commit_id": "410dfa2a2a5a01436d50ba63dc49f271e9496bc7",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/361#pullrequestreview-6186066191",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "bundlebees#360": {
+        "category": "mixed_or_other",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "f1b18ebf575c33fab50ce4be50924fc6cfb57b2b",
+        "merge_sha": "ce45ceb0e8f6ff3992e703f87ce15fdc0d7244fd",
+        "review_ids": [
+          6164052694,
+          6164702920
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/360",
+        "reviews": [
+          {
+            "id": 6164052694,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T05:12:35Z",
+            "commit_id": "8232633d8e96cdddcddbbce6771bfe9031e50064",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/360#pullrequestreview-6164052694",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6164702920,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T06:26:26Z",
+            "commit_id": "f1b18ebf575c33fab50ce4be50924fc6cfb57b2b",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/360#pullrequestreview-6164702920",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#359": {
+        "category": "mixed_or_other",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "58afa44e302b2432e83fc7aca55f2f7a938a8ebc",
+        "merge_sha": "5dfb0c8731d2243fdc789958a641713d61fbc6bf",
+        "review_ids": [
+          6164182806,
+          6164638813,
+          6165467800,
+          6166277588
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/359",
+        "reviews": [
+          {
+            "id": 6164182806,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T05:29:04Z",
+            "commit_id": "d0ed0778d916bf6cf9ee4c9bc6329a3e55f7f091",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/359#pullrequestreview-6164182806",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6164638813,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T06:20:04Z",
+            "commit_id": "76044eadfc8bec9ef1c3d2285edbe38eb365bfa1",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/359#pullrequestreview-6164638813",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6165467800,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T07:37:15Z",
+            "commit_id": "c556d860d53b852065e556534d0b72a22302a01d",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/359#pullrequestreview-6165467800",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6166277588,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T08:40:54Z",
+            "commit_id": "58afa44e302b2432e83fc7aca55f2f7a938a8ebc",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/359#pullrequestreview-6166277588",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#358": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "af6f7ddd365cf89074bd56712e462294dfa78e25",
+        "merge_sha": "7e247b6d1bacfdeecd0b8151e57b7203e8672cbc",
+        "review_ids": [
+          6163689469,
+          6163813854
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/358",
+        "reviews": [
+          {
+            "id": 6163689469,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T04:28:03Z",
+            "commit_id": "af6f7ddd365cf89074bd56712e462294dfa78e25",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/358#pullrequestreview-6163689469",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6163813854,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T04:42:59Z",
+            "commit_id": "af6f7ddd365cf89074bd56712e462294dfa78e25",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/358#pullrequestreview-6163813854",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "bundlebees#355": {
+        "category": "mixed_or_other",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "55d96b9b1c1244c7a6eef9b22e1e7c12a1e0dbaf",
+        "merge_sha": "60d9418259b1e2699b88859fce7020af82fe32a9",
+        "review_ids": [
+          6162482206,
+          6162560224
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/355",
+        "reviews": [
+          {
+            "id": 6162482206,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T02:07:35Z",
+            "commit_id": "55d96b9b1c1244c7a6eef9b22e1e7c12a1e0dbaf",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/355#pullrequestreview-6162482206",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6162560224,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T02:16:29Z",
+            "commit_id": "55d96b9b1c1244c7a6eef9b22e1e7c12a1e0dbaf",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/355#pullrequestreview-6162560224",
+            "login": "mojomast",
+            "form": "owner_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "bundlebees#353": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "a6193d28b18bd67b02a0b3240cfc2d50b0e8ec33",
+        "merge_sha": "e17df6b322f198d90891ee2d7f7fa4454871c910",
+        "review_ids": [
+          6115736948
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/353",
+        "reviews": [
+          {
+            "id": 6115736948,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:47Z",
+            "commit_id": "a6193d28b18bd67b02a0b3240cfc2d50b0e8ec33",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/353#pullrequestreview-6115736948",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#352": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "bd934c4c482170d481e20009ab68ef70a7e4f452",
+        "merge_sha": "ac0a1e504214813d137f19c59e7466f138e724bd",
+        "review_ids": [
+          6115735357
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/352",
+        "reviews": [
+          {
+            "id": 6115735357,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:41Z",
+            "commit_id": "bd934c4c482170d481e20009ab68ef70a7e4f452",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/352#pullrequestreview-6115735357",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#351": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "9506fadccde741fd4ff11f5a2162f3d6f265665b",
+        "merge_sha": "af6781eea02c40669df95b139f03ab400ec04acd",
+        "review_ids": [
+          6116332475
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/351",
+        "reviews": [
+          {
+            "id": 6116332475,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:38:14Z",
+            "commit_id": "9506fadccde741fd4ff11f5a2162f3d6f265665b",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/351#pullrequestreview-6116332475",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#350": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "b43ad6821fde9c7de05a61031e2b4b1dc10fcfac",
+        "merge_sha": "f4d2b97b2eee222b934c3f6c975c0c09964bda63",
+        "review_ids": [
+          6112601046
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/350",
+        "reviews": [
+          {
+            "id": 6112601046,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T13:00:25Z",
+            "commit_id": "b43ad6821fde9c7de05a61031e2b4b1dc10fcfac",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/350#pullrequestreview-6112601046",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#349": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "beaa1f5d8be97e36e22dd09dd5f77c812603a8da",
+        "merge_sha": "b4273304e3c9e02eceba6d0ed49a052c3b049813",
+        "review_ids": [
+          6104112814,
+          6104197209
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/349",
+        "reviews": [
+          {
+            "id": 6104112814,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T18:05:45Z",
+            "commit_id": "4caa48bab080381d8dcf7073bbb2e172c25a7a3b",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/349#pullrequestreview-6104112814",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6104197209,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T18:29:08Z",
+            "commit_id": "beaa1f5d8be97e36e22dd09dd5f77c812603a8da",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/349#pullrequestreview-6104197209",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#348": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "2b3ff17a902055c3b76983352b05a09d7f6673e1",
+        "merge_sha": "88bf4cb89c340bf4642d7665e1a311c7ccab7b7c",
+        "review_ids": [
+          6104026963
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/348",
+        "reviews": [
+          {
+            "id": 6104026963,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T17:43:00Z",
+            "commit_id": "2b3ff17a902055c3b76983352b05a09d7f6673e1",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/348#pullrequestreview-6104026963",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#345": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "d21ad4e3ac6600181e3f8883749c28b78fb0fb6e",
+        "merge_sha": "1bebf62dc74c39bd230bd50ceebb346285ed0754",
+        "review_ids": [
+          6099603484
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/345",
+        "reviews": [
+          {
+            "id": 6099603484,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-28T18:43:29Z",
+            "commit_id": "d21ad4e3ac6600181e3f8883749c28b78fb0fb6e",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/345#pullrequestreview-6099603484",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#344": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "07bbab0e715f92e8961075c49c2883028899c9c3",
+        "merge_sha": "a939900f7075b1b6b739ef7410ae498ff95ba01c",
+        "review_ids": [
+          6099747895,
+          6103487127
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/344",
+        "reviews": [
+          {
+            "id": 6099747895,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-28T19:26:35Z",
+            "commit_id": "e4df25fc2bf4ab37da3b4816ee7842f95208b666",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/344#pullrequestreview-6099747895",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6103487127,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T15:17:48Z",
+            "commit_id": "07bbab0e715f92e8961075c49c2883028899c9c3",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/344#pullrequestreview-6103487127",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#341": {
+        "category": "mixed_or_other",
+        "owner_independent": true,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "54f023936586a6ee9ff3bd67c259f8e8261f8431",
+        "merge_sha": "20aa4ed560de82890e5796cd20f292809bb1d806",
+        "review_ids": [
+          6093107448,
+          6093310314,
+          6093314529
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/341",
+        "reviews": [
+          {
+            "id": 6093107448,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:34:00Z",
+            "commit_id": "197e87409705a2bbd66af82b4ef2438f5e9a3872",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/341#pullrequestreview-6093107448",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6093310314,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:59:53Z",
+            "commit_id": "54f023936586a6ee9ff3bd67c259f8e8261f8431",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/341#pullrequestreview-6093310314",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6093314529,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T21:00:29Z",
+            "commit_id": "54f023936586a6ee9ff3bd67c259f8e8261f8431",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/341#pullrequestreview-6093314529",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "bundlebees#340": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "ba97cbdab17157c2b22822c79f42a6bd240c85e4",
+        "merge_sha": "24a476abd79a71250a0742bacba6d5a885c25259",
+        "review_ids": [
+          6093066487
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/340",
+        "reviews": [
+          {
+            "id": 6093066487,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:27:31Z",
+            "commit_id": "ba97cbdab17157c2b22822c79f42a6bd240c85e4",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/340#pullrequestreview-6093066487",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "bundlebees#339": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "ab69aa02010ea4f560557c543cf9590ad275cbfc",
+        "merge_sha": "1e4051a95b9ee057ca129740a70c05e5c9b0225f",
+        "review_ids": [
+          6093067304,
+          6093106807
+        ],
+        "pr_url": "https://github.com/mojomast/bundlebees/pull/339",
+        "reviews": [
+          {
+            "id": 6093067304,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:27:39Z",
+            "commit_id": "c89cb8f1d57903911613668e16c799246706d935",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/339#pullrequestreview-6093067304",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6093106807,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:33:53Z",
+            "commit_id": "ab69aa02010ea4f560557c543cf9590ad275cbfc",
+            "html_url": "https://github.com/mojomast/bundlebees/pull/339#pullrequestreview-6093106807",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbitdesktop#132": {
+        "category": "mixed_or_other",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "mojomast",
+        "head": "80dd89e64e5c6affaefbc8de2be618073592b67c",
+        "merge_sha": "dc496ada244be3770b82b395c7732ed9eb499768",
+        "review_ids": [
+          6159667334,
+          6160254809,
+          6160442297,
+          6160498622
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/132",
+        "reviews": [
+          {
+            "id": 6159667334,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T21:51:51Z",
+            "commit_id": "e7a9a0e3aa63b84b3108a7a028342884bcdb48ce",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/132#pullrequestreview-6159667334",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6160254809,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T22:35:29Z",
+            "commit_id": "d7555f4744783b5462826ba0f5322361db5d1598",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/132#pullrequestreview-6160254809",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6160442297,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T22:50:44Z",
+            "commit_id": "f3ea49bf82070807024bc784634b763faf0a54ee",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/132#pullrequestreview-6160442297",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6160498622,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T22:55:19Z",
+            "commit_id": "80dd89e64e5c6affaefbc8de2be618073592b67c",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/132#pullrequestreview-6160498622",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbitdesktop#131": {
+        "category": "mixed_or_other",
+        "owner_independent": true,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "f3a8c6ab140338d009e7979c3bf2cbf4901fa495",
+        "merge_sha": "2d46bda134bdceb25cdc8419360ca4a548d6b705",
+        "review_ids": [
+          6158821048,
+          6158898490,
+          6158898679
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/131",
+        "reviews": [
+          {
+            "id": 6158821048,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T20:53:21Z",
+            "commit_id": "f3a8c6ab140338d009e7979c3bf2cbf4901fa495",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/131#pullrequestreview-6158821048",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6158898490,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T20:58:34Z",
+            "commit_id": "f3a8c6ab140338d009e7979c3bf2cbf4901fa495",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/131#pullrequestreview-6158898490",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_reject",
+            "named_final_head": true,
+            "named_final_prefix": true
+          },
+          {
+            "id": 6158898679,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T20:58:34Z",
+            "commit_id": "f3a8c6ab140338d009e7979c3bf2cbf4901fa495",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/131#pullrequestreview-6158898679",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "orbitdesktop#129": {
+        "category": "app_only",
+        "owner_independent": false,
+        "app_independent": true,
+        "app_same_commit": true,
+        "merged_by": "mojomast",
+        "head": "f80ec0ff6182a7947b0e579074a855be81500698",
+        "merge_sha": "1c2e8235bec2718b55a32375ad93f3330ca179cc",
+        "review_ids": [
+          6144344175
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/129",
+        "reviews": [
+          {
+            "id": 6144344175,
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-02T03:35:55Z",
+            "commit_id": "f80ec0ff6182a7947b0e579074a855be81500698",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/129#pullrequestreview-6144344175",
+            "login": "rizzstack-reviewer[bot]",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": false
+      },
+      "orbitdesktop#125": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "0f76b54e3888064b911127674e1f2432cdebec2c",
+        "merge_sha": "615d8e3ea7944160466ee9fc3848efd1f3f16187",
+        "review_ids": [
+          6115735759
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/125",
+        "reviews": [
+          {
+            "id": 6115735759,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:43Z",
+            "commit_id": "0f76b54e3888064b911127674e1f2432cdebec2c",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/125#pullrequestreview-6115735759",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbitdesktop#124": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "8fd4f9d62865eb2b6f4c52f7187454b356fbf28e",
+        "merge_sha": "4dedccc5b35aa1d4877dda9ca289f0c076d87c19",
+        "review_ids": [
+          6104197293
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/124",
+        "reviews": [
+          {
+            "id": 6104197293,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T18:29:10Z",
+            "commit_id": "8fd4f9d62865eb2b6f4c52f7187454b356fbf28e",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/124#pullrequestreview-6104197293",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbitdesktop#123": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "91a8f29fa10264e1b872dfe01f82a9a24a073f23",
+        "merge_sha": "c48cfe5849f78e373997ca250cdfb18d7c96172f",
+        "review_ids": [
+          6104027109
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/123",
+        "reviews": [
+          {
+            "id": 6104027109,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T17:43:03Z",
+            "commit_id": "91a8f29fa10264e1b872dfe01f82a9a24a073f23",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/123#pullrequestreview-6104027109",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbitdesktop#120": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "0924bdc9f5fc1a02dc3ff86f39ef7b38e0b40bb2",
+        "merge_sha": "0b8857ff56a24a773b0ef26c6294875da0e6927a",
+        "review_ids": [
+          6103587457
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/120",
+        "reviews": [
+          {
+            "id": 6103587457,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T15:44:37Z",
+            "commit_id": "0924bdc9f5fc1a02dc3ff86f39ef7b38e0b40bb2",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/120#pullrequestreview-6103587457",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbitdesktop#119": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "1852cdf0e9f8bd00b784cd374555c615c4921788",
+        "merge_sha": "04bf479a545ef6fd1bc1f81f7ef9191abdddabb9",
+        "review_ids": [
+          6093067474,
+          6093106951
+        ],
+        "pr_url": "https://github.com/mojomast/orbitdesktop/pull/119",
+        "reviews": [
+          {
+            "id": 6093067474,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:27:40Z",
+            "commit_id": "39fc235139f159a1132257405e70437fc423f213",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/119#pullrequestreview-6093067474",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6093106951,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:33:55Z",
+            "commit_id": "1852cdf0e9f8bd00b784cd374555c615c4921788",
+            "html_url": "https://github.com/mojomast/orbitdesktop/pull/119#pullrequestreview-6093106951",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbit-control-plane#27": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "4463a651f68eff11d65ad7c625f3c6c6248e3b1c",
+        "merge_sha": "6d62b3c4496d32b6a5f9a1df899a5991bafad093",
+        "review_ids": [
+          6115736188
+        ],
+        "pr_url": "https://github.com/mojomast/orbit-control-plane/pull/27",
+        "reviews": [
+          {
+            "id": 6115736188,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:44Z",
+            "commit_id": "4463a651f68eff11d65ad7c625f3c6c6248e3b1c",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/pull/27#pullrequestreview-6115736188",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbit-control-plane#26": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "2db2f2f244cfac3952dc9f210d445fd8e4372434",
+        "merge_sha": "dba6f762108f37613f20493930d9e26187939c14",
+        "review_ids": [
+          6104238851
+        ],
+        "pr_url": "https://github.com/mojomast/orbit-control-plane/pull/26",
+        "reviews": [
+          {
+            "id": 6104238851,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T18:40:32Z",
+            "commit_id": "2db2f2f244cfac3952dc9f210d445fd8e4372434",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/pull/26#pullrequestreview-6104238851",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbit-control-plane#24": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "1f7ba8e6f8e86b41b5498cd8808dd7a870dace98",
+        "merge_sha": "725789f57f1f3727dd953a6e17a6f019e01a81fe",
+        "review_ids": [
+          6104027025
+        ],
+        "pr_url": "https://github.com/mojomast/orbit-control-plane/pull/24",
+        "reviews": [
+          {
+            "id": 6104027025,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-29T17:43:02Z",
+            "commit_id": "1f7ba8e6f8e86b41b5498cd8808dd7a870dace98",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/pull/24#pullrequestreview-6104027025",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "orbit-control-plane#21": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "46d35c222ff84182c5a6a988fdb2ff0a3eacdcbf",
+        "merge_sha": "2c536a8e7410f8d3a29d7e87dfa0c6e96c3e8810",
+        "review_ids": [
+          6093067623,
+          6093107118
+        ],
+        "pr_url": "https://github.com/mojomast/orbit-control-plane/pull/21",
+        "reviews": [
+          {
+            "id": 6093067623,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:27:41Z",
+            "commit_id": "445eda64812a3af7dbc79f1c61e7ca65754e5760",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/pull/21#pullrequestreview-6093067623",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6093107118,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:33:57Z",
+            "commit_id": "46d35c222ff84182c5a6a988fdb2ff0a3eacdcbf",
+            "html_url": "https://github.com/mojomast/orbit-control-plane/pull/21#pullrequestreview-6093107118",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "uirizz#46": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "83f9e3086875211f5c909b72337f1d0b30ecce04",
+        "merge_sha": "f48417d067fb5f85c98b5b70e6c6173ab0d0357c",
+        "review_ids": [
+          6115736589
+        ],
+        "pr_url": "https://github.com/mojomast/uirizz/pull/46",
+        "reviews": [
+          {
+            "id": 6115736589,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-30T16:04:46Z",
+            "commit_id": "83f9e3086875211f5c909b72337f1d0b30ecce04",
+            "html_url": "https://github.com/mojomast/uirizz/pull/46#pullrequestreview-6115736589",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      },
+      "uirizz#45": {
+        "category": "owner_only",
+        "owner_independent": true,
+        "app_independent": false,
+        "app_same_commit": false,
+        "merged_by": "rizzstack-coordinator[bot]",
+        "head": "a4d5b068d6d17b0244f64e3705868126d79b2b97",
+        "merge_sha": "7224e954646be2e7e8b5e183ce2280aebf369b67",
+        "review_ids": [
+          6093067744,
+          6093107265
+        ],
+        "pr_url": "https://github.com/mojomast/uirizz/pull/45",
+        "reviews": [
+          {
+            "id": 6093067744,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:27:43Z",
+            "commit_id": "629f06aa823bc211f5ed1a5a2de061a8f08495b3",
+            "html_url": "https://github.com/mojomast/uirizz/pull/45#pullrequestreview-6093067744",
+            "login": "mojomast",
+            "form": "independent_reject",
+            "named_final_head": false,
+            "named_final_prefix": false
+          },
+          {
+            "id": 6093107265,
+            "state": "COMMENTED",
+            "submitted_at": "2026-11-27T20:33:58Z",
+            "commit_id": "a4d5b068d6d17b0244f64e3705868126d79b2b97",
+            "html_url": "https://github.com/mojomast/uirizz/pull/45#pullrequestreview-6093107265",
+            "login": "mojomast",
+            "form": "independent_approve",
+            "named_final_head": true,
+            "named_final_prefix": true
+          }
+        ],
+        "screen_for_provenance": true
+      }
+    }
+  }
+}
