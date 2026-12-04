@@ -126,6 +126,30 @@ reviewer model/family, attempt id, and post status. For slice PRs with an ACDD c
 verdict is also recorded as signed REVIEW evidence (`hermes bundlebees tdd review <contract>
 --reviewer <identity> --role reviewer --reviewer-key <enrolled key>`).
 
+## Review rounds
+
+Owner decision (2026-12-04): review rounds are capped, so that hardening a test helper can't
+hold up a product change for days. PERF-P7 took 19 contract revisions, and the W4 lease took 14.
+
+- **Contracts: at most 3 host review rounds per contract id.** From the fourth round on, a
+  blocking finding is triaged before anyone cuts a new revision. A finding stays blocking only if
+  it is a defect in what the contract requires of shipped code: a missing, wrong or unprovable
+  acceptance criterion, a scope or authority error, or a RED that can't fail for the right reason.
+  A finding about a test helper's edge cases, or about input the shipped code never produces,
+  becomes a follow-up card instead of a new revision. The card and the reason go in the PR
+  description, and one more review is requested at the same head. If the reviewer still blocks
+  on a finding triaged this way, the owner decides with one line, keep or revise. The cap
+  never turns a CHANGES verdict into an approval: the gates still need a real APPROVE at the head.
+- **Slices: one fix round.** After the first fix round, only a real defect on a path the shipped
+  code takes blocks. Everything else is a follow-up card.
+- **Every fix round lands on the branch the lease names**, as a fast-forward. A new branch per
+  round has no lease, so `lease-tamper` refuses it.
+- **One review at the final head.** Merge the base and finish any fix commits first, then request
+  the review. A review at a head that is about to change is wasted.
+
+Whoever triages a finding past the cap says so on the orchestrator channel, with the finding, the
+card and the reason. The independent reviewer is not overruled silently.
+
 ## Review host backend
 
 Since 2026-11-30 the role can also be filled by a **review host**: a separate machine running the
