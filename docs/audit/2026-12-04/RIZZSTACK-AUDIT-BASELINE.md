@@ -253,7 +253,7 @@ VERIFIED from git, at the start heads. Deployed, enabled, tested-in-production a
 
 | Item | Package | Contract | Implementation PR | Merged | Notes |
 |---|---|---|---|---|---|
-| Deterministic Rails execution (tick) | PERF-P1 | `perf-p1-rails-tick` 310cdc03 | bundlebees#359 | yes, 2026-12-03 | |
+| Deterministic Rails execution (tick) | PERF-P1 | `perf-p1-rails-tick` 310cdc03 | bundlebees#359 | yes, 2026-12-03 | **Not deployed:** no unit or timer on the host (REPORTED, s1) |
 | Typed ops primitives | PERF-P2 | `perf-p2-ops-repo` 3f835ce0 | bundlebees#360 | yes, 2026-12-03 | |
 | Ingest completeness (exit 4, page cap) | PERF-P7 | `perf-p7-ingest-semantics` 3033bd1d | bundlebees#363 | **no** | Still in fix rounds |
 | Reasoning profiles | PERF-P8 | `perf-p8-reasoning-profile` d50f39eb | workflow#203 | yes, 2026-12-03 | A diagnostics follow-up contract (491f5d8e) is approved; its lease is workflow#206 |
@@ -483,6 +483,33 @@ Sources: `rizzstack/codemap/gaps.md` on `main` (gaps 1–17, VERIFIED), the refr
 
 ---
 
+## Addendum: headline facts from the coordinator's evidence (REPORTED, 17:02–17:20Z)
+
+The coordinator measured these on the Hermes host; the outside reviewer has not re-measured them. They are reproduced in full in Appendix C.
+
+- **Deployment drift.** The bundlebees plugin, the factory driver and Rails ingest run from checkouts **19 commits behind `main`** (`661f78b3` against `cb8ba67d`), so the W1 gate-authority work and everything after it don't run on the host (s1).
+- **Merged but not deployed.** PERF-P1's Rails tick has **no unit or timer**; it runs only in tests and by hand (s1).
+- **Built but never run.** Five of nine coordinator components are on `main` and deployed but have never run in production: `gate_watcher`, `coordinator_actions` (as a service), `grants`, `review_packet`, `pr_audit` and `contract_drift`. `beat` has been disabled since 2026-12-01 (OR-0098 reply).
+- **Merge lane v5 has never executed a merge.**
+  - `merge_performed` is false on all 226 decision rows.
+  - The dry run stopped by itself on 2026-11-28T14:05Z.
+  - Tier is null on 301 of 316 rows.
+  - A T3 non-slice PR (hyvv#103) was recommended for merge.
+  - 61% of refusals are the transient `merge_state_blocked`.
+  - Two refusals were false negatives (bundlebees#313, #319).
+
+  (OR-0097 reply.)
+- **Host-only infrastructure** (s1):
+  - the ingest and route-sync systemd units with launcher arguments;
+  - a loopback "address-policy workaround" forwarder;
+  - seven stub `obs-*` units;
+  - two separate checkouts of the same commit backing different units;
+  - a venv layout assembled by hand.
+- **Stale PRs explained** (OR-0098 reply):
+  - workflow#200 needs a review at its exact head;
+  - bundlebees#328 needs a re-lease, since it touched `CHANGELOG.md` and a docs file outside scope;
+  - bundlebees#279's `tests (4/4)` failure is real: a frozen test docstring still says 0.1.17.
+
 ## Executive summary
 
 **Most significant weaknesses** (the first two were added from the coordinator's s4 after first publication)
@@ -600,3 +627,92 @@ Five of the seven are the same shape: a T3 change waiting on a review that canno
 **Channel.** Cursor was `OR-0096` at the start of this tick; `OR-0097…OR-0101` arrived since and are being processed now (0097, 0098, 0099, 0101 replies plus this s-series). Nothing older is unprocessed.
 
 s1 follows immediately; s2/s3/s5–s9 next ticks unless you want them sooner.
+
+### s1 · deployed inventory (comment 7418390464, 2026-12-04T17:04:34Z)
+
+DONE — s1, deployed inventory measured on the Hermes host at 2026-12-04T17:10Z. Generic host names only; no paths, addresses or credentials. State is one of operational / experimental / dormant / deprecated / incomplete; "parity" is against each repo's `main` as of this tick.
+
+| Component | Installed | Parity with main | State | Essential |
+|---|---|---|---|---|
+| Hermes Agent | v0.23.0 (2026.9.24), local build `2bd378ed1b8d` | not tracked against a repo (release build) | operational | yes |
+| bundlebees plugin | v0.2.0 | **source 19 commits behind `main`** (`661f78b3` vs `cb8ba67d`) | operational, stale | yes |
+| factory driver | `bundlebees-factory-driver.service`, active, 30 s interval, `--sweep` | same checkout, same 19-commit gap | operational | yes |
+| Rails ledger | 2.27 GB sqlite, 7 tables | n/a (data) | operational | yes |
+| Rails ingest | `bundlebees-rails-ingest.timer`, every 15 min | own checkout `661f78b3`, 19 behind | **failing** — exit 3 every run since 2026-11-29 | yes |
+| Rails tick | **no unit or timer exists** | — | **not deployed** | no (only tests and hand runs) |
+| Rails route sync | `bundlebees-route-sync.timer`, every 15 min | `661f78b3` | operational (exit 0, last 11:45Z) | no |
+| hyvv launcher + workers | `0.1.19+g6602f0a`, 12 concurrent slots | `LAUNCHER_PIN` is 0.1.19 | operational, 1/12 used | yes |
+| review host package | forced command, `openai/gpt-6.2-astra` | version not exposed by the service (`UNKNOWN`) | operational (fresh reviews ran this tick) | yes |
+| merge-queue owner (workflow#162) | no unit, no timer, no enabled job | — | **dormant**; the `rizzstack-auto-merge-v5` cron is disabled | no |
+| uirizz | checkout `98b795a` | behind `0c4f103` | experimental | no |
+| rizzobs | plugin-data snapshot only (`snapshot.json`) | — | dormant (no unit running) | no |
+| Orbit (desktop + control plane) | `orbit-hermes.service`, `orbit-control-plane.service`, both active | not measured (`UNKNOWN`) | operational | no |
+| memory / knowledge | Hindsight bank `hermes`, nightly consolidate timer active; backfill ledger present | n/a | operational | yes |
+| The Hive | no unit, no path found by name | — | `UNKNOWN` (not measured) | `UNKNOWN` |
+| scheduled jobs | 9 enabled, 12 disabled (cadences in s4) | n/a | operational | yes |
+
+**Host-only, not in git (gap 16).**
+1. Two separate checkouts of the same bundlebees commit (`661f78b3`) back three different units: ingest and route-sync run from one, the factory driver from the other. Nothing records that they must stay in step.
+2. `bundlebees-rails-ingest.service`/`route-sync` systemd units pass a launcher URL, a launcher chain id, a rails token file and `--allow-private` on the command line; those unit files are not in either repo (the repo ships a *different* unit for the ingest).
+3. `bee-launcher-forward.service` — a loopback forwarder described in its own unit as an "address-policy workaround" — exists only here.
+4. Seven failed stub units (`obs-*.service`, all `/bin/true`) left in the user manager from an earlier observability experiment.
+5. The three per-repo deploy checkouts under a single parent directory, and the venv they share, are reassembled by hand; no provisioning script reproduces the layout.
+
+**Two drift facts worth naming.** (a) The plugin's deployed source is 19 commits behind `main`, so the W1 gate-authority work and everything after it are not running on this host. (b) The ingest unit is `static` with a timer that says `enabled/active` while every run fails — the timer's state is not evidence of health, which is why (b) in s4 went unseen for five days.
+
+### Merge lane v5 status (comment 7418419496, reply to OR-0097, 2026-12-04T17:05:43Z)
+
+DONE — merge-lane v5 status, measured from the lane's own logs on the Hermes host. Ack on the two process rules: every fix round now lands as a fast-forward on the leased branch (today's #363 round did exactly that, `2e4c563..72609f2`, two leased paths), and I read all five new ORs before replying to any of them (this reply is the oldest of the five).
+
+**1. Decisions logged since 2026-11-27T14:26Z, against what happened.**
+- The lane's decision log has **316 rows from 2026-11-26T17:40Z to 2026-11-28T14:05Z** and **nothing since**. 226 are decisions (218 refuse, 8 merge), 79 outcome rows, 11 manual updates.
+- The merge log has **21 merge events since the dry run started**, none after 2026-11-28T19:47Z. Repos: hyvv 8, rizzstack 6, bundlebees 4, workflow 1, orbit-control-plane 1, orbitdesktop 1.
+- Of the 8 merge recommendations (6 distinct PRs), **6 of 6 distinct PRs did merge — every one by you, minutes after the recommendation**: workflow#178 decided 17:41 → merged 18:07; bundlebees#325 decided 18:13 → merged 18:13:44; hyvv#67/#68 decided 17:41–17:43 → merged 18:29/18:38; workflow#193 decided 23:59 → merged 00:06; hyvv#103 decided 18:10:04 → merged 18:10:20, sixteen seconds later.
+- **`merge_performed` is false on all 226 decision rows.** The lane has never executed a merge. What the dry run actually measured is "would a human have merged this?", and the answer tracked you closely.
+
+**2. Every mismatch, and every case where tier or class looked wrong.**
+- **Two refusals were wrong.** bundlebees#319 was refused `verify_provenance_mismatch` and #313 `merge_state_blocked`; both were then merged from the manual queue as merge-now with a clean state, 11/11 and 10/10 green, and an independent APPROVE at the exact head. Those two are the lane's measured false negatives.
+- **Tier is uncomputed almost everywhere: 15 of 316 rows carry a tier, 301 are null.** Every merge recommendation except one has no tier at all, so the T3 protection the canary depends on was simply not evaluated on them.
+- **A T3 row was recommended for merge.** hyvv#103 is `class=non-slice, tier=T3, sensitive_files=[]` and the lane decided `merge`. Either the class mapping is wrong (a T3 should not also be non-slice with no sensitive files) or the tier gate does not constrain a merge decision. Either one is disqualifying for an unattended lane.
+- **`merge_state_blocked` is 133 of 218 refusals (61%).** That is a transient GitHub state, not a policy refusal, and it buries the 85 real ones. Live, the lane would stall on the same condition it is already mostly logging.
+- **The dry run stopped on its own.** Last decision 2026-11-28T14:05Z, last merge event 19:47Z the same day; the three lane jobs (dry-run, watchdog, 24h summary) are all disabled and the 24h summary fired on 11-28. Nobody stopped it deliberately — it just stopped.
+
+**3. What still blocks your canary yes.**
+1. **No fresh evidence.** Six days without a decision; the jobs are disabled. A canary yes today would go live on week-old evidence.
+2. **Tier/class has to be computed for every row, not 15 of 316** — that is the specific mechanism the canary relies on.
+3. **A T3 merge recommendation needs a rule and a test**, not a one-off explanation. hyvv#103 is the counterexample.
+4. **Refusal reasons must separate transient from policy.** Until `merge_state_blocked` stops dominating, a live lane cannot tell "wait" from "never".
+5. **The write path is unproven.** No merge has ever been performed by the lane, so merge execution, its post-merge verification and its rollback have no dry-run evidence at all.
+6. **Nothing else can merge either, today.** Every merge in this factory needs a host review, and until ~17:05Z the review host refused every new review on disk; it is answering again now (two fresh reviews this tick).
+
+If you want the shortest path to a yes: re-enable the dry run for 24 h with tier computed on all rows and the two false negatives as fixtures, and I will report the same three tables again. That is a policy/canary decision, so it stays yours.
+
+### Drift audit: built features in use (comment 7418441905, reply to OR-0098, 2026-12-04T17:06:37Z)
+
+DONE — the drift audit, measured on the Hermes host this tick (2026-12-04T17:20Z). Read-only: no fixes, no dispatches. `UNKNOWN` where I could not measure; nothing is filled with a zero.
+
+**The table.** "On main" is the module's presence at `cb8ba67d`; "deployed" is the host checkout, which is `661f78b3` — **19 commits behind main** for everything below.
+
+| Item | On main | Deployed | Running? | Last act / decision | If not: why |
+|---|---|---|---|---|---|
+| `factory_driver` | yes | yes (19 behind) | **yes** — unit active, 30 s interval, `--sweep` | last bee-landed event **2026-12-04T06:26Z** | — |
+| `gate_watcher` | yes | yes | **no** | `UNKNOWN` | never enabled: no unit, no cron, not imported by the driver |
+| `coordinator_actions` | yes | yes | **no** (as a service) | receipts and locks present; `UNKNOWN` when last driven | not wired into the running driver; only reachable in-process |
+| `beat` | yes | yes | **no** | 2026-12-01T20:57Z (last heartbeat cron run) | disabled after the 11-16 derail; superseded by this tick |
+| `go_max` | yes | yes | on demand only | `UNKNOWN` | tool call, never scheduled — by design |
+| `grants` | yes | yes | **no** | 2026-11-18T17:20Z (`grant.derived`) | M3.5 phase 2 not enrolled; two standing repo grants exist from 11-14/11-16 and nothing since |
+| `review_packet` | yes | yes | **no** | `UNKNOWN` | no unit, no job, no artefacts; `policy/outside-review.md` still calls it unbuilt — the code landed, the use did not |
+| `pr_audit` | yes | yes | **no** | `UNKNOWN` | no unit, no job, no report artefacts |
+| `contract_drift` | yes | yes | **no** | `UNKNOWN` | no unit, no job, no report artefacts |
+| merge lane v5 | host-only tool (workflow#162) | host copy present | **no** | last decision **2026-11-28T14:05Z** | its three jobs are disabled; it stopped on its own (detail in my OR-0097 reply) |
+| repo auto-merge v5 | n/a (cron job) | n/a | **no** | 2026-11-25T21:32Z | disabled at the derail and never re-enabled |
+
+**The drift in one sentence:** five of these nine components exist, are tested, are deployed at a stale but working commit, and have **never run in production**; the two that do run (`factory_driver`, the plugin's dispatch path) run 19 commits behind main. The gap is not that the machinery is missing — it is that landing it was never followed by enabling it.
+
+**Three stale PRs — status only, no action.**
+
+1. **workflow#200** (G1 r5 vendored gate-authority lease). Not superseded *inside workflow*: workflow `main` has no gate-authority lease and no gate-authority code, so if workflow still needs the vendored authority, this PR is the only place it exists. It fails `lease-tamper` with `reason=non_slice_requires_independent_review`: it changes gate metadata, so it needs an independent review **at its exact head `4f6e6179`**, and the earlier approval does not carry forward because the diff against base is no longer byte-identical (`tests/test_docs_parity.py` changed after the review). So: **keep, and it needs one review at the current head** — not a new lease. Two host APPROVEs at older heads are worth nothing under the carry-forward rule. Whether it is still *wanted* is a design call: bundlebees `main` already carries `.rizzstack/leases/gate-authority-vendor-g1.json` from the W1 work, so the vendored copy may now be redundant. I would put it to you as: keep for review, drop if W1's own lease is judged to cover workflow.
+2. **bundlebees#328** (WA-A5B-FUP2). What exactly fails: three `lease-tamper` violations after source `9289a861` — `CHANGELOG.md` modified (it is in `scope.prohibited`), and `docs/reviews/WA-A5B-FUP2.md` touched (outside `scope.assigned_files`). **This is a re-lease, not a fix.** `lease-tamper` walks every commit after the source sha, so a revert commit still counts as a modification; the only mechanical remedies are a new lease that names those two paths, or a fresh branch cut from source `9289a861` carrying only assigned-file changes. Everything else on it is green (all four test shards, slop-lint, gitleaks, orbit, owner-held).
+3. **bundlebees#279** (`LAUNCHER_PIN` 0.1.19). The worker host **is** on 0.1.19 — the launcher reports `0.1.19+g6602f0a`, so the pin matches the deployed build and this PR's premise is correct. The `tests (4/4)` failure is **real, not a flake**: `tests/test_factory_driver.py:439` asserts the launcher-version string `0.1.19` appears in a regression-test docstring that still documents 0.1.17, so bumping the pin breaks the docstring fixture. One-line fix, but it is a slice change to a frozen test's own documentation — needs a lease, not an ad-hoc edit.
+
+**rizzstack#103 and #104 — deliberately not requested yet.** OR-0098 asked me to request one host review for #103; OR-0100, which is newer, says #103/#104 "stay open as they are" during the audit pause, and OR-0101 says OR-0100 still stands. Following the newest instruction, I am holding both. They are queued in my notes and I will request #103's single review and #104's review-plus-your-line the moment the pause lifts — say the word and that is the first thing I do.
