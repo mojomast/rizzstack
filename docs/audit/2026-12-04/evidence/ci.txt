@@ -1,0 +1,35 @@
+== rizzstack
+codemap.yml gate-authority.yml gitleaks.yml review-rerun.yml
+ci-gate, gitleaks, gate-authority
+lang=Python private=false size_kb=3529 default=main created=2026-11-16
+codemap=success x1; gitleaks=cancelled x1; gitleaks=success x18
+== workflow
+ci.yml pr-summary-build.yml pr-summary-comment.yml rails-acceptance.yml rails-evidence-pr.yml review-rerun.yml slop-lint.yml
+ci-gate, gitleaks, slop-lint, bee-ci/reference, bee-ci/project-state, bee-ci/secret-scan
+lang=Python private=false size_kb=15250 default=main created=2026-11-12
+CI=success x3; pr-summary-comment=success x14; slop-lint=success x3
+== hyvv
+ci.yml release.yml review-rerun.yml slop-lint.yml testpypi-rehearsal.yml
+ci-gate, bee-ci/unit, bee-ci/contract, bee-ci/release-assets, bee-ci/installer-dry-run, bee-ci/scan, slop-lint
+lang=Python private=false size_kb=1744 default=main created=2026-11-12
+CI=success x10; slop-lint=success x10
+== bundlebees
+ci.yml review-rerun.yml slop-lint.yml
+ci-gate, gitleaks, slop-lint
+lang=Python private=false size_kb=66007 default=main created=2026-11-11
+CI=success x10; slop-lint=cancelled x1; slop-lint=success x9
+== orbitdesktop
+asteria.yml fresh-container-smoke.yml orbit-catalog.yml review-rerun.yml slop-lint.yml technology.yml test.yml
+ci-gate, gitleaks, slop-lint
+lang=JavaScript private=false size_kb=272833 default=main created=2026-09-19
+Asteria simulator acceptance=success x1; Orbit catalog admission=success x6; Orbit plugin tests=success x6; Orbit technology feature tests=success x1; slop-lint=success x6
+== orbit-control-plane
+ci.yml review-rerun.yml slop-lint.yml
+ci-gate, gitleaks, slop-lint
+lang=JavaScript private=false size_kb=558 default=main created=2026-10-20
+CI=success x10; slop-lint=success x10
+== uirizz
+ci.yml gitleaks.yml review-rerun.yml slop-lint.yml
+ci-gate, gitleaks, slop-lint
+lang=Python private=false size_kb=13132 default=main created=2026-11-22
+CI=success x6; gitleaks=success x7; slop-lint=success x7

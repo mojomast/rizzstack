@@ -1,0 +1,1847 @@
+[
+ {
+  "repo": "rizzstack",
+  "n": 100,
+  "title": "docs(incidents): record the gate-authority startup_failure and its res",
+  "merged_at": "2026-12-03T23:42:15Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at e243843f6c752a0ad8446"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 99,
+  "title": "lease(preauth-merge-lease-pr): frozen contract d1461c41 (r14) + lease",
+  "merged_at": "2026-12-03T22:41:14Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at cda42f5544cbb71030a24"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 92,
+  "title": "fix(merge-lane): prove the gate run against the fetched base tip (W1d ",
+  "merged_at": "2026-12-02T21:06:26Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 170bb7718451e94239a16"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 91,
+  "title": "lease(merge-lane-gate-authority-compare): frozen contract ca9a8cac (r8",
+  "merged_at": "2026-12-02T20:53:09Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 2b946bc9918324b5ad48b"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 88,
+  "title": "lease(merge-lane-gate-authority-compare): frozen contract 70890829 (r7",
+  "merged_at": "2026-12-02T08:22:02Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at c635ca0ae16538e6bfbe1"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 80,
+  "title": "slice(merge-lane-gate-authority): trust the repo's own gate run at the",
+  "merged_at": "2026-12-02T00:58:47Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 79,
+  "title": "lease(merge-lane-gate-authority): contract r3 e9bb230a + fresh slice b",
+  "merged_at": "2026-12-01T23:52:30Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 78,
+  "title": "lease(merge-lane-gate-authority): point the lease at fix/merge-lane-ga",
+  "merged_at": "2026-12-01T23:14:59Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 76,
+  "title": "lease(merge-lane-gate-authority): contract r2 09d648cf + lease",
+  "merged_at": "2026-12-01T21:53:58Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 74,
+  "title": "lease(merge-lane-gate-authority): frozen contract 32609ace + lease",
+  "merged_at": "2026-12-01T20:49:58Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 71,
+  "title": "slice(merge-lane-relay-disclosure): a relayed owner-form approval need",
+  "merged_at": "2026-12-01T20:49:34Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 70,
+  "title": "lease(merge-lane-relay-disclosure): frozen contract 524788 + lease",
+  "merged_at": "2026-12-01T06:06:35Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 68,
+  "title": "slice(merge-lane-verify-scope): pass the normalised repo to fetch_comp",
+  "merged_at": "2026-12-01T05:43:22Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 67,
+  "title": "lease(merge-lane-verify-scope-r6): add r6 contract and repoint the lea",
+  "merged_at": "2026-12-01T05:08:33Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 66,
+  "title": "lease(merge-lane-verify-scope-r5): frozen contract f7665a71 + lease",
+  "merged_at": "2026-12-01T04:28:38Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 64,
+  "title": "docs(review): allow the reviewer-bot relay in all seven factory repos",
+  "merged_at": "2026-12-01T01:59:55Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 63,
+  "title": "docs(review): record the review host as an outside-reviewer backend",
+  "merged_at": "2026-12-01T01:21:43Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 62,
+  "title": "lease(gate-authority-vendor-g1-r5): land the approved G1 r5 contract c",
+  "merged_at": "2026-11-30T16:11:27Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 61,
+  "title": "lease(lane-gate-l1): land the approved L1 r2c contract 5497b29d and le",
+  "merged_at": "2026-11-30T13:44:14Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 60,
+  "title": "fix(gate): check out the base with full history so a merge-updated sli",
+  "merged_at": "2026-11-29T23:36:46Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 59,
+  "title": "lease(preauth-conditions): re-cut C1 to 5627c940: the 13 RED-passing g",
+  "merged_at": "2026-11-29T21:57:33Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 58,
+  "title": "feat(merge-lane): preauth-conditions C1 slice (P2 conditions, review b",
+  "merged_at": "2026-11-29T22:12:57Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 57,
+  "title": "lease(preauth-conditions): land the approved C1 contract a90412d1 and ",
+  "merged_at": "2026-11-29T20:05:57Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 56,
+  "title": "docs(codemap): record the host-only app-identity patches and their has",
+  "merged_at": "2026-11-29T15:03:03Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 55,
+  "title": "docs(policy): scope bee-verdict provenance and state the owner approva",
+  "merged_at": "2026-11-28T19:33:57Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 54,
+  "title": "docs(policy): record reviewer key custody = Hermes host custody",
+  "merged_at": "2026-11-28T19:01:18Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 53,
+  "title": "feat(merge-lane): preauth-wiring W1 slice (lane merges only on a signe",
+  "merged_at": "2026-11-28T16:13:58Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 52,
+  "title": "lease(preauth-wiring): land the approved W1 contract 3c340f46 and leas",
+  "merged_at": "2026-11-28T16:01:28Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 51,
+  "title": "lease(preauth-envelope): re-point to the approved r7 contract fcf5664b",
+  "merged_at": "2026-11-28T13:15:54Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 50,
+  "title": "feat(preauth): envelope checker slice (scripts/preauth.py and policy)",
+  "merged_at": "2026-11-28T13:27:56Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 49,
+  "title": "feat(gate): gate-authority r5 slice (reviewer-app-only approvals, base",
+  "merged_at": "2026-11-28T07:39:32Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 48,
+  "title": "lease(preauth-envelope): land the approved r6 contract and lease",
+  "merged_at": "2026-11-28T07:30:59Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 47,
+  "title": "lease(gate-authority): land the approved r5 contract and lease",
+  "merged_at": "2026-11-28T07:30:52Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 45,
+  "title": "docs: gates, tiers, review role and identities (re-cut of #42)",
+  "merged_at": "2026-11-27T20:29:07Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 44,
+  "title": "lease(outside-review): land the preauth and gate-identity contracts",
+  "merged_at": "2026-11-27T20:28:57Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 43,
+  "title": "docs: reproducible GitHub App identities (reviewer + coordinator)",
+  "merged_at": "2026-11-27T20:29:00Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 41,
+  "title": "feat(review): agent-agnostic outside-review role",
+  "merged_at": "2026-11-27T20:19:28Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 1a1d032f98691fb4121d5"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 owner, hum"
+   ]
+  ]
+ },
+ {
+  "repo": "rizzstack",
+  "n": 40,
+  "title": "fix(tier): always-T3 name patterns cover .jsx/.cjs/.mts",
+  "merged_at": "2026-12-01T21:37:17Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 205,
+  "title": "PERF-P9: warm-latency measurement harness",
+  "merged_at": "2026-12-03T15:46:10Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 20d43adc24fb5e9b27e37"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 204,
+  "title": "lease(perf-p9-warm-latency): frozen contract f67de25a + lease",
+  "merged_at": "2026-12-03T15:01:21Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at fe566ea077078d8edcdfc"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 203,
+  "title": "feat(perf-p8): reasoning profile readiness check (contract d50f39eb)",
+  "merged_at": "2026-12-03T11:17:37Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 5718259a20375fb4ab6d1"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at d8de762d1a990496bca86"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 202,
+  "title": "lease(perf-p8-reasoning-profile): frozen contract d50f39eb (r3) + leas",
+  "merged_at": "2026-12-03T10:11:07Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 349a5c0e07cea85b60eba"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 201,
+  "title": "lease(perf-p8-reasoning-profile): frozen contract 9d662381 (r2) + leas",
+  "merged_at": "2026-12-03T03:24:52Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 6ced7f7488feebe1e74ba"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 199,
+  "title": "lease(obs-ci-runs-handoff): land the approved contract ed0fa7b5 and le",
+  "merged_at": "2026-11-30T16:39:28Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 198,
+  "title": "lease(ledger-watch): land the approved contract 1412cb51 and lease",
+  "merged_at": "2026-11-30T16:12:14Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "workflow",
+  "n": 197,
+  "title": "docs: target GitHub App identities for coordinator and reviewer",
+  "merged_at": "2026-11-27T20:35:22Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 113,
+  "title": "lease(gate-authority-vendor-g1-r5): land the approved G1 r5 contract d",
+  "merged_at": "2026-11-30T16:11:38Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 112,
+  "title": "chore(slop): baseline the one complexity finding in the frozen recover",
+  "merged_at": "2026-11-28T07:31:15Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 111,
+  "title": "fix(recovery): bounded launcher restart (#106), slice recovery-bounded",
+  "merged_at": "2026-11-28T07:38:51Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 110,
+  "title": "lease(recovery-bounded): land the approved contract and lease",
+  "merged_at": "2026-11-28T01:39:06Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 109,
+  "title": "fix(admin): apply-update records passing smoke checks, pre- and post-r",
+  "merged_at": "2026-11-28T19:47:15Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 107,
+  "title": "docs(ci): target automation identity (rizzstack GitHub Apps)",
+  "merged_at": "2026-11-27T20:40:07Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 105,
+  "title": "verify: feat/wave-b-b6-r3 (attempt att_8c8bb2b2a03a486c)",
+  "merged_at": "2026-11-28T19:40:51Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "rizzstack-coordinator[bot]",
+    "COMMENTED",
+    "FINDINGS: no blocking issue at a37f974df"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 104,
+  "title": "lease(wave-b-b6-r3): land the approved B6 contract and lease",
+  "merged_at": "2026-11-27T21:23:09Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 103,
+  "title": "fix(brief-validation): report unavailable, never echo problem values",
+  "merged_at": "2026-11-27T18:10:20Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 102,
+  "title": "verify: feat/wave-b-b4-r2 (attempt att_61a7101a71dc4094)",
+  "merged_at": "2026-11-27T17:58:14Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "FINDINGS: no blocking issue at d3c2d60be"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 101,
+  "title": "lease(wave-b-b4-r2): land the approved r2 contract and lease",
+  "merged_at": "2026-11-27T17:37:37Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review) at 25055293"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "FINDINGS: no blocking issue at 250552938"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "hyvv",
+  "n": 100,
+  "title": "fix(admin): apply-update proves the build sha and deploys the wheel's ",
+  "merged_at": "2026-11-27T19:34:57Z",
+  "merged_by": "mojomast",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 364,
+  "title": "chore(slop-baseline): tolerate the PERF-P7 RED test files' complexity",
+  "merged_at": "2026-12-04T15:56:45Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 361,
+  "title": "lease(perf-p7-ingest-semantics): land the owner-approved contract 3033",
+  "merged_at": "2026-12-04T09:04:45Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at d41bd8a7f838e0570c2cf"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 940a966b49e82429a4b5a"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 3e632d15dad514ce39bf7"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at e2cfb48d9965bba0506bb"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 4dff3edfd07eeaa082f71"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 360,
+  "title": "verify: feat/perf-p2-ops-repo-r3 (attempt att_451b86ea267b436e)",
+  "merged_at": "2026-12-03T06:26:30Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 359,
+  "title": "verify: feat/perf-p1-rails-tick (attempt att_4c12db18554745d9)",
+  "merged_at": "2026-12-03T08:40:58Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 358,
+  "title": "lease(perf-p2-ops-repo): land the owner-approved contract 3f835ce0 (r3",
+  "merged_at": "2026-12-03T04:43:02Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at af6f7ddd365cf89074bd5"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 355,
+  "title": "lease(perf-p1-rails-tick): frozen contract 310cdc03 + lease",
+  "merged_at": "2026-12-03T02:16:32Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (owner) at 55d96b9b1c1244c7a6eef"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 353,
+  "title": "chore(slop-baseline): tolerate the BOARD-PLAN-SYNC RED test's complexi",
+  "merged_at": "2026-11-30T16:11:48Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 352,
+  "title": "lease(gate-authority-vendor-g1-r5): land the approved G1 r5 contract 7",
+  "merged_at": "2026-11-30T16:11:43Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 351,
+  "title": "verify: feat/board-plan-sync (attempt att_03c805fb1df44db9)",
+  "merged_at": "2026-11-30T16:39:36Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 350,
+  "title": "lease(board-plan-sync): land the approved contract f4f46c3a and lease",
+  "merged_at": "2026-11-30T13:02:06Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 349,
+  "title": "verify: feat/app-identity-r2 (attempt att_1cc2754077574174)",
+  "merged_at": "2026-11-29T18:30:57Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 348,
+  "title": "docs(lease): app-identity-r2 \u2014 contract 6e306108 + lease",
+  "merged_at": "2026-11-29T17:48:32Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 345,
+  "title": "fix(beat): scope every reconciliation gh call to the coordinator app",
+  "merged_at": "2026-11-28T18:46:39Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 344,
+  "title": "verify: feat/review-packet (attempt att_9cd2839957574640)",
+  "merged_at": "2026-11-29T15:18:52Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 341,
+  "title": "lease(app-identity): land the re-cut contract and lease",
+  "merged_at": "2026-11-27T21:02:52Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 340,
+  "title": "lease(outside-review): land the Phase 1-3 contracts and leases",
+  "merged_at": "2026-11-27T20:28:53Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "bundlebees",
+  "n": 339,
+  "title": "docs(security): target GitHub identity for coordinator and review verd",
+  "merged_at": "2026-11-27T20:38:55Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 132,
+  "title": "feat(orbit): watched-repos status refresh in Settings (A r5)",
+  "merged_at": "2026-12-02T22:55:22Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 131,
+  "title": "lease(orbit-watched-repos-status): frozen contract 3508aa1f (r5) + lea",
+  "merged_at": "2026-12-02T21:05:13Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 129,
+  "title": "lease(orbit-watched-repos-status): frozen contract 46057bbc (r4) + lea",
+  "merged_at": "2026-12-02T05:52:53Z",
+  "merged_by": "mojomast",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ],
+   [
+    "rizzstack-reviewer[bot]",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 rizzstack-"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 125,
+  "title": "lease(gate-authority-vendor-g1-r5): land the approved G1 r5 contract 8",
+  "merged_at": "2026-11-30T16:11:52Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 124,
+  "title": "feat: validate posted briefs and map launcher states through attempt/1",
+  "merged_at": "2026-11-29T18:31:01Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 123,
+  "title": "docs(lease): wave-b-b5a-r2 \u2014 contract 5a4003f9 + lease",
+  "merged_at": "2026-11-29T17:48:39Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 120,
+  "title": "build: ship validators/js/rizzstack-validators.mjs in every server sur",
+  "merged_at": "2026-11-29T15:48:20Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbitdesktop",
+  "n": 119,
+  "title": "docs(readme): target automation identity (rizzstack GitHub Apps)",
+  "merged_at": "2026-11-27T20:38:58Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbit-control-plane",
+  "n": 27,
+  "title": "lease(gate-authority-vendor-g1-r5): land the approved G1 r5 contract c",
+  "merged_at": "2026-11-30T16:11:57Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbit-control-plane",
+  "n": 26,
+  "title": "fix: keep raw state in presentAttempt; map at the response boundary (w",
+  "merged_at": "2026-11-29T18:41:06Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbit-control-plane",
+  "n": 24,
+  "title": "docs(lease): wave-b-b5b-r2 \u2014 contract 7f088e78 + lease",
+  "merged_at": "2026-11-29T17:48:35Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "orbit-control-plane",
+  "n": 21,
+  "title": "docs(security): target GitHub identity for the read-only collector",
+  "merged_at": "2026-11-27T20:35:25Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "uirizz",
+  "n": 46,
+  "title": "lease(gate-authority-vendor-g1-r5): land the approved G1 r5 contract 4",
+  "merged_at": "2026-11-30T16:12:02Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "rizzstack-coordinator[bot]",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ },
+ {
+  "repo": "uirizz",
+  "n": 45,
+  "title": "docs(readme): target automation identity (rizzstack GitHub Apps)",
+  "merged_at": "2026-11-27T20:35:29Z",
+  "merged_by": "rizzstack-coordinator[bot]",
+  "author": "mojomast",
+  "reviews": [
+   [
+    "mojomast",
+    "COMMENTED",
+    "CHANGES REQUESTED (independent review \u2014 "
+   ],
+   [
+    "mojomast",
+    "COMMENTED",
+    "APPROVE (independent review \u2014 outside re"
+   ]
+  ]
+ }
+]
