@@ -228,7 +228,7 @@ The drop coincides with merge lane v5, the risk tiers and lease-gated ACDD, whic
 
 ### 5.2 Workers, tokens, cost, waits
 
-Attempts by outcome, worker, verify and review time, time waiting on authorization and dependencies, coordinator execution time, idle time, tokens by component, model and purpose, spend and cost per task: **pending coordinator evidence (OR-0100 s5).** None of these can be measured from git. UNKNOWN until then.
+Attempts by outcome, worker, verify and review time, time waiting on authorization and dependencies, coordinator execution time, idle time, tokens, spend and cost per task: see Appendix C · s5 (REPORTED). None of these can be measured from git.
 
 ### 5.3 Largest sources of waste observed by the preparer
 
@@ -262,7 +262,7 @@ VERIFIED from git, at the start heads. Deployed, enabled, tested-in-production a
 | Bounded wake adapters | P6 (owner-reserved) | none | — | — | NOT IMPLEMENTED |
 | Installation portability | — | none found | — | — | UNKNOWN |
 
-Which responsibilities still call an LLM without needing to: pending s6. INFERRED from this week: channel polling, OR drafting and reply parsing, review triage, and lease-PR body composition are all done by LLM agents.
+Which responsibilities still call an LLM without needing to: see Appendix C · s6 (REPORTED). INFERRED from this week: channel polling, OR drafting and reply parsing, review triage, and lease-PR body composition are all done by LLM agents.
 
 ---
 
@@ -467,7 +467,7 @@ Sources: `rizzstack/codemap/gaps.md` on `main` (gaps 1–17, VERIFIED), the refr
 
 ## 15. Reproducibility and external adoption
 
-**Pending coordinator evidence (OR-0100 s9).** From git (VERIFIED or INFERRED as marked):
+The coordinator's answer is in Appendix C · s9 (REPORTED). From git (VERIFIED or INFERRED as marked):
 
 - **Cannot be reproduced from git (VERIFIED documented gaps):**
   - host-only patches (gap 16);
@@ -828,3 +828,157 @@ Contract `d1461c41` frozen; lease #99 merged; slice #100 merged; the test-manife
 Determinism: the *repair* would be deterministic (re-freeze behind an identical oracle); the *permission* is human. Manual steps: choosing between repair-in-place, re-cut and re-pin; the allowlist decision. Remembered: that the original pin is unreproducible by construction, not lost by accident.
 
 **Cross-cutting, and the honest summary.** The deterministic half of this factory is genuinely deterministic — freeze, hash, manifest, lease, tamper, verify, CI. The agent half is where every delay and every round of churn lives, and it is held together by my notes rather than by a state machine: approval lines in channel comments, superseded cuts marked only in prose, briefs that are not persisted, and follow-ups that exist only as cards. A new coordinator with no memory of this campaign could not continue it from the repos alone.
+
+### s3 · autonomy with evidence (comment 7419241464)
+
+DONE — s3, autonomy with evidence. Short version: **the factory is not autonomous on any irreversible action, and the two most valuable autonomy properties — detecting that it is stuck, and recovering work after a restart or crash — are absent, not weak.** Everything below is measured on the Hermes host this tick unless labelled REPORTED.
+
+**Has any merge happened without a human or the outside reviewer?** No — **VERIFIED** by absence-of-evidence in the one place that would show it. The merge lane's own decision log holds 316 rows (2026-11-26T17:40Z → 2026-11-28T14:05Z) with 8 merge recommendations and `merge_performed: false` on every one; its merge log has 21 merge events, all after a human opened the manual queue, the last on 2026-11-28T19:47Z. The lane's jobs (`rizz-ci-watch`, `rizzstack-auto-merge-v5`, `rizzstack-lane-v5-dryrun`, `rizzstack-lane-v5-watchdog`) are all disabled. Every merge in the current campaign is traceable to an owner line on #90 or to the outside reviewer's bot under OR-0099. **REPORTED** for the pre-campaign period: I have no complete merge audit older than the lane's log.
+
+**Has any deploy plus post-deploy verification run autonomously?** No — **VERIFIED** for this campaign: no unit, timer or cron job on the host performs a deploy, and no deploy step exists in any workflow file in the six repos. Deploys are hand-run and post-deploy verification is a person running a check. **There is no rollback automation either.**
+
+**Restart recovery of obligations.** **NOT IMPLEMENTED.** The coordinator *is* a cron job (15-minute interval, 66 runs since 2026-12-03T09:39Z, 64 completed, 1 failed, 1 running, longest gap 78 minutes). Its only memory across restarts is the channel cursor file plus a 16,700-line markdown record. Nothing reconciles "what was in flight" against "what is on the host" at start-up: a tick begins by re-reading #90 and re-deriving state from GitHub. That works, but it is *re-derivation*, not recovery — and it is why a 45-minute measurement pass looked to the owner like a dead process (OR-0102).
+
+**Worker crash recovery.** **PARTIAL, and not by design.** The launcher keeps an attempt ring buffer (last 200) and persisted attempt records; when an attempt failed I re-dispatched by hand from the record. There is no supervisor that notices an attempt died and re-queues it, no lease-scoped "orphaned attempt" sweep that runs, and no ownership check that would prevent two coordinators from re-dispatching the same brief. `coordinator_actions` (the at-most-once action queue) exists on `main`, is deployed, and **has never run in production** — so the at-most-once property the factory claims is not in force.
+
+**Reconciliation of lost, duplicate or late events.** **PARTIAL, and currently failing silently.** The Rails ledger imports from three sources with a `dedupe_index` (6,579 event rows, 1,549,906 imported origin rows) and an import cursor. Duplicate suppression works within the ledger. But the `bundlebees` source has returned `source_gap` on **every** ingest run since at least 2026-11-29; the unit exits 3 each minute (288 failed runs across the three days I sampled) and the timer still reports `active`. The ledger's bundlebees spine has not advanced since 2026-11-29T20:30Z while the launcher source imports normally (18 rows per run). So: **lost events are neither repaired nor alerted**, and the "late" case has no bounded lateness — the gap simply grows.
+
+**Behaviour during GitHub, provider or network outages.** **UNKNOWN to poor.** Measured instance from today: the review host returned `less than 1500 MiB free` from 16:06Z to ~17:05Z and **every review request in that window was dropped** — no retry queue, no backoff, no state entry; the tick recorded it in prose and moved on. Provider outages: the usage ledger shows `error_type` empty on all 6,378 rows, so a failed provider call is not distinguishable from a slow one in the metric I have. GitHub outages: **UNKNOWN**, never observed with instrumentation.
+
+**Detection of a false "no work remains".** **NOT IMPLEMENTED.** The dispatch beat refuses rather than reports: `board-dispatch --once` at 15:48Z examined 36 cards and intended 0, every one refused `approval_absent`. That is the *correct* refusal, but it is indistinguishable in the output from "nothing to do". There is no detector for the class that actually bit today — a board that is full of ready cards while a single approval or a dead ingest holds the whole chain, and a ready-vs-dispatchable count that has been 0/38 for days. The one component that would catch it (`gate_watcher`, planned→queued) exists and has never run.
+
+**The longest unattended run on record.** **VERIFIED**: 31.8 hours of continuous 15-minute ticks (2026-12-03T09:39Z → 2026-12-04T17:26Z), 66 starts, 64 completed, one failed tick (2026-12-03T18:44Z — it did not post a BLOCKED reply, which is itself the tick-health rule being broken), longest gap 78 minutes. **REPORTED** for earlier waves: the campaign record shows unattended overnight stretches back to 2026-11-17, but I am not re-measuring those from cron history because the executions table only goes back to 2026-12-03.
+
+**What this adds up to.** Deterministic work is trustworthy. Irreversible actions are correctly human-gated. But the factory's *continuity* properties — at-most-once, orphan recovery, staleness alerting, bounded retry — are either unbuilt, unrun or unmonitored, and the two failures an unattended factory must survive (a silently dead ingest, and a coordinator that appears dead while measuring) both happened today and were caught by a person asking, not by the system.
+
+### s5 · metrics 24 h / 7 d / 30 d (comment 7419271257)
+
+DONE — s5, metrics for 24 h, 7 d and 30 d. Every number is measured on the Hermes host at 17:35Z–17:55Z from the records named; anything I cannot measure is **UNKNOWN**, never 0. Two structural caveats up front: (a) the usage ledger records **agent sessions only** (my own), not worker tokens — worker cost is launcher-side and not in it; (b) the board stores `completed_at` empty on all 40 done cards, so board throughput per day **cannot be computed** from the board.
+
+**Attempts by outcome.** **UNKNOWN** for any window. The launcher retains a 200-record ring buffer and I can read only its head: the 15 most recent are 14 `succeeded` + 1 `running`, none failed. Delivery records are not outcomes: 296 files, **293 `pr_open`** and 3 `intent`, so the delivery layer tracks PRs, not results. There is no queryable attempt table with timestamps, which is the single biggest hole in this section.
+
+**Tasks completed.** Board: **99 cards — done 40, ready 38, todo 9, blocked 7, review 5**; rizzstack-tagged: done 9, ready 13, todo 2, blocked 5, review 1. Per-window completion **UNKNOWN** (no completion timestamp). Ready-vs-dispatchable: **0 of 38 ready cards are dispatchable by the beat** — it is disabled, and every card refuses `approval_absent`.
+
+**Time from task to merge.** Measured on the last **160 merged PRs** across four repos (creation → merge): **p50 1.5 h, p90 14.5 h, max 103 h**. This is the PR lifetime, not the task lifetime; task→PR is **UNKNOWN**. Segment split: worker time and verify time **UNKNOWN** (no per-attempt timing retained); review time **UNKNOWN** as a distribution, though both reviews requested this tick completed inside a single 15-minute tick window.
+
+**Coordinator execution time.** **VERIFIED**: 65 finished ticks, **p50 9.3 min, p90 34.0 min, max 62.4 min, total 14.9 h** of wall clock. With a 15-minute interval and p90 above the interval, the coordinator is **late more than 10% of the time** — a tick that runs 34 minutes leaves no room for the next one, which is exactly why the record shows overlapping work and re-measurement.
+
+**Worker idle time.** **VERIFIED for one instant, not a window**: launcher `max_concurrent 12`, `active 1, queued 0` (8% utilisation), and that one bee is another campaign's. Rizzstack utilisation across the last 24 h is effectively ~0; I cannot integrate it without a time series.
+
+**Tokens.** **VERIFIED for agent sessions only** (6,378 ledger rows, 30 d): input **10.85 G** (of which the great majority is cache reads), output **95.6 M**, reasoning tokens included in output. 7 d: input 2.76 G, output 39.4 M, n=3,050. 24 h: input 258 M, output 1.35 M, n=63. **Worker tokens: UNKNOWN** — the launcher does not write to this ledger.
+
+**Estimated spend.** **VERIFIED (estimated, not billed)**: **$43.90 / 30 d**, **$13.66 / 7 d**, **$2.75 / 24 h**, at `cost_status: estimated`. Go-key allowance, which is the actual constraint: **monthly 20.0%, rolling 2.0%, weekly 30.0%**, resets 2026-12-22T18:47Z.
+
+**Cost per completed task.** **UNKNOWN** in the strict sense — the numerator covers only my sessions and the denominator (40 done cards) spans a longer window than the 30-day cost. If one insists on the arithmetic it is ≈$1.10 per done card over 30 days, but that mixes windows and excludes workers, so I am recording it as indicative, not measured.
+
+**Ten largest sources of waste** (measured or directly observed this tick):
+
+1. **Re-measuring unchanged state every tick** — 6–10 minutes per tick to rediscover that heads, checks and board counts did not move; three consecutive ticks had identical head-sets.
+2. **Review latency inside the tick's critical path** — a blocking ssh review of 2–20 minutes, during which nothing else advances.
+3. **Re-reading a 16,700-line prose record** to reconstruct current obligations; 20k+ tokens per question, with superseded statements adjacent to live ones.
+4. **CI feedback arriving after the action** — approval-ordering refusals surfaced only as red checks, forcing a second verdict post and two gate re-runs (twice today).
+5. **Nineteen contract cuts for one slice (P7)** — rounds that answered findings without re-reading scope; three later rounds became cards.
+6. **A dead ingest running every minute** — 288 failing unit starts over three days, each importing the launcher source and failing the bundlebees source, with zero alerting.
+7. **Superseded branches and PRs** (#361, #365, #366, #328, #279) still open or spent, each costing a re-derivation every time I look at the board.
+8. **Duplicate checkouts** — two bundlebees trees backing different units, one 19 commits behind, so "what is deployed" needs a manual comparison every time.
+9. **Three writes per tick that are always the same shape** (cursor, record append, kanban comment) done last, sometimes skipped.
+10. **Two duplicate review-classifications in one day** — the same approval-ordering rule costing a manual re-run twice.
+
+**What is conspicuously absent.** There is no time series anywhere: no attempt table, no task timings, no per-source ingest success rate, no review durations. Every number in this section that has a percentile came from PR metadata or the cron executions table; everything about the factory's own work is a point-in-time snapshot. For an audit, that is the finding: **the factory can tell you its current state but not its rate.**
+
+### s6 · coordinator performance items (comment 7419292849)
+
+DONE — s6, the ten coordinator-audit performance items, one row each. Columns are yes / no / UNKNOWN with a reference. **Caveat, stated once:** I can read the campaign record and the repos, not the audit brief's internal numbering, so where an item's identity is ambiguous I say so rather than guess. "Deployed" means the host runs that code; the bundlebees plugin on the host is 19 commits behind `main`, so a merge is not a deploy.
+
+| Item | Prototype | Contract | Impl | PR | Merged | Deployed | Enabled | Tested in prod | Benefit measured |
+|---|---|---|---|---|---|---|---|---|---|
+| **Deterministic Rails execution** (PERF-P1) | yes | yes `310cdc03` | yes | bb#355 lease, **bb#359** | yes 2026-12-03T08:40Z `5dfb0c87` | **no** — `rails_tick` has no unit on the host | no | no | **no** benchmark; only correctness (36/36, slop-lint 15/11/17 → ≤10) |
+| **Typed ops primitives** (PERF-P2) | yes | yes `3f…` | yes | bb#358 lease, **bb#360** | yes 2026-12-03T06:26Z `ce45ceb0` | no (source 19 behind) | no | no | no |
+| **Reasoning profiles** (PERF-P8) | yes | yes `d50f39eb` | yes | wf#202 lease, **wf#203** | yes 2026-12-03T11:17Z | no — workflow ships a library, nothing on the host loads it | no | no | no |
+| **Warm-latency measurement** (PERF-P9) | yes | yes `f67de25a` | yes | wf#204 lease, **wf#205** | yes 2026-12-03T15:46Z | **UNKNOWN** — the harness is a command, no unit | no | **UNKNOWN** — I have no run records in the last 7 d | no numbers produced yet in any record I can read |
+| **Obligation identity** | **UNKNOWN** | UNKNOWN | UNKNOWN | — | no | no | no | no | no |
+| **Durable receipts** | UNKNOWN | UNKNOWN | UNKNOWN | — | no | no | no | no | no |
+| **Reconciliation** | yes (`beat_reconciliation`) | yes | yes (bb#345) | bb#345 | yes 2026-11-28 | yes | **no** — the beat it belongs to (`124334356fba`) is disabled | no | no |
+| **Channel coverage** | **no** — this is my behaviour, not a component | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a — I read all pages of #90 by hand each tick |
+| **Bounded wake adapters** | partial (`factory_driver` 30 s sweep, `go_max`) | UNKNOWN | yes | — | yes | yes (`bundlebees-factory-driver.service` active) | yes | **yes, in the weak sense** — it sweeps every 30 s and has produced work (last bee-landed 2026-12-04T06:26Z) | no |
+| **Installation portability** | **no** | no | no | no | no | n/a | n/a | n/a | n/a — see s9 |
+
+**Items 5 and 6 are the honest gap.** "Obligation identity" and "durable receipts" are the two properties this campaign most needs (a stable id per obligation, and a receipt that survives the tick), and I find **no contract, PR, branch or record entry** for either in the campaign or in the six repos' open/merged PRs I can list. I am marking them UNKNOWN rather than "not implemented" only because I cannot prove a negative across branches I have not enumerated — the effect is the same: **neither is running.**
+
+**Responsibilities that still call an LLM and do not need to:**
+1. **Finding classification** — "is this host finding in scope?" is a decision against the contract's AC list. A rule plus the AC ids would do it; today it is my judgement, and it cost three out-of-scope rounds on P7.
+2. **Brief assembly** — every brief is re-written from the contract plus lease. The fields are deterministic (paths, tests, source_rev, mandate); only the prose is generated.
+3. **State re-derivation** — I re-read and re-summarise heads, checks and verdicts each tick. That is parsing, not reasoning.
+4. **Reply drafting** — the status lines and the SHA/PR tables are templated in practice.
+5. **Model/route selection** — I pick per dispatch by feel; the route table plus a per-route success rate would decide it.
+6. **"What does this red check mean"** — a mapping from check name to owner/next action exists implicitly in my notes.
+
+**Before/after benchmarks in the record.** Exactly one is real: P1's `slop-lint` complexity on `rails_tick` (**15/11/17 → ≤10**, measured by the linter). Everything else that claims a performance benefit is unbenchmarked — P9 exists to produce the numbers and has not been run in a place where they are recorded. **So: no end-to-end before/after benchmark exists for any of the ten items.** That is the finding an auditor should carry forward: the factory has built the instruments and has not yet read them.
+
+### s7 · incidents only in operational notes (comment 7419310191)
+
+DONE — s7, incidents in the last 30 days that exist only in operational notes. **VERIFIED**: none of the six repos contains a `docs/incidents/` directory (checked on the host checkouts of rizzstack, bundlebees and workflow at their current heads). So every incident below is, by definition, only in notes. This is a sample of eleven, chosen because each shows a different failure class; the campaign record has 179 mentions of "incident"-class events, so this is not exhaustive.
+
+| # | What happened | Root cause | Detection | Recovery | Regression test | Remediation merged / deployed | Class still open? |
+|---|---|---|---|---|---|---|---|
+| 1 | A bee attempt reported `succeeded` with **no deliverable** at the branch or PR head (PR already merged by a human) | the launcher's "succeeded" means the agent stopped, not that anything landed; nothing binds attempt→deliverable | the verify-review lane flagged it, not the system | manual disposition file (`abandoned`, `superseded_by_merge`) | **none** | no | **yes** — same shape recurs whenever a human merges before verify |
+| 2 | App-token migration silently broke the dashboard's git surface (`ghReady: false`) and `doctor` reported unauthenticated | `gh` calls without `--repo` fail closed after the token flip; two call sites were missed | found by hand after the flip | degraded, not corrupting; accepted | **none** | partial (bb#345 added `--repo` in the runner) | **yes** — no test pins the call-site contract |
+| 3 | `board-sync --reconcile` fails on **every** card with a CLI usage error | the command it builds is rejected by the CLI | noticed when the board did not move | card updated by hand; board reconciliation skipped | **none** | no | **yes** — board state still not trusted |
+| 4 | Review host refused `#102` **three times**, input cap exceeded: diff 3,082,505 B vs a 16 KiB packed-input limit | 14 generated files under `codemap/generated/**`; the host fetches the diff itself, so a body-only pre-check cannot catch it | each refusal returned an error, but nothing counted them | parked behind card `t_916ea78e` | no | no | **yes** |
+| 5 | Review host out of disk — **every** review request dropped between 16:06Z and ~17:05Z, then recovered | host-side free space (its own condition) | I saw the error string per request | manual retry next tick; nothing queued | no | n/a (host-side) | **yes** — no retry queue, no backoff, no alert |
+| 6 | Rails ingest **dead since 2026-11-29**: `bundlebees` source returns `source_gap` on every run, unit exits 3 every minute (~288 failed starts over 3 days), timer still `active` | the bundlebees source cannot be read past a gap; the unit treats it as fatal for that source but keeps the schedule | **none** — found while measuring s1 for this audit | none; the ledger's bundlebees spine has not advanced in 5 days | no | no | **yes, and it is the most serious item here** |
+| 7 | `flock` claim file held by a leftover `git-credential-gh-app` child after a push; three later writes timed out at 30 s and were skipped (twice today) | credential helper outlives the git command inside the locked region | 30 s timeouts (i.e. the damage) | killed the helpers, verified free, re-ran each write | **none** | no | **yes** — recurs on every push under the lock |
+| 8 | P7 contract churn: **19 contract cuts** for one slice, three late rounds out of scope | each round answered the host's finding without re-reading contract scope; no scope check before a re-cut | I counted them | three findings became cards | no | no | **yes** |
+| 9 | `rails_tick` duplicate-DONE / cursor-not-bound-to-ingest defects | tick cursor and ingest cursor were independent; interleaving could double-emit | host review `6164638813` | fixed in P1 `58afa44e` for the shipped path | frozen tests do **not** pin it; card `t_c83da70e` holds the cases | merged 2026-12-03 `5dfb0c87`, **not deployed** (no unit) | **yes** — unproven in production |
+| 10 | Two bundlebees checkouts back three different systemd units; the deployed plugin is **19 commits behind `main`** | no single source of truth for "which tree is deployed" | found during s1 | none | no | no | **yes** |
+| 11 | One cron tick failed (2026-12-03T18:44Z) and posted no BLOCKED reply, breaching the tick-health rule | unhandled error path in the tick itself | found in the executions table during this audit | none | no | no | **yes** |
+
+**Pattern across all eleven.** Detection is manual or incidental in **nine of eleven** (the exceptions are 4, where an error string came back and nothing counted it, and 6, which has an error string every minute and no alert). Recovery is manual in **all eleven**. Regression tests exist in **none**. Remediation is merged in two and **deployed in zero**. Every class is still open.
+
+**Seven failed `obs-*` stub units** (each `/bin/true`, all failed since before this campaign) are not incidents but are worth recording: they are dead units that no supervisor removes and no alert fires on, which is the same detection gap as #6 in miniature.
+
+**What this section says about the factory.** It learns from incidents by *writing them down*, and that part works — this table could not exist otherwise. It does not learn by *encoding* them: no incident here produced a test, and two of them (the lock leak and the approval-ordering rule) recurred within a day of being noted.
+
+### s9 · fresh-machine reproducibility (comment 7419325850)
+
+DONE — s9, fresh-machine reproducibility. The short version: **the code is reproducible from the public repos; the factory is not.** A new developer can clone six repos and pass CI. They cannot, from the repos alone, stand up anything that runs, because the runnable system is about fifteen manual host decisions, five host-only wrappers, four credential categories and one interactive grant ceremony that exists only in a human's hands. Nothing below is a complaint about quality — it is what an auditor needs in order to judge portability.
+
+**1 · What cannot be reproduced from the public repos**
+
+- **The unit files.** The systemd units live on the host and are hand-edited, with absolute paths, a specific venv interpreter, a launcher URL with a chain id, a rails token file path, and `--page-limit`/`--max-pages` tuned by hand. A subset of unit templates lives in the repo (`contrib/systemd/`), and they do **not** match what is deployed.
+- **The wrappers, which are load-bearing.** At least four exist only on the host: a loopback forwarder to the worker launcher (an address-policy workaround), a Host-rewriting shim for the launcher's Rails export, a framing proxy for the Orbit pane, and a fail-closed `gh` shim on `PATH`. Remove any one of them and a service breaks in a way no repo file explains.
+- **The addresses and the topology.** The launcher is reached over a loopback forward to a remote machine; the review host is reached over SSH with a forced command; the board, dashboard and Orbit listeners are bound to specific interfaces. None of this is in a config file in the repos — it is in a private SSH config and in unit files.
+- **The credentials, as categories** (never values): (a) two GitHub Apps — a coordinator app and a reviewer app — each with an app id, an installation id and a private key; (b) provider keys for at least two inference providers plus a spend-limited "go" key whose allowance is the dispatch budget; (c) a launcher credential; (d) a read token for the Rails ledger. A fresh machine needs all four categories re-issued, and the GitHub Apps must be installed on the six repos with the exact permission sets — the permission sets are **not** written down anywhere I can find.
+- **The interactive grants.** `bundlebees authorize` is **interactive-only**: a human must run it in a terminal and confirm. There is no headless path, no enrolment file, and no documented re-enrolment procedure when a grant expires. This is the single hardest blocker to a fresh machine.
+- **The data.** The Rails ledger is a multi-GB SQLite file with a chain id, an import cursor and a hash chain; the board is a SQLite file; the campaign record is a 16,700-line markdown file. Only the last is in git-adjacent notes. The other two are state that cannot be regenerated — the ledger's chain begins at a machine alias and uuid created in November, and a new machine starts a new chain, not a continuation.
+- **The corrections I make by hand.** When a PR is opened, when a review is posted, when a lease is frozen, I use scripts in a private scripts directory, several of which embed this campaign's assumptions (repo, issue number, app identity).
+
+**2 · Manual provisioning, step by step (as actually done)**
+
+1. Provision a Linux host with a specific Python, a venv per repo, and firejail for sandboxed verification.
+2. Install Hermes Agent as a **release build** (not from a repo) — the version on the host is not tracked against any repository, so it is not reproducible from the six repos at all.
+3. Clone six repos in a layout the units expect; create at least one second checkout because a unit points at it; accept that they will drift (currently 19 commits apart).
+4. Install the bundlebees plugin from the working checkout; create `~/.config/bundlebees/` with flags, a route-sync env, a factory-driver env, and the go-key budget file.
+5. Create the GitHub Apps by hand, install them, write the PEMs to a directory the scripts expect, and record the app/installation ids **inside the posting scripts**.
+6. Write the SSH config entry for the review host with a forced command, `IdentitiesOnly`, and a dedicated known-hosts file; verify the forced command answers `usage: review <owner/repo> <pr> <40-hex>`.
+7. Point units at a launcher URL, obtain a launcher credential, and confirm the loopback forward.
+8. Run the interactive authorize ceremony for each project grant.
+9. Seed the Rails ledger (new chain) and the board; re-create the cron jobs by hand in `jobs.json` (24 entries; 8 enabled) — there is no export/import.
+10. Re-create the Tailscale/tailnet exposure for the dashboard, board and Orbit, each with its own proxy and listener.
+
+**3 · Upgrade procedure (what exists)**
+
+There is **no versioned deploy**. The plugin is "upgraded" by checking out a different commit in the working tree and reinstalling; the units are upgraded by editing files; the ledger schema is upgraded in place. State snapshots exist and are **manual**: two are present, one pre-update (2026-11-08) and one "perf-phase1-baseline" (2026-12-02), both taken by hand before a risky change. **VERIFIED: no backup timer and no backup cron job exists on the host** (`systemctl --user list-timers` shows none; the 24-job cron has no backup job). So the DR story is: the repos are on GitHub; everything else is only as safe as the last hand-made snapshot.
+
+**4 · Rollback (what exists)**
+
+Rollback for code is `git checkout <previous sha>` plus reinstall, and for units it is restoring a hand-kept `.bak-<timestamp>` copy — there are several of those beside the env files, which is itself the evidence. For the ledger there is **no rollback**: it is append-only with a hash chain, so a bad import is corrected forward, never undone. For a contract there is no rollback either — a re-cut is a new hash and the old one is superseded by prose.
+
+**5 · Backup and DR**
+
+- Code: GitHub, six repos, fine.
+- Ledger, board, campaign record, usage ledger, leases/contracts, attempt records: local files with **no automated backup**. Largest is the Rails ledger (2.27 GB).
+- Credentials: PEMs and keys on the host only, with no escrow and no rotation procedure in any document.
+- **Recovery time from a total host loss: UNKNOWN, and in my judgement long** — a new machine needs items 1–10 above plus the interactive grants, and the ledger would restart as a new chain rather than resuming.
+
+**What would make it reproducible, in order of leverage:** an `.env`-driven unit template that matches production; the five wrappers in the repo with their reasons; a non-interactive enrolment path for grants; an export/import for `jobs.json` and the board; a written list of the GitHub App permission sets; and a scheduled backup of the four state files. None of these is large work. All of them are currently held by one host and by me.
