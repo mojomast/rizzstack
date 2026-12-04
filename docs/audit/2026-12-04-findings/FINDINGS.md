@@ -30,7 +30,7 @@ Of 51 product merges, 35 had only owner-account reviews before merge, all with a
 
 **Recommendation.** Ship one pinned gate implementation with compatibility and drift checks. Verify review and owner identity, wrong-head and rejection handling, qualified carry-forward, protected-path treatment and frozen lease scope in each repository. Screen all 51 records and independently re-review control-sensitive changes where the historical receipt cannot establish reviewer provenance. Keep a disposition for the remainder.
 
-**Evidence.** [Umbrella identity and selector](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/.github/scripts/lease_tamper.py#L330) · [Product selector](https://github.com/mojomast/workflow/blob/428674cbcf162cac4cff69e048950be63b03a9bb/.github/scripts/lease_tamper.py#L383) · [Per-PR review IDs and SHAs](findings.json)
+**Evidence.** [Umbrella identity and selector](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/.github/scripts/lease_tamper.py#L330) · [Product selector](https://github.com/mojomast/workflow/blob/428674cbcf162cac4cff69e048950be63b03a9bb/.github/scripts/lease_tamper.py#L383) · [Per-PR review IDs and SHAs](https://github.com/mojomast/rizzstack/blob/7af69443cd699de1ab3ca4b432d9eaaf2b6e456f/docs/audit/2026-12-04-findings/findings.json)
 
 ### RZ-02 — Scheduler liveness hid stale operational data
 
@@ -104,7 +104,7 @@ The 24h/7d/30d main-target windows ending 4 December 16:12:13Z had 11/133/905 op
 
 **Recommendation.** Measure task arrivals and completions by work type and risk. Join wait durations and costs to attempt, PR and head SHA. Use comparable work cohorts and policy exposure before concluding where to remove friction. Publish sample size and missing stage coverage.
 
-**Evidence.** [Independent daily series and methods](findings.json) · [Baseline data](https://github.com/mojomast/rizzstack/blob/6c14b13acfb287e4a7f77cc40666965479342734/docs/audit/2026-12-04/evidence/pr_metrics.json) · [Dated rollout](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/merge-lane-v5.md#L3)
+**Evidence.** [Independent daily series and methods](https://github.com/mojomast/rizzstack/blob/7af69443cd699de1ab3ca4b432d9eaaf2b6e456f/docs/audit/2026-12-04-findings/findings.json) · [Baseline data](https://github.com/mojomast/rizzstack/blob/6c14b13acfb287e4a7f77cc40666965479342734/docs/audit/2026-12-04/evidence/pr_metrics.json) · [Dated rollout](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/merge-lane-v5.md#L3)
 
 ### RZ-08 — CI exercises components more strongly than release invariants
 
@@ -114,7 +114,7 @@ The code and existing CI include Python and Node test suites, verification guard
 
 **Recommendation.** Add release acceptance for seven-repo gate parity, app identity and exact-head receipt, plus a pinned-stack end-to-end check for restart, replay and absent or delayed sources. Reuse the current Rails tuple and local sandbox tests. Publish counts by platform, failures and skips from CI artifacts so that environment failures are distinguishable from regressions.
 
-**Evidence.** [Oracle lock and shard setup](https://github.com/mojomast/bundlebees/blob/cb8ba67d499d7afad4453a64a6c6af83e1e72aa7/.github/workflows/ci.yml#L106) · [Cross-repository acceptance](https://github.com/mojomast/workflow/blob/428674cbcf162cac4cff69e048950be63b03a9bb/.github/workflows/rails-acceptance.yml) · [Exact-head check runs](findings.json)
+**Evidence.** [Oracle lock and shard setup](https://github.com/mojomast/bundlebees/blob/cb8ba67d499d7afad4453a64a6c6af83e1e72aa7/.github/workflows/ci.yml#L106) · [Cross-repository acceptance](https://github.com/mojomast/workflow/blob/428674cbcf162cac4cff69e048950be63b03a9bb/.github/workflows/rails-acceptance.yml) · [Exact-head check runs](https://github.com/mojomast/rizzstack/blob/7af69443cd699de1ab3ca4b432d9eaaf2b6e456f/docs/audit/2026-12-04-findings/findings.json)
 
 ### RZ-09 — Product surfaces can report a view without proving execution
 
@@ -146,7 +146,7 @@ The OR-0098 host testimony reports factory_driver in sweep mode, gate_watcher un
 
 **Recommendation.** Give each durable function one owner and use a pinned distribution or explicit compatibility contract for consumers. Measure runtime usage before deleting legacy code. First remove drift-prone distribution, then split the CLI only along existing command/lifecycle boundaries that have tests.
 
-**Evidence.** [Bundlebees CLI](https://github.com/mojomast/bundlebees/blob/cb8ba67d499d7afad4453a64a6c6af83e1e72aa7/bundlebees_plugin/cli.py#L762) · [Orbit legacy launcher guard](https://github.com/mojomast/orbitdesktop/blob/dc496da244be3770b82b395c7732ed9eb499768/.github/workflows/test.yml#L76) · [Code-map gaps](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/codemap/gaps.md) · [Outside-review policy](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/outside-review.md)
+**Evidence.** [Bundlebees CLI](https://github.com/mojomast/bundlebees/blob/cb8ba67d499d7afad4453a64a6c6af83e1e72aa7/bundlebees_plugin/cli.py#L762) · [Orbit legacy launcher guard](https://github.com/mojomast/orbitdesktop/blob/dc496ada244be3770b82b395c7732ed9eb499768/.github/workflows/test.yml#L76) · [Code-map gaps](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/codemap/gaps.md) · [Outside-review policy](https://github.com/mojomast/rizzstack/blob/907f894a8a5f89d664c5cb66b79f8ab58f4afc05/policy/outside-review.md)
 
 ## Enforcement and testing notes
 
@@ -208,4 +208,10 @@ No access to Hermes, the private review-host package, local review artifacts, de
 
 ## Reproduction and handoff
 
-The machine-readable companion records the seven heads, per-PR provenance, daily series, scope and thresholds. The coordinator prompt is separately copyable. [findings.json](findings.json) · [Coordinator remediation prompt](COORDINATOR-REMEDIATION-PROMPT.md)
+The machine-readable companion records the seven heads, per-PR provenance, daily series, scope and thresholds. The coordinator prompt is separately copyable. [findings.json](https://github.com/mojomast/rizzstack/blob/7af69443cd699de1ab3ca4b432d9eaaf2b6e456f/docs/audit/2026-12-04-findings/findings.json) · [Coordinator remediation prompt](COORDINATOR-REMEDIATION-PROMPT.md)
+
+**Changes from the original, made for #109** (host review 6198479194):
+- The 4 links to `findings.json` now open the pinned copy at `7af69443`. Its size and sha256 are listed in [EVIDENCE.md](EVIDENCE.md).
+- The Orbit legacy-launcher citation now uses the full audited orbitdesktop head, `dc496ada…`. The original link dropped a character. The cited line (`.github/workflows/test.yml#L76`, the `legacy-launcher-guard` job) was checked at that revision.
+
+The text is otherwise unchanged from the pinned original.
