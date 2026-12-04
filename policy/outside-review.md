@@ -126,6 +126,25 @@ reviewer model/family, attempt id, and post status. For slice PRs with an ACDD c
 verdict is also recorded as signed REVIEW evidence (`hermes bundlebees tdd review <contract>
 --reviewer <identity> --role reviewer --reviewer-key <enrolled key>`).
 
+## Review rounds
+
+Owner decision (2026-12-04): review rounds are bounded, so that hardening a test helper can't hold up a product change for days. The bound doesn't weaken any gate. PERF-P7 took 19 contract revisions, and the W4 lease took 14.
+
+- **A round cap never clears a finding; it only escalates.** When the cap is reached, the open findings go to the owner. For each one he decides with one line: revise, or out of scope (recorded as a follow-up card). Until he decides, the finding stands. A CHANGES verdict is never turned into an approval: the gates still need a real APPROVE at the head.
+- **Contracts:** at most 3 host review rounds per contract id before escalating.
+- **Slices:** one fix round before escalating.
+- **Always blocking, never subject to the cap:**
+  - any change to a frozen test or RED file;
+  - any path outside the lease's `assigned_files`;
+  - a scope, authority or lease violation;
+  - a credential or secret finding;
+  - a failing required check.
+- **Who proposes and who decides.** The outside-reviewer role proposes on the orchestrator channel, for each finding it believes is out of scope: the finding, the reason and the follow-up card. Only the owner decides. The independent reviewer is never overruled silently. If the owner rules a finding out of scope, the decision is recorded in the PR before any further review is requested.
+- **Same branch, same open PR.** Every fix round lands as a fast-forward on the open PR's own branch, never on a new branch or a new PR. This covers only continuing an open PR: once a PR is closed, its branch is not reused for new work.
+  - **Slice PRs** (a lease names the branch): that is the branch the lease names. A new branch per round has no lease, so `lease-tamper` refuses it.
+  - **Non-slice PRs** (policy, docs, lease landings, scanner or CI config, where no lease names the branch): the PR's own head branch. `lease-tamper` checks these by an independent APPROVE at the exact head, not by a lease, so there is no leased branch to comply with.
+- **One review at the final head.** Merge the base and finish any fix commits first, then request the review. A review at a head that is about to change is wasted.
+
 ## Review host backend
 
 Since 2026-11-30 the role can also be filled by a **review host**: a separate machine running the
