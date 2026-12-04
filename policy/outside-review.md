@@ -140,7 +140,9 @@ Owner decision (2026-12-04): review rounds are bounded, so that hardening a test
   - a credential or secret finding;
   - a failing required check.
 - **Who proposes and who decides.** The outside-reviewer role proposes on the orchestrator channel, for each finding it believes is out of scope: the finding, the reason and the follow-up card. Only the owner decides. The independent reviewer is never overruled silently. If the owner rules a finding out of scope, the decision is recorded in the PR before any further review is requested.
-- **Leased branch.** Every fix round lands on the branch the lease names, as a fast-forward. A new branch per round has no lease, so `lease-tamper` refuses it.
+- **Same branch, same open PR.** Every fix round lands as a fast-forward on the open PR's own branch, never on a new branch or a new PR. This covers only continuing an open PR: once a PR is closed, its branch is not reused for new work.
+  - **Slice PRs** (a lease names the branch): that is the branch the lease names. A new branch per round has no lease, so `lease-tamper` refuses it.
+  - **Non-slice PRs** (policy, docs, lease landings, scanner or CI config, where no lease names the branch): the PR's own head branch. `lease-tamper` checks these by an independent APPROVE at the exact head, not by a lease, so there is no leased branch to comply with.
 - **One review at the final head.** Merge the base and finish any fix commits first, then request the review. A review at a head that is about to change is wasted.
 
 ## Review host backend
