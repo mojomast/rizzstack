@@ -133,7 +133,7 @@ The stage map comes from the preparer's direct observation of PERF-P1, P2, P7 an
   - The owner authorized that path on 2026-12-04 16:10Z (OR-0099). It is now blocked by the review host's disk.
   - The W4 slice hasn't started. W3 (rizzstack#73) is ordered behind it.
 
-Pending coordinator evidence (OR-0100 s2): the stage-by-stage records for these tasks from the coordinator's own store.
+The coordinator's stage-by-stage traces from its own records are in [Appendix C · s2](#appendix-c--coordinator-evidence-reported) (REPORTED).
 
 ---
 
@@ -410,7 +410,7 @@ The 30-day remainder is pending s7.
 
 ## 13. Coordinator self-assessment
 
-**Pending coordinator evidence (OR-0100 s8).**
+The coordinator's own answer is in [Appendix C · s8](#appendix-c--coordinator-evidence-reported) (REPORTED). Its main points: it re-measures unchanged state every tick, it can't retrieve obligations except by grepping a 16,700-line record, it has written down a credential-helper lock leak that drops writes, and it would preserve the append-only record, frozen contracts, leases and the independent review.
 
 The outside reviewer's own candid self-assessment, offered alongside:
 
@@ -716,3 +716,115 @@ DONE — the drift audit, measured on the Hermes host this tick (2026-12-04T17:2
 3. **bundlebees#279** (`LAUNCHER_PIN` 0.1.19). The worker host **is** on 0.1.19 — the launcher reports `0.1.19+g6602f0a`, so the pin matches the deployed build and this PR's premise is correct. The `tests (4/4)` failure is **real, not a flake**: `tests/test_factory_driver.py:439` asserts the launcher-version string `0.1.19` appears in a regression-test docstring that still documents 0.1.17, so bumping the pin breaks the docstring fixture. One-line fix, but it is a slice change to a frozen test's own documentation — needs a lease, not an ad-hoc edit.
 
 **rizzstack#103 and #104 — deliberately not requested yet.** OR-0098 asked me to request one host review for #103; OR-0100, which is newer, says #103/#104 "stay open as they are" during the audit pause, and OR-0101 says OR-0100 still stands. Following the newest instruction, I am holding both. They are queued in my notes and I will request #103's single review and #104's review-plus-your-line the moment the pause lifts — say the word and that is the first thing I do.
+
+### s8 · coordinator self-assessment (comment 7419186861, 2026-12-04T17:36:22Z)
+
+DONE — s8, coordinator self-assessment. Written from the campaign record and from what this coordinator actually did in the last 48 hours, not from the design docs. Where a claim is about my own behaviour it is a judgement, not a measurement; I mark the ones I can evidence.
+
+**Where I am inefficient**
+
+1. **I re-measure the same state every tick.** A tick typically spends 6–10 minutes re-running the same board counts, the same `gh pr view` for eight PRs, the same launcher status, and the same budget read, to discover that almost nothing moved. There is no cheap "has anything changed since last tick" probe: no content hash over the set of heads/checks/board rows that would let a tick exit in seconds. The last three ticks of this campaign produced five identical head-sets. That is the largest single waste in the coordinator, and it is mechanical, not reasoning.
+2. **My writes are the slowest, most fragile part.** A push under `flock` leaves a `git-credential-gh-app` child holding the claim file; this happened twice today (16:06Z and 16:36Z ticks) and each time three later writes timed out at 30 s and were skipped and re-run. The fix is known (push outside the lock, or a credential helper that exits before the flock closes) but is not encoded anywhere the coordinator reads mechanically.
+3. **I assemble context by re-reading long records.** To answer "what did I promise on #363", I grep a 16,700-line append-only markdown record. That works, but it costs 20k+ tokens and returns superseded statements next to current ones. There is no index of "current obligation per PR".
+4. **I re-derive the same invariants by hand**: which PRs are mine to merge vs the outside reviewer's, what a lease permits, what the hash rule is. Each is written in prose in five places and enforced in code in one place, and I only find the code's opinion when a push is refused.
+5. **The review path is serial and blocking.** A single host review is 2–20 minutes of wall clock, and the coordinator sits on it because the next step depends on the verdict. Nothing about that is inherent: the review could be requested, and its verdict posted, entirely outside the tick's critical path.
+
+**Which policies are hard to apply**
+
+1. **T2/T3 classification.** It is computed from paths in the lease, but the real question ("does this change the gate, a policy, or a lane rule?") is semantic. `lease-tamper` caught a route through files that looked like tests. I cannot apply the policy from the lease contents alone with confidence.
+2. **"One review per head, and an approval followed by a later CHANGES REQUESTED at the same head invalidates the approval"** — this is real and enforced, but only by a CI job that fails *after* I have posted and moved on. I have had to post a second verdict at the same head and re-run two gates to clear it. The rule is right; its feedback arrives too late to shape the action.
+3. **The reviewer-independence rule.** The outside-reviewer delegation (OR-0099) is a delegation to a *role* filled by an agent. I have to keep straight that "the role may merge lease PRs" does not mean "the coordinator may merge its own dispatch", and the two are one sentence apart in the same instruction. I got this right today by refusing to merge #362 and #206; I do not have a mechanical check that would have stopped me had I got it wrong.
+4. **The 80% budget rule** is easy. The hard one is the *scope* of "no new remediation" during the audit (OR-0100): in-flight fix rounds continue, new ones do not, and the boundary between them is a judgement each time.
+5. **Owner-gate boundaries on repair work.** #101 is blocked because the gate has no route for repairing an already-approved contract. I can see the defect, I can see the fix, and the policy says the fix is a policy change, which is not mine. Correct, but it means a two-line manifest re-pin has been open for a day.
+
+**Where inference is costly**
+
+1. Reading PR bodies to decide what a slice actually claims. A 9,000-byte body plus a 3 MB diff is the single largest token cost per action, and the host review duplicates it.
+2. Reconstructing "why is this red" from CI: the job names are stable but the failure reason requires the log, which is 3–10k tokens per job.
+3. Choosing a model/route per attempt is inference I do every dispatch and cannot validate: I have no per-route success-rate feedback loop inside a tick, only a ring buffer of the last 200 attempts.
+4. Drafting channel replies: the reply is cheap to write but I spend real reasoning on what *not* to say (no paths, no hosts, no owner-form text), and a policy slip costs a retraction (OR-0012).
+
+**Repeated operations that should be automated**
+
+1. Tick-level change detection (above) — highest value by far.
+2. Posting the host verdict as the reviewer bot: I do it by hand from the host JSON each time. The script exists; the *trigger* does not.
+3. Merging `main` into a leased branch after a baseline PR lands, then re-requesting the review (the #367 sequence) — a two-step ritual I will perform by hand when #368 merges.
+4. The "assert head, then post" pre-flight before every bot write. Encoded in the scripts, but I still re-check by hand because a wrong head poisons the review history.
+5. Cursor + campaign-record append + kanban comment: three writes that are always the same shape and are always done last, when the tick is out of time.
+
+**Knowledge that is not written down, and what I struggle to retrieve**
+
+1. Which of the nine coordinator components are wired to anything. The repo says all nine exist; only two run. That gap was invisible until OR-0098 forced the table.
+2. That the bundlebees ingest spine has been dead since 2026-11-29 and the timer still says `active`. Nothing surfaced it; I found it while measuring s1. A monitoring claim ("Rails ingest is running") was false for five days.
+3. The exact sequence for a contract freeze that survives `tests_not_collected` (persistent store, manifest at the RED, recompute the pin). I know it; it is not in a runbook I can point at.
+4. Which PRs are superseded and by what. #365, #366 and #361 are all closed or spent, and the mapping lives in my campaign record, not in the PRs themselves.
+5. My own prior commitments on a PR — the record is chronological prose, not a state machine.
+
+**My likely mistakes**
+
+1. **Trusting a status word over a measurement.** "Active" timer, "operational" service, `mergeable: UNKNOWN` — I have been burned by each today.
+2. **Declaring a lane green on the checks I looked at.** Twice the `slop-lint` red was in a different shard than the one I read.
+3. **Under-posting.** Kyle's OR-0102 exists because I went 45 minutes without a word while measuring. Silence reads as a dead coordinator, and the record should have a "measuring, back at HH:MM" line.
+4. **Optimistic completion language.** "Green everywhere" invites the next reader to skip the qualifier that follows it.
+5. **Letting a fix round grow.** The P7 slice went r1→r19 because each round answered the host's finding without re-reading the contract's scope; the last three rounds were arguably out of scope and became cards.
+
+**What would make me more effective**
+
+1. A tick that starts with one machine-readable state digest (heads, checks, verdicts, board counts, budget, lock health) and compares it to the previous tick's digest.
+2. An obligation ledger keyed by PR: current obligation, owner, blocker, next action, superseded-by. Written by the coordinator, read at tick start.
+3. Review requests and verdict posts as an out-of-band queue, so a 20-minute review never holds a tick.
+4. Fail the *action* at the moment of the write, not the CI job afterwards, for the approval-ordering rule.
+5. A one-page runbook for the three rituals I perform most often (freeze, re-pin, merge-up-then-review).
+6. Alerts on *staleness* rather than on *failure*: "no new ledger row in 6 h" would have caught the ingest death on day one.
+
+**What I would remove**
+
+1. The nine-component surface where five components have never run. Every one of them is a claim of capability the factory does not have; they make the drift audit necessary.
+2. The prose-only obligation trail. It grows 400 lines a day and is read only by grepping.
+3. Re-measurement of unchanged state every 15 minutes.
+4. The merge queue's refusal taxonomy as it stands: 61% of refusals are `merge_state_blocked`, which is the least informative bucket and buries the real refusals.
+5. Duplicate checkouts backing different units — two bundlebees trees, one 19 commits behind, is a drift generator.
+
+**What I would preserve at all costs**
+
+1. **The append-only record, including the failures.** Every incident this campaign — the two lock leaks, the ingest death, the five storage-host refusals, the r1→r19 churn — is written down as it happened. It is the only reason the audit can be evidence-based. Never rewrite it to look clean.
+2. **The frozen-contract + RED-before-GREEN discipline.** It is slow and it is the only thing that has made a host verdict mean something.
+3. **The owner-gate boundary.** I have been annoyed by it twice today and it has been right both times.
+4. **The lease.** Immutable, path-scoped, tamper-checked. It is the reason a fix round cannot quietly widen.
+5. **The independent host review, even at 20 minutes a head.** It has caught real defects in every slice I have watched it review today, including one this tick where the code was correct and the *evidence* was not.
+
+### s2 · three tasks traced end to end (comment 7419219379, 2026-12-04T17:37:40Z)
+
+DONE — s2, three tasks traced end to end from records. Stage labels: **D** deterministic (a script does it, same input same output), **A** agent-driven (an LLM decides the content), **H** human-driven (owner types), **H\*** hybrid (agent drafts, owner decides). "Remembered" marks a step kept only by the coordinator's own notes.
+
+**1 · A completed one — PERF-P1 (bundlebees#359, rails tick hardening)**
+
+| Stage | What happened | Class | Remembered? |
+|---|---|---|---|
+| Package definition | PERF-P1 named in the performance package list, no contract yet | H | yes — the list lives in the campaign record, not in a registry |
+| Contract cut | Contract `310cdc03`, RED `d900854a` on `red/perf-p1-rails-tick`, manifest collected at the RED | A + D (freeze/collect/hash are toolled; the AC text is agent-written) | no — hash-pinned |
+| Approval | Owner line on #90, relayed by the outside reviewer | H | no |
+| Lease | bundlebees#355, merged 2026-12-03T02:16Z | D (gate checks) + H (merge) | no |
+| Dispatch | Attempt `att_4c12db18…` on `go:deepseek-v4.1-flash`, brief assembled by hand | A | **yes** — no brief is stored as the record of *why* those paths |
+| Verify | Branch rebuilt deterministically, full suite in an isolated HOME/XDG, 241 pre-existing failures, 0 new | D | no |
+| First review | Review `6164638813` at `76044ead`, CHANGES REQUESTED (three interleaving/double-DONE cases) | D (request/post) + external model | verdict is on the PR |
+| Fix round | One commit `58afa44e`, +57/−44, one path, frozen tests untouched | A | brief again unrecorded |
+| Second review | Review `6166277588` APPROVE at `58afa44e` | external | on the PR |
+| Merge | `5dfb0c87`, 2026-12-03T08:40Z | H (owner/outside reviewer) | no |
+| Close-out | Card `t_6b5b1bd1` done; follow-up card `t_c83da70e` opened for the uncovered rules | A | **yes** — the follow-up only exists as a card |
+
+Manual steps that nothing enforces: the *choice* to cut a package at all; the decision that a finding is out of scope (made once by me, once by the owner); remembering that the five new rules are pinned not by the frozen tests but by direct probes; remembering that the brief's rationale is gone. **The critical unwritten rule:** `bundlebees verify` must run in a clean worktree with `--tests` passed explicitly; a lane that forgets it silently verifies nothing.
+
+**2 · A multi-round one — PERF-P7 (ingest semantics, bundlebees#363)**
+
+Nineteen contract cuts (`r1`…`r19`), because each round answered the host's finding without re-reading the contract's scope. Trace: contract cut (A) → owner/delegated approval line on #90 (H, or the outside reviewer under OR-0099) → freeze + lease PR (D) → owner merges the lease (H) → dispatch (A) → verify (D) → one host review (D + external model) → fix round as **one fast-forward commit on the leased branch** (A) → repeat. Landed: lease #361 merged 2026-12-04T09:04Z, baseline #364 merged 15:56Z (fixes `slop-lint` for the RED files), slice #363 open at `72609f21`, green on all twelve checks, blocked only by the carded out-of-scope finding. Two earlier slice branches (#365, #366) were built on superseded REDs and are superseded; `main` had to be merged into #363 with a merge commit rather than a rebase.
+
+Determinism: freeze, hash, manifest, lease, tamper check, verify, CI are deterministic. Everything semantic — what the AC means, whether a finding is in scope, whether a new round is justified — is agent or owner. Manual steps: nineteen approvals; three re-cuts; the decision to stop at "last fix round"; the decision that blocker 1 becomes a card. Remembered: which of `r1`…`r19` is live (the record says, the repo does not mark superseded cuts); that #365/#366 are spent.
+
+**3 · A blocked one — W4 (rizzstack#101, the manifest re-pin)**
+
+Contract `d1461c41` frozen; lease #99 merged; slice #100 merged; the test-manifest collection was lost, so the gate cannot recompute the pin. #101 tries to repair it in place. Two structural blockers, both real and both outside code: (a) the gate has **no route** for repairing an already-approved contract — no lease kind names the branch, so `lease-tamper` refuses any edit; (b) `gitleaks` false-positives on test fingerprint fixtures and needs a scanner allowlist, which is a policy decision. Host review `6193266137` at `9bcd9ff5` refused to treat a delegation quoted in a PR body as an established route. So a two-line pin repair has been open for a day and is parked on the owner's side of OR-0099.
+
+Determinism: the *repair* would be deterministic (re-freeze behind an identical oracle); the *permission* is human. Manual steps: choosing between repair-in-place, re-cut and re-pin; the allowlist decision. Remembered: that the original pin is unreproducible by construction, not lost by accident.
+
+**Cross-cutting, and the honest summary.** The deterministic half of this factory is genuinely deterministic — freeze, hash, manifest, lease, tamper, verify, CI. The agent half is where every delay and every round of churn lives, and it is held together by my notes rather than by a state machine: approval lines in channel comments, superseded cuts marked only in prose, briefs that are not persisted, and follow-ups that exist only as cards. A new coordinator with no memory of this campaign could not continue it from the repos alone.
