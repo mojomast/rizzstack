@@ -489,7 +489,7 @@ The coordinator measured these on the Hermes host; the outside reviewer has not 
 
 - **Deployment drift.** The bundlebees plugin, the factory driver and Rails ingest run from checkouts **19 commits behind `main`** (`661f78b3` against `cb8ba67d`), so the W1 gate-authority work and everything after it don't run on the host (s1).
 - **Merged but not deployed.** PERF-P1's Rails tick has **no unit or timer**; it runs only in tests and by hand (s1).
-- **Built but never run.** Five of nine coordinator components are on `main` and deployed but have never run in production: `gate_watcher`, `coordinator_actions` (as a service), `grants`, `review_packet`, `pr_audit` and `contract_drift`. `beat` has been disabled since 2026-12-01 (OR-0098 reply).
+- **Built but never run.** The coordinator reports that five of the nine components it checked are deployed but have never run in production. Its table marks these as not running: `gate_watcher`, `coordinator_actions` (as a service), `grants` (last used 2026-11-18), `review_packet`, `pr_audit` and `contract_drift`. `beat` has been disabled since 2026-12-01 (OR-0098 reply).
 - **Merge lane v5 has never executed a merge.**
   - `merge_performed` is false on all 226 decision rows.
   - The dry run stopped by itself on 2026-11-28T14:05Z.
