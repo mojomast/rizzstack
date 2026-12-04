@@ -1,0 +1,290 @@
+[
+  {
+    "id": "FB-01",
+    "question": 1,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "Published analyzer",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/remediation/analyze.py#L6"
+      },
+      {
+        "description": "Published lifecycle data",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/remediation/contract_lifecycle.json"
+      },
+      {
+        "description": "Rizzstack #80",
+        "reference": "https://github.com/mojomast/rizzstack/pull/80"
+      },
+      {
+        "description": "Bundlebees #343",
+        "reference": "https://github.com/mojomast/bundlebees/pull/343"
+      },
+      {
+        "description": "Bundlebees #349",
+        "reference": "https://github.com/mojomast/bundlebees/pull/349"
+      }
+    ],
+    "recommendation": "Join board admission time, task ID and frozen contract revision, lease authorization, dispatch decision and reason, attempt creation and outcome, verify result, first review request and governing review receipt, owner wait, and merged head. Start with same-repo/main cohorts matched by work type, risk and size, including closed and abandoned work. Compare flow per eligible task and stage time at matched follow-up. If upstream arrivals fell but admission conversion stayed steady, change the demand explanation. If eligible cards accumulated at authorization, dispatch, CI or review, move the first fix to the measured queue. Repeat without November 24 and report counts by repo and risk.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-02",
+    "question": 1,
+    "verdict": "disagree",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "Cohort collector",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/remediation/stages.py#L2"
+      },
+      {
+        "description": "Merge-only and review calculation",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/remediation/analyze.py#L24"
+      },
+      {
+        "description": "Stage rows",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/remediation/pr_stage_rows.json"
+      }
+    ],
+    "recommendation": "Use fixed 24/48/72-hour outcomes or cumulative incidence, with close-without-merge treated as a competing event. Capture first review request, governing receipt, review transitions and missingness. Keep failed review retrieval distinct from a confirmed empty result.",
+    "label": "VERIFIED"
+  },
+  {
+    "id": "FB-03",
+    "question": 2,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "OR-0107",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419721654"
+      },
+      {
+        "description": "Appendix C s4",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#L598"
+      },
+      {
+        "description": "Appendix C s3/s5",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#L832"
+      }
+    ],
+    "recommendation": "Before crediting the beat, require: a pinned build and input snapshot with board revision and scope; 100% coverage of in-scope ready cards or an explicit incomplete result; fixtures for an eligible card, an empty queue, stale/missing sources, missing authority and multiple blockers; a restart/replay with complete unique durable receipts; a missed-tick alert and recovery with timestamps; and a before/after side-effect count independently confirming no launcher attempt, queue reservation, ledger mutation or GitHub write from the beat. Give the beat a read-only principal with no write adapters. Alert transport, if authorized, should be separate. Show eligible-to-dispatched conversion only after any separate approved execution phase.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-04",
+    "question": 3,
+    "verdict": "partly",
+    "severity": "medium",
+    "evidence": [
+      {
+        "description": "Original findings",
+        "reference": "https://github.com/mojomast/rizzstack/pull/106"
+      },
+      {
+        "description": "Response scope and status",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/remediation/REMEDIATION-STATUS-1.md"
+      },
+      {
+        "description": "OR-0105",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419513712"
+      }
+    ],
+    "recommendation": "Close each item only against its acceptance evidence. Keep RZ-01/RZ-03 deferred. A write canary becomes unsafe if the existing controls cannot establish a distinct, current, independently attributable approval on every candidate, if a relay or shared owner account is the only authority, or if execution can leave the approved scope. This limits canary scope without requiring a fleet-wide identity rollout.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-05",
+    "question": 4,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "OR-0106",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419576237"
+      },
+      {
+        "description": "Reported incident and recovery record",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#L918"
+      },
+      {
+        "description": "Reported restore limits",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#L971"
+      }
+    ],
+    "recommendation": "Quiesce and inventory every writer before the live step. Create a transactionally consistent SQLite backup and coupled snapshot of per-source cursors and metadata, board/attempt state, action receipts and job configuration as applicable. Verify restore on an isolated target, integrity, watermark and continuity per source, page completeness and deduplication, and replay idempotency with representative input. Compare identities and digests at the reconciled checkpoint, not only row counts. Freeze the exact recovery commands and expected write set. On an ambiguous commit or unexpected diff, stop writers, preserve evidence, determine the committed boundary, and reconcile forward or use a separately approved restore/replay plan. Do not rewind cursors, delete rows or reapply ambiguous writes blindly. Distinguish “fresh query with no new events” from “could not read the source,” so a quiet source does not page continuously.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-06",
+    "question": 5,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "#104 policy diff",
+        "reference": "https://github.com/mojomast/rizzstack/pull/104/files"
+      },
+      {
+        "description": "#103",
+        "reference": "https://github.com/mojomast/rizzstack/pull/103"
+      },
+      {
+        "description": "OR-0108",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419734785"
+      },
+      {
+        "description": "Workflow #207 review",
+        "reference": "https://github.com/mojomast/workflow/pull/207#pullrequestreview-6193829021"
+      }
+    ],
+    "recommendation": "Make round limits a trigger to triage, split, stop or obtain a fresh decision. Keep correctness of shipped behavior including negative and error paths, authority, safety, oracle integrity and missing evidence blocking regardless of round. Require reviewer concurrence on scope disposition and the usual exact-head approval and green checks. Measure rounds per distinct contract and time to authorized completion, with later rework visible.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-07",
+    "question": 5,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "P7 patch",
+        "reference": "https://github.com/mojomast/bundlebees/pull/363/files"
+      },
+      {
+        "description": "Exact-head verdict",
+        "reference": "https://github.com/mojomast/bundlebees/pull/363#pullrequestreview-6193192558"
+      },
+      {
+        "description": "OR-0107",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419721654"
+      }
+    ],
+    "recommendation": "Keep #363 blocked pending its required exact-head re-review. Accept separation for merge only if the reviewer receives code and fixture evidence that supported producers enforce the invariant end-to-end, or that the risky path cannot be used before its separately reviewed fix. Test missing, malformed and incomplete page facts and confirm no partial prefix or false success escapes. Failing that, resolve the separate contract first or hold the affected behavior behind an existing activation boundary; exclude it from live ingest recovery and canary.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-08",
+    "question": 5,
+    "verdict": "agree",
+    "severity": "medium",
+    "evidence": [
+      {
+        "description": "#368 diff",
+        "reference": "https://github.com/mojomast/bundlebees/pull/368/files"
+      },
+      {
+        "description": "First refusal",
+        "reference": "https://github.com/mojomast/bundlebees/pull/368#pullrequestreview-6193618366"
+      },
+      {
+        "description": "Second refusal",
+        "reference": "https://github.com/mojomast/bundlebees/pull/368#pullrequestreview-6193830304"
+      },
+      {
+        "description": "#367 checks",
+        "reference": "https://github.com/mojomast/bundlebees/pull/367/checks"
+      }
+    ],
+    "recommendation": "Attach a bounded repository-derived packet tying immutable contract, base lease, RED ancestry, frozen test path and blob, precise lint fingerprint and measured delta to the reviewed head. For future leases, explicitly authorize only the matching baseline entries and have CI verify that unrelated allowances and test bytes stay unchanged. Keep the exception scoped to that frozen artifact. Park #368 until both provenance and exact-head checks are satisfied.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-09",
+    "question": 5,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "#101 patch",
+        "reference": "https://github.com/mojomast/rizzstack/pull/101/files"
+      },
+      {
+        "description": "Exact-head refusal",
+        "reference": "https://github.com/mojomast/rizzstack/pull/101#pullrequestreview-6193266137"
+      },
+      {
+        "description": "OR-0107",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419721654"
+      }
+    ],
+    "recommendation": "A bounded route is sound if independently specified, owner-approved, reviewed and tested before first use. Prefer restoring the exact existing signed manifest from a trusted source. Otherwise require a separately versioned attestation binding old and new manifest digests, immutable contract hash, source and RED SHA, frozen test bytes and complete test identities. Recompute canonical digests from both commits and verify signer, source/RED ancestry, test-only scope, resolved test set and the same signed-store read used by the verifier. Fail closed on collection drift, absent/invalid signature, a changed approved field, or a different trust root. A changed test set needs a new contract. Keep owner authorization and exact-head independent review; no unattended use. For verified scanner false positives, narrowly scope any exception to the approved artifact, rule and specific fingerprint with regression coverage. Reject a directory-wide exemption.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-10",
+    "question": 6,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "Reported autonomy evidence",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#L832"
+      },
+      {
+        "description": "OR-0105 owner constraints",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419513712"
+      },
+      {
+        "description": "OR-0106 drill restrictions",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419576237"
+      }
+    ],
+    "recommendation": "Require candidate-version restore, dry-run and failure drills, current independent review evidence, exact-head green CI, an exercised stop control and a separate owner-approved low-risk scope. Observe 72 hours with expected-tick and obligation reconciliation, an eligible completion and a negative case.",
+    "label": "INFERRED"
+  },
+  {
+    "id": "FB-11",
+    "question": 7,
+    "verdict": "agree",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "Green shard log",
+        "reference": "https://github.com/mojomast/bundlebees/actions/runs/47385150295/job/145223403733"
+      },
+      {
+        "description": "#367 red log",
+        "reference": "https://github.com/mojomast/bundlebees/actions/runs/47386193281/job/145227051040"
+      },
+      {
+        "description": "#368 red log",
+        "reference": "https://github.com/mojomast/bundlebees/actions/runs/47386255258/job/145241503634"
+      },
+      {
+        "description": "Main-to-#368 comparison",
+        "reference": "https://github.com/mojomast/bundlebees/compare/6a0c5b68d95eb0005f44a6df72a763f9901044ea...23bd0957a02235801ec6c6f1bb85361574eaba58"
+      }
+    ],
+    "recommendation": "Hold affected merges and host updates that depend on the red test path. Ask the owning maintainer to reproduce the first mismatch and bring a narrow, reviewable constraint with a clean-install and exact-head CI result for approval. Put CI’s dependency graph under reproducible resolution and record it per run. Keep RZ-06/RZ-08 on the critical path; do not waive tests or label these failures as flaky.",
+    "label": "VERIFIED"
+  },
+  {
+    "id": "FB-12",
+    "question": 7,
+    "verdict": "partly",
+    "severity": "high",
+    "evidence": [
+      {
+        "description": "Reported disk incident",
+        "reference": "https://github.com/mojomast/rizzstack/blob/ffc56aeb01ea0c421b861c2e56e354f3efc80566/docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md#L928"
+      },
+      {
+        "description": "P7 reviewer submission",
+        "reference": "https://github.com/mojomast/bundlebees/pull/363#pullrequestreview-6193192558"
+      },
+      {
+        "description": "Later reviewer submission",
+        "reference": "https://github.com/mojomast/bundlebees/pull/368#pullrequestreview-6193830304"
+      },
+      {
+        "description": "Decision-only beat order",
+        "reference": "https://github.com/mojomast/rizzstack/issues/90#issuecomment-7419721654"
+      }
+    ],
+    "recommendation": "Treat review availability and Rails freshness together as prerequisites for a write canary. Prove disk-pressure and review-backlog detection without exhausting production disk, a bounded retry/backoff or explicit stop, safe drain after recovery, and no duplicate requests or stale verdict carry. A fresh reviewer post confirms some activity. Separate sustained service health from that event and from the beat’s eligibility log.",
+    "label": "INFERRED"
+  }
+]
