@@ -1,0 +1,23 @@
+# gitleaks configuration for rizzstack.
+#
+# The default rule set stays in force; this file only adds one narrow allowlist.
+#
+# Signed test-collection manifests (`.rizzstack/collections/<sha256>.manifest.json`)
+# carry `test_fingerprints`: sha256 digests of collected test ids. These are
+# public, deterministic hashes, not credentials, but the `generic-api-key` rule
+# matches them. The allowlist applies only to manifest files under
+# `.rizzstack/collections/` whose name is a 64-hex contract hash, and only to the
+# `generic-api-key` rule. Every other rule still scans those files.
+#
+# Owner decision 2026-12-04 (rizzstack#90 OR-0116): allowlist now, and put a
+# proper fix on the roadmap (a manifest encoding that does not resemble a key,
+# so this allowlist can be removed).
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "test-collection manifest fingerprints (sha256 of test ids), not secrets"
+paths = ['''^\.rizzstack/collections/[0-9a-f]{64}\.manifest\.json$''']
