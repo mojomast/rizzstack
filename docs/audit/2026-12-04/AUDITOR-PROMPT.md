@@ -12,7 +12,7 @@ You are an independent AI systems architect auditing **rizzstack**, an agent fac
   - `orbitdesktop`: operator workspace and the Hive;
   - `orbit-control-plane`: dashboard, intents, rizzobs;
   - `uirizz`: chat cards and the typed-yes gate.
-- **The audit baseline:** `docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md` in rizzstack, from the baseline PR, with machine-readable evidence beside it. Agents inside the system prepared it: the outside reviewer (from GitHub) and the coordinator (from the host). Every claim carries a label:
+- **The audit baseline:** pull request **mojomast/rizzstack#105** (branch `audit/baseline-2026-12-04`). Read `docs/audit/2026-12-04/RIZZSTACK-AUDIT-BASELINE.md` on that branch, with machine-readable evidence beside it in `audit-baseline.json` and `evidence/`. The collection window was 2026-12-04 16:12Z–16:57Z. The coordinator's host-side sections were not provided in time, so treat them as UNKNOWN; check the PR for later commits that add them. Agents inside the system prepared it: the outside reviewer (from GitHub) and the coordinator (from the host). Every claim carries a label:
   - **VERIFIED:** measured during collection, with the source named;
   - **REPORTED:** from records or memory, not re-measured;
   - **INFERRED:** reasoned from verified facts;
