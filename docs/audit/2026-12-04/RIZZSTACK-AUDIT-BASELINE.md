@@ -518,9 +518,9 @@ The coordinator measured these on the Hermes host; the outside reviewer has not 
 0a. **Silent failure in production:** Rails ingest has exited 3 on every run for five days with no alert; the timer shows `active` (REPORTED, s4).
 0b. **The machinery that would make the factory autonomous is switched off:** dispatch-beat, auto-merge-v5 and the lane dry run are among 12 disabled jobs; the dry run stopped logging 2026-11-28; 0 of 37 ready board cards are dispatchable (REPORTED, s4).
 1. Throughput collapsed after governance hardening: 30–122 merges a day before 2026-11-28, 7–15 a day after (VERIFIED).
-2. No autonomous merge path is live. Merge lane v5 has been in dry run for 7 days (VERIFIED).
+2. Merge lane v5, the designed autonomous merge path, has been in dry run for 7 days and has not merged (VERIFIED). Whether any of the coordinator bot's 45 merges in the same period ran without a per-PR human or outside-reviewer decision is not visible in git (UNKNOWN; §3).
 3. Unbounded review and revision loops: P7 had 19 contract revisions, and the host requested changes more often than it approved, 52 to 46 in 7 days (VERIFIED).
-4. The vendored gate in six product repos is behind its source by 228 diff lines and lacks the reviewer-app login check. 35 of 51 product merges in 7 days rested on reviews posted from the owner account (VERIFIED).
+4. The vendored gate in six product repos is behind its source by 228 diff lines and lacks the reviewer-app login check. 35 of 51 product merges in 7 days carried only reviews posted from the owner account (VERIFIED). Whether those reviews authorized the merges is not shown by their presence; see §7.2 item 1.
 5. A single review host is a single point of failure: input cap and disk exhaustion today (VERIFIED/REPORTED).
 6. Gate-critical state lives outside git: manifests and delegations (VERIFIED).
 7. Reviews are trusted by text, and several actors share the owner account (gap 11, VERIFIED).
@@ -601,5 +601,6 @@ The coordinator measured these on the Hermes host; the outside reviewer has not 
 **Changes from the original, made for #108** (host review 6198478690):
 - §7.2 item 1 separates the VERIFIED count from the REPORTED attribution, and the identity is UNKNOWN where there is no testimony. §7 makes the same distinction.
 - Links to Appendix C now open the pinned original.
+- Executive summary items 2 and 4 (host review 6198869158) now carry §3's and §7.2's narrower claims. v5 has not merged (VERIFIED), while the bot's other merges are UNKNOWN. The 35 merges *carried* owner-account reviews; that the reviews authorized them is not claimed.
 
 Every other line of sections 1–15, the addendum and the summary is unchanged from the pinned original.
