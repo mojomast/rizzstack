@@ -106,7 +106,7 @@ The stage map comes from the preparer's direct observation of PERF-P1, P2, P7 an
 | 10 | Verification | Deterministic (`bundlebees verify`) | Scope, frozen-test fingerprints, gitleaks, sandboxed tests | Verify opens a PR on the attempt's branch. Fix rounds were opened on `-rN` branches the lease doesn't name (bundlebees#365, #366), so `lease-tamper` couldn't pass. Caught by the host review and the outside reviewer. |
 | 11 | Independent review | Review host (agent), requested by the coordinator; outside reviewer (agent) in parallel | Gate needs APPROVE at head | 16 KiB input cap (rizzstack#102 can't be reviewed, three `OverflowError` refusals). **Host out of disk at 16:17Z** (§12). In 7 days the host gave 46 APPROVE and **52 CHANGES** (VERIFIED, `evidence/host_reviews_7d.json`). |
 | 12 | Fix rounds | Coordinator re-dispatches; outside reviewer triages | None caps the rounds | P7: 19 contract revisions (`draft/perf-p7-contract` 2026-12-03 16:08Z → `-r19` 2026-12-04 08:03Z, VERIFIED), then 3 slice rounds, and still open. |
-| 13 | Integration and merge | **Outside reviewer or coordinator**, by hand | Required checks plus pinned-sha merge | Merge lane v5 is "in dry run" since 2026-11-27 (VERIFIED, `policy/merge-lane-v5.md`). Of 89 merges in 7 days, 44 were by the owner account and 45 by the coordinator bot (VERIFIED). |
+| 13 | Integration and merge | **Outside reviewer or coordinator**. By hand for the outside reviewer's merges (REPORTED); whether the coordinator bot's 45 merges each had a per-PR human or outside-reviewer decision is UNKNOWN (§3) | Required checks plus pinned-sha merge | Merge lane v5 is "in dry run" since 2026-11-27 (VERIFIED, `policy/merge-lane-v5.md`). Of 89 merges in 7 days, 44 were by the owner account and 45 by the coordinator bot (VERIFIED). |
 | 14 | Deployment | **Human** (owner's typed yes) | Owner-held check | bundlebees#279 (record the deployed launcher 0.1.19) has been open since 2026-11-24 (VERIFIED). |
 | 15 | Post-deploy verification | UNKNOWN | — | hyvv#111 restart fix "unmeasured after deploy" (REPORTED, gap 13 draft). |
 | 16 | Notification and closure | Agent | — | Closure of superseded PRs is manual: #365 open, #366 closed by the coordinator. |
@@ -518,7 +518,7 @@ The coordinator measured these on the Hermes host; the outside reviewer has not 
 0a. **Silent failure in production:** Rails ingest has exited 3 on every run for five days with no alert; the timer shows `active` (REPORTED, s4).
 0b. **The machinery that would make the factory autonomous is switched off:** dispatch-beat, auto-merge-v5 and the lane dry run are among 12 disabled jobs; the dry run stopped logging 2026-11-28; 0 of 37 ready board cards are dispatchable (REPORTED, s4).
 1. Throughput collapsed after governance hardening: 30–122 merges a day before 2026-11-28, 7–15 a day after (VERIFIED).
-2. Merge lane v5, the designed autonomous merge path, has been in dry run for 7 days and has not merged (VERIFIED). Whether any of the coordinator bot's 45 merges in the same period ran without a per-PR human or outside-reviewer decision is not visible in git (UNKNOWN; §3).
+2. Merge lane v5, the designed autonomous merge path, is documented as a dry run since 2026-11-27 (VERIFIED, `policy/merge-lane-v5.md`). The coordinator reports `merge_performed` false on all 226 of its decision rows (REPORTED, addendum). Whether any of the coordinator bot's 45 merges in the same period ran without a per-PR human or outside-reviewer decision is not visible in git (UNKNOWN; §3).
 3. Unbounded review and revision loops: P7 had 19 contract revisions, and the host requested changes more often than it approved, 52 to 46 in 7 days (VERIFIED).
 4. The vendored gate in six product repos is behind its source by 228 diff lines and lacks the reviewer-app login check. 35 of 51 product merges in 7 days carried only reviews posted from the owner account (VERIFIED). Whether those reviews authorized the merges is not shown by their presence; see §7.2 item 1.
 5. A single review host is a single point of failure: input cap and disk exhaustion today (VERIFIED/REPORTED).
@@ -601,6 +601,11 @@ The coordinator measured these on the Hermes host; the outside reviewer has not 
 **Changes from the original, made for #108** (host review 6198478690):
 - §7.2 item 1 separates the VERIFIED count from the REPORTED attribution, and the identity is UNKNOWN where there is no testimony. §7 makes the same distinction.
 - Links to Appendix C now open the pinned original.
-- Executive summary items 2 and 4 (host review 6198869158) now carry §3's and §7.2's narrower claims. v5 has not merged (VERIFIED), while the bot's other merges are UNKNOWN. The 35 merges *carried* owner-account reviews; that the reviews authorized them is not claimed.
+- Executive summary items 2 and 4 (host reviews 6198869158 and 6199192231) now carry §3's and §7.2's narrower claims:
+  - v5's dry run is VERIFIED from the policy;
+  - zero merges in its 226 decision rows is REPORTED by the coordinator;
+  - the bot's other merges are UNKNOWN;
+  - the 35 merges *carried* owner-account reviews, and the report doesn't claim the reviews authorized them.
+- §2 row 13 no longer implies that every merge had a per-PR human decision.
 
 Every other line of sections 1–15, the addendum and the summary is unchanged from the pinned original.
