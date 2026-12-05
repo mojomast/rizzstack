@@ -25,7 +25,7 @@ key. A link follows when the package is published.
 bundlebees enforces contracts against one checkout of the `workflow` repository, the **workflow pin**.
 
 - **Where it lives.** It is a git checkout of `workflow` on the orchestrator host. The pin *is* that checkout's `HEAD` commit; there is no separate pin file. To move the pin, check out a different `workflow` commit there.
-- **How it is set.** Put the checkout's absolute path in `WORKFLOW_SRC` in the environment the Hermes process runs with. The checkout must contain `tools/feature_packet.py`. Set `REQUIRE_WORKFLOW=1` to make a missing checkout an error everywhere it is read.
+- **How it is set.** Put the checkout's absolute path in `WORKFLOW_SRC` in the environment the Hermes process runs with. The checkout must contain `tools/feature_packet.py`. A missing checkout is refused whether or not `REQUIRE_WORKFLOW=1` is set; the flag only changes the refusal's wording to say the checkout is required.
 - **What consumes it.**
   - the contract gate records `git rev-parse HEAD` of the checkout as the attempt's `workflow_ref`;
   - packet admission loads `tools/feature_packet.py` from it;
@@ -35,7 +35,7 @@ bundlebees enforces contracts against one checkout of the `workflow` repository,
   - The contract gate refuses with `provenance_unavailable` when `WORKFLOW_SRC` is unset, has no `tools/feature_packet.py`, does not answer `git rev-parse` in time, or does not resolve to a commit.
   - Packet admission refuses with `workflow_unavailable`.
   - Landing validation and recovery refuse with `workflow_schema_unavailable` and `recovery_protocol_unavailable`.
-- **Checking it.** `git -C "$WORKFLOW_SRC" rev-parse HEAD` must print the commit you mean to enforce, in the same environment Hermes runs in.
+- **Checking it.** In the same environment Hermes runs in, `git -C "$WORKFLOW_SRC" rev-parse HEAD` must print the commit you mean to enforce, **and** `git -C "$WORKFLOW_SRC" status --porcelain` must print nothing. The tools and schemas are loaded from the checkout's working tree, while `workflow_ref` records only `HEAD`, so an uncommitted edit would run without changing the recorded pin. Keep the checkout clean and read-only to the service.
 
 ## Freezing contracts needs pytest in the Hermes interpreter
 
