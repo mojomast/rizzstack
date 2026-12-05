@@ -151,7 +151,7 @@ The coordinator's stage-by-stage traces from its own records are in [Appendix C 
 | 72 h unattended | No evidence. Over the preparer's overnight session (2026-12-03/04) progress stopped at every owner-line gate. The outside reviewer and coordinator polled every 20–60 min, and each needed the other's reply. | REPORTED |
 
 **What prevents sustained unattended operation** (INFERRED from the facts above):
-1. Every merge path runs through a human or the outside reviewer.
+1. The merge paths whose decision-maker is known run through a human or the outside reviewer: the outside reviewer's own merges (REPORTED), and merge lane v5, which is documented as a dry run (VERIFIED, policy). For the coordinator bot's 45 merges, who decided each one is UNKNOWN (table above); the coordinator's 226 reported v5 decision rows don't establish it.
 2. New contracts need the owner's line.
 3. The independent reviewer is a single host with an input cap and finite disk.
 4. Provider routing can fail at dispatch.
@@ -607,5 +607,6 @@ The coordinator measured these on the Hermes host; the outside reviewer has not 
   - the bot's other merges are UNKNOWN;
   - the 35 merges *carried* owner-account reviews, and the report doesn't claim the reviews authorized them.
 - §2 row 13 no longer implies that every merge had a per-PR human decision.
+- §3's "what prevents unattended operation" item 1 is limited the same way (host review 6199482569).
 
 Every other line of sections 1–15, the addendum and the summary is unchanged from the pinned original.
