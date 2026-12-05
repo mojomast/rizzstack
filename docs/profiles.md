@@ -25,7 +25,7 @@ key. A link follows when the package is published.
 bundlebees enforces contracts against one checkout of the `workflow` repository, the **workflow pin**.
 
 - **Where it lives.** It is a git checkout of `workflow` on the orchestrator host. The pin *is* that checkout's `HEAD` commit; there is no separate pin file. To move the pin, check out a different `workflow` commit there.
-- **How it is set.** Put the checkout's absolute path in `WORKFLOW_SRC` in the environment the Hermes process runs with. The checkout must contain `tools/feature_packet.py`. A missing checkout is refused whether or not `REQUIRE_WORKFLOW=1` is set; the flag only changes the refusal's wording to say the checkout is required. Both branches of `workflow_src()` in `bundlebees/bundlebees_plugin/packets.py` raise `workflow_unavailable`, and every consumer below reads the pin through it, so no consumer runs without one.
+- **How it is set.** Put the checkout's absolute path in `WORKFLOW_SRC` in the environment the Hermes process runs with. The checkout must contain `tools/feature_packet.py`. A missing checkout is refused whether or not `REQUIRE_WORKFLOW=1` is set; the flag only changes the refusal's wording to say the checkout is required. Both branches of `workflow_src()` in `bundlebees/bundlebees_plugin/packets.py` raise `workflow_unavailable`; the contract gate and packet admission read the pin through it, and dispatch resolves it with its own check that refuses too, so no consumer runs without one.
 - **What consumes it.**
   - the contract gate records `git rev-parse HEAD` of the checkout as the attempt's `workflow_ref`;
   - packet admission loads `tools/feature_packet.py` from it;
