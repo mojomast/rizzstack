@@ -19,3 +19,27 @@ from your own account where the gate still trusts review text. Once the dedicate
 exists, it posts them as the reviewer app. Rules for routing, validation and posting are in [outside-review.md](../policy/outside-review.md#review-host-backend). The package's own
 install guide covers provisioning, acceptance on a PR you choose, and authorizing the orchestrator's
 key. A link follows when the package is published.
+
+## The workflow pin (orchestrator and contracts profiles)
+
+bundlebees enforces contracts against one checkout of the `workflow` repository, the **workflow pin**.
+
+- **Where it lives.** It is a git checkout of `workflow` on the orchestrator host. The pin *is* that checkout's `HEAD` commit; there is no separate pin file. To move the pin, check out a different `workflow` commit there.
+- **How it is set.** Put the checkout's absolute path in `WORKFLOW_SRC` in the environment the Hermes process runs with, and set `REQUIRE_WORKFLOW=1` there too. The checkout must contain `tools/feature_packet.py`.
+- **What consumes it.**
+  - the contract gate records `git rev-parse HEAD` of the checkout as the attempt's `workflow_ref`;
+  - packet admission loads `tools/feature_packet.py` from it;
+  - landing validation and recovery load their schemas and tools from it;
+  - dispatch records it in the coordinator lease's payload.
+- **What to expect when the pin is missing or broken.** These are the refusal codes an operator sees; treat any of them as a configuration fault to fix, not something to retry:
+  - `provenance_unavailable` from the contract gate;
+  - `workflow_unavailable` from packet admission;
+  - `payload_source_missing` or `payload_source_invalid` from dispatch;
+  - `workflow_schema_unavailable` and `recovery_protocol_unavailable` from landing validation and recovery.
+- **Checking it.** In the same environment Hermes runs in, `git -C "$WORKFLOW_SRC" rev-parse HEAD` must print the commit you mean to enforce, **and** `git -C "$WORKFLOW_SRC" status --porcelain` must print nothing. The tools and schemas are loaded from the checkout's working tree, while `workflow_ref` records only `HEAD`, so an uncommitted edit would run without changing the recorded pin. Keep the checkout clean and read-only to the service.
+
+## Freezing contracts needs pytest in the Hermes interpreter
+
+`contract freeze` collects the approved tests in the sandbox, at the contract's `source_rev`. It runs `pytest --collect-only` with the **same Python interpreter that runs Hermes and bundlebees**, so that interpreter must be able to `import pytest`, along with whatever the tests import.
+
+If it can't, freezing refuses with `tests_uncollectable`: test collection produced no manifest. Install pytest into the environment Hermes runs from, not just into a separate virtualenv on the host.
