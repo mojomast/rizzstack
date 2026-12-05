@@ -5,7 +5,7 @@
     {
       "name": "workflow",
       "url": "https://github.com/mojomast/workflow",
-      "sha": "428674cbcf162cac4cff69e048950be63b03a9bb",
+      "sha": "7124c6d7155f07b3cc4e4a86bff30b889cb29efd",
       "layer": 1,
       "role": "Method + protocol: ACDD contracts, evidence formats, schemas, observability snapshot, reference demo, lint tools"
     },
@@ -19,14 +19,14 @@
     {
       "name": "bundlebees",
       "url": "https://github.com/mojomast/bundlebees",
-      "sha": "5dfb0c8731d2243fdc789958a641713d61fbc6bf",
+      "sha": "ec957e37ecfacd1f472f8428705e67bb9898cdfa",
       "layer": 3,
       "role": "Coordinator Hermes plugin: briefs, leases, dispatch, risk tiers, sandboxed verify, integrate"
     },
     {
       "name": "orbitdesktop",
       "url": "https://github.com/mojomast/orbitdesktop",
-      "sha": "dc496ada244be3770b82b395c7732ed9eb499768",
+      "sha": "fb47fb7a2473ca95a7f8af557257bed62557c4c2",
       "layer": 4,
       "role": "Operator workspace (Orbit): browser desktop, terminals, Hermes sessions, Observatory, Hive console, collab board, local workers"
     },
