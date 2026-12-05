@@ -19,3 +19,26 @@ from your own account where the gate still trusts review text. Once the dedicate
 exists, it posts them as the reviewer app. Rules for routing, validation and posting are in [outside-review.md](../policy/outside-review.md#review-host-backend). The package's own
 install guide covers provisioning, acceptance on a PR you choose, and authorizing the orchestrator's
 key. A link follows when the package is published.
+
+## The workflow pin (orchestrator and contracts profiles)
+
+bundlebees enforces contracts against one checkout of the `workflow` repository, the **workflow pin**.
+
+- **Where it lives.** It is a git checkout of `workflow` on the orchestrator host. The pin *is* that checkout's `HEAD` commit; there is no separate pin file. To move the pin, check out a different `workflow` commit there.
+- **How it is set.** Put the checkout's absolute path in `WORKFLOW_SRC` in the environment the Hermes process runs with. The checkout must contain `tools/feature_packet.py`. Set `REQUIRE_WORKFLOW=1` to make a missing checkout an error everywhere it is read.
+- **What consumes it.**
+  - the contract gate records `git rev-parse HEAD` of the checkout as the attempt's `workflow_ref`;
+  - packet admission loads `tools/feature_packet.py` from it;
+  - landing validation and recovery load their schemas and tools from it;
+  - dispatch records it in the coordinator lease's payload.
+- **What a missing or broken pin does.** It fails closed; nothing falls back to a local copy.
+  - The contract gate refuses with `provenance_unavailable` when `WORKFLOW_SRC` is unset, has no `tools/feature_packet.py`, does not answer `git rev-parse` in time, or does not resolve to a commit.
+  - Packet admission refuses with `workflow_unavailable`.
+  - Landing validation and recovery refuse with `workflow_schema_unavailable` and `recovery_protocol_unavailable`.
+- **Checking it.** `git -C "$WORKFLOW_SRC" rev-parse HEAD` must print the commit you mean to enforce, in the same environment Hermes runs in.
+
+## Freezing contracts needs pytest in the Hermes interpreter
+
+`contract freeze` collects the approved tests in the sandbox, at the contract's `source_rev`. It runs `pytest --collect-only` with the **same Python interpreter that runs Hermes and bundlebees**, so that interpreter must be able to `import pytest`, along with whatever the tests import.
+
+If it can't, freezing refuses with `tests_uncollectable`: test collection produced no manifest. Install pytest into the environment Hermes runs from, not just into a separate virtualenv on the host.
