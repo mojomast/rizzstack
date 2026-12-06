@@ -105,11 +105,14 @@ Never repeat a claim you didn't check. For every head you act on:
     `scope.test_files` whose bytes are identical to the RED. Any other changed path blocks,
     including a test file that happens to match the RED but is not in `test_files`.
   - RED → head: only `assigned_files` may change. A test-only path outside the lease blocks.
-  - Verify the RED itself: that its own changes are confined to `scope.test_files`, that it is
-    reachable from the branch the lease declares as `red_branch`, that its declared parent is the
-    `base`, and that the lease's `source_rev` **is** that RED commit — `source_rev` names the RED
-    whose parent is the base, never the base itself. Reachability from the implementation head
-    alone proves nothing about the RED; check it from the declared `red_branch`.
+  - Verify the RED itself: that its own changes are confined to `scope.test_files`, that its
+    declared parent is the `base`, and that the lease's `source_rev` **is** that RED commit —
+    `source_rev` names the RED whose parent is the base, never the base itself.
+  - Prove RED ancestry twice, and require both: `git merge-base --is-ancestor <red>
+    <declared red_branch>` **and** `git merge-base --is-ancestor <red> <head>` must each exit 0.
+    Either one alone is not enough. Reachability from the head alone lets a sibling branch copy
+    the frozen tests and pass the blob and tree comparisons without ever containing the reviewed
+    RED commit; reachability from the RED branch alone says nothing about what the head built on.
   - Compare every declared frozen test's head blob with its RED blob (`git rev-parse
     <red>:<path>` against `git rev-parse <head>:<path>`). Matching blobs alone cannot establish
     provenance — equal hashes say the bytes match, never where they came from.
@@ -117,6 +120,14 @@ Never repeat a claim you didn't check. For every head you act on:
   `(',', ':')`, `ensure_ascii`) with `review` removed. Diff against the previous revision key by
   key, and say exactly which keys changed. Check `approved_by` byte for byte in every place it
   appears, the lease included.
+  - The recomputed digest must equal **both** the contract file's own name (the hash-named file)
+    and `review.contract_sha256`. A digest with nothing to compare it to proves nothing; a
+    mismatch means the file is not the contract that was approved.
+  - Before trusting a lease's allowlist, require every binding field to match the contract:
+    `id`/`contract_id`, `scope` (including `assigned_files`, `test_files`, `prohibited`),
+    `source_rev`, and `verify_sha` where the contract defines one. A lease may not carry wider
+    scope than the contract it names, and a lease that supplies the allowlist used in the slice
+    review is exactly where a wider scope would hide.
 - **Tests.** Run the cited files at the head, as an unprivileged user: root passes permission
   tests that fail for everyone else. Run the full suite at the base and at the head, writing
   separate reports — `pytest -n 4 --junitxml=<base.xml>` and `pytest -n 4
