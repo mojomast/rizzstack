@@ -1,18 +1,18 @@
 {
-  "branch": "feat/relay-verdict",
+  "branch": "feat/relay-verdict-r3",
   "contract_id": "relay-verdict",
-  "contract_sha256": "6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97",
+  "contract_sha256": "9ee4fa65b596b5a5fcc54ae4ccc79961ecd429c33e58fa9ce03b569460e52a8b",
   "derived_from": {
-    "approved_at": "2026-12-07T08:02:27Z",
-    "approved_by": "Kyle: approved: relay-verdict 6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97 (RED a6376d73773d6dcda385553a779e3f3d4ca848c4 on red/relay-verdict-r2).",
-    "contract": ".rizzstack/contracts/6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97.json"
+    "approved_at": "2026-12-07T13:51:51Z",
+    "approved_by": "Kyle: approved: relay-verdict 9ee4fa65b596b5a5fcc54ae4ccc79961ecd429c33e58fa9ce03b569460e52a8b (RED a85e3b4f280f6ad1330f10147c68bf547aba6ed6 on red/relay-verdict-r3).",
+    "contract": ".rizzstack/contracts/9ee4fa65b596b5a5fcc54ae4ccc79961ecd429c33e58fa9ce03b569460e52a8b.json"
   },
   "id": "relay-verdict",
   "lease_version": "rizzstack.lease/1",
   "review": {
-    "approved_at": "2026-12-07T08:02:27Z",
-    "approved_by": "Kyle: approved: relay-verdict 6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97 (RED a6376d73773d6dcda385553a779e3f3d4ca848c4 on red/relay-verdict-r2).",
-    "note": "contract_sha256 names the owner-approved frozen contract (r2); scope and source_rev are its verbatim scope. source_rev a6376d73773d6dcda385553a779e3f3d4ca848c4 is the RED on red/relay-verdict-r2, 17 collected ids at it (coordinator run: 17 tests, 17 failures, 0 errors - the script does not exist at the base). r1 25052acc was dropped: it never merged. The timestamps record the FREEZE time. The umbrella repo's CI runs no pytest for this slice.",
+    "approved_at": "2026-12-07T13:51:51Z",
+    "approved_by": "Kyle: approved: relay-verdict 9ee4fa65b596b5a5fcc54ae4ccc79961ecd429c33e58fa9ce03b569460e52a8b (RED a85e3b4f280f6ad1330f10147c68bf547aba6ed6 on red/relay-verdict-r3).",
+    "note": "contract_sha256 names the owner-approved frozen contract (r3). source_rev a85e3b4f280f6ad1330f10147c68bf547aba6ed6 is the RED on red/relay-verdict-r3, one tests-only commit off main, 17 collected ids (coordinator run: 17 tests, 17 failures, 0 errors under pytest and under unittest discovery). Slice branch feat/relay-verdict-r3 is created at that RED and carries nothing else; feat/relay-verdict is NOT reused because its r1 ancestry trips lease-tamper. supersedes r2 6ce9c452 (merged). Timestamps record the FREEZE time.",
     "status": "frozen"
   },
   "scope": {
@@ -38,6 +38,6 @@
     ]
   },
   "slice": "relay-verdict",
-  "source_rev": "a6376d73773d6dcda385553a779e3f3d4ca848c4",
-  "verify_sha": "a6376d73773d6dcda385553a779e3f3d4ca848c4"
+  "source_rev": "a85e3b4f280f6ad1330f10147c68bf547aba6ed6",
+  "verify_sha": "a85e3b4f280f6ad1330f10147c68bf547aba6ed6"
 }
