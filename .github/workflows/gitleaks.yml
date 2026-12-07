@@ -82,7 +82,7 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: python3 .github/scripts/owner_held.py "$GITHUB_EVENT_PATH"
 
-  lease-tamper:
+  lease-tamper: # issues: read
     name: lease-tamper
     # Required through ci-gate. Every pull request must resolve a slice
     # contract; after the verify boundary only scope.assigned_files may change
@@ -96,6 +96,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      issues: read
       # merge_group: prove each queued PR's head already passed this job by
       # reading its check runs (GET /commits/{sha}/check-runs).
       checks: read
