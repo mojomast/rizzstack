@@ -10,7 +10,9 @@ The owner chose (2026-12-07) to land the relay with the disclosure line. When th
 source review's author is the owner (``--owner-login``, now required), the posted body
 is the source body byte for byte, one blank line, then exactly the line the merge lane
 recognises; the script checks the body GitHub returns equals that. A review by anyone
-else is relayed unchanged. Every existing refusal (no --confirm, head moved, body
+else is relayed unchanged. A source body that already carries a disclosure-shaped
+line, from anyone, is refused before any token is minted: relaying it could not keep
+the body byte for byte and still end with exactly one disclosure. Every existing refusal (no --confirm, head moved, body
 digest mismatch, first line not naming the head) still holds, and the minted token is
 always revoked.
 
@@ -51,8 +53,8 @@ class FakeGitHub:
     """Answers the five calls the relay makes; records every call and posted body."""
 
     def __init__(self, *, author: str = OWNER, commit: str = HEAD, head: str = HEAD,
-                 echo=None, post_status: int = 200) -> None:
-        self.author, self.commit, self.head = author, commit, head
+                 echo=None, post_status: int = 200, body: str = SOURCE_BODY) -> None:
+        self.author, self.commit, self.head, self.body = author, commit, head, body
         self.echo, self.post_status = echo, post_status
         self.calls: list[tuple[str, str]] = []
         self.posted: list[str] = []
@@ -61,7 +63,7 @@ class FakeGitHub:
         self.calls.append((method, url))
         if method == "GET" and url.endswith(f"/reviews/{REVIEW_ID}"):
             return 200, {"id": REVIEW_ID, "user": {"login": self.author}, "state": "COMMENTED",
-                         "commit_id": self.commit, "body": SOURCE_BODY}
+                         "commit_id": self.commit, "body": self.body}
         if method == "GET" and "/pulls/" in url:
             return 200, {"head": {"sha": self.head}}
         if method == "POST" and url.endswith("/access_tokens"):
@@ -139,6 +141,19 @@ def test_the_owner_login_is_required(monkeypatch, pem):
     with pytest.raises(SystemExit) as stopped:
         run(monkeypatch, pem, FakeGitHub(), owner=None)
     assert stopped.value.code == 2
+
+
+@pytest.mark.parametrize("author", [OWNER, "rizzstack-reviewer[bot]"], ids=["owner", "other"])
+@pytest.mark.parametrize(
+    "existing",
+    [LINE, LINE.replace(str(REVIEW_ID), "1"), LINE.replace(OWNER, "someone-else")],
+    ids=["same-review", "other-review", "other-login"],
+)
+def test_a_source_that_already_carries_a_disclosure_is_refused(monkeypatch, pem, author, existing):
+    fake = FakeGitHub(author=author, body=SOURCE_BODY + "\n\n" + existing)
+    assert run(monkeypatch, pem, fake) == 2
+    assert not any(url.endswith("/access_tokens") for _method, url in fake.calls)
+    assert fake.posted == []
 
 
 # ------------------------------------------------------------------ AC-003
