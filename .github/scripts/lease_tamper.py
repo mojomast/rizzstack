@@ -821,8 +821,6 @@ def _relay_disclosure_ok(reviews, review, kind):
     if not prefix.endswith("\n\n"):
         return False
     original_body = prefix[:-2]
-    if original_body.endswith("\n"):
-        return False
     named_id = _bounded_id(match.group(1))
     if named_id is None:
         return False
@@ -1120,12 +1118,26 @@ def _approval_pr_number(value):
 
 
 def _contract_file_added(files, contract_path):
-    return isinstance(files, list) and any(
-        isinstance(item, dict)
-        and item.get("filename") == contract_path
-        and item.get("status") == "added"
-        for item in files
-    )
+    """True when this page shows the contract added; a malformed entry is unreadable."""
+    if not isinstance(files, list):
+        raise _approval_error(
+            "contract_approval_unreadable", "a pull request file page is not a list"
+        )
+    found = False
+    for item in files:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("filename"), str)
+            or not isinstance(item.get("status"), str)
+        ):
+            raise _approval_error(
+                "contract_approval_unreadable",
+                "the approval pull request file list holds a malformed entry, "
+                "so the evidence is unreadable even after a match",
+            )
+        if item["filename"] == contract_path and item["status"] == "added":
+            found = True
+    return found
 
 
 def _approval_pr_files(repo_name, approval_pr, contract_path, token, api_url, origin, base_path, http):
@@ -2130,7 +2142,7 @@ def resolve_contract(repo, target, explicit_path=None, environ=None, http=None):
         repo,
         target.base,
         lease_doc,
-        repo_name=(environ.get("GITHUB_REPOSITORY") or "mojomast/rizzstack").strip(),
+        repo_name=(environ.get("GITHUB_REPOSITORY") or "").strip(),
         token=(environ.get("GITHUB_TOKEN") or environ.get("GH_TOKEN") or "").strip(),
         api_url=_api_url(environ),
         http=http,
