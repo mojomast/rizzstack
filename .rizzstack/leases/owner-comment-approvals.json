@@ -1,0 +1,49 @@
+{
+ "branch": "feat/owner-comment-approvals",
+ "contract_id": "owner-comment-approvals",
+ "contract_sha256": "19f905910fea364ea4671fc2b302e804925af44d006cbcc896c922ef7c6e8b5b",
+ "derived_from": {
+  "approved_at": "2026-12-02T01:15:44Z",
+  "approved_by": "Kyle (owner) typed: #73: supersedes [] plus one note that r1-r4 were branch-local re-cuts that never reached main. Restore r4's summary and notes otherwise (no other text changes), re-freeze, one review. If APPROVE, run the lane with --merge.",
+  "contract": ".rizzstack/contracts/19f905910fea364ea4671fc2b302e804925af44d006cbcc896c922ef7c6e8b5b.json"
+ },
+ "id": "owner-comment-approvals",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-02T01:15:44Z",
+  "approved_by": "Kyle (owner) typed: #73: supersedes [] plus one note that r1-r4 were branch-local re-cuts that never reached main. Restore r4's summary and notes otherwise (no other text changes), re-freeze, one review. If APPROVE, run the lane with --merge.",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   ".github/scripts/lease_tamper.py",
+   ".github/workflows/gate-authority.yml",
+   ".github/workflows/gitleaks.yml"
+  ],
+  "prohibited": [
+   "policy/**",
+   "scripts/**",
+   "bundlebees_plugin/**",
+   "conftest.py",
+   ".github/scripts/check_ci_gate.py",
+   ".github/scripts/gate_drill.py",
+   ".github/scripts/gate_drill.lock.json",
+   ".github/workflows/codemap.yml",
+   ".github/workflows/review-rerun.yml"
+  ],
+  "read_only": [
+   "tests/test_lease_tamper.py",
+   "tests/fixtures/shared_policy.sha256",
+   ".rizzstack/contracts/**",
+   ".rizzstack/leases/**"
+  ],
+  "test_files": [
+   "tests/test_owner_approvals.py",
+   "tests/test_gate_authority.py"
+  ]
+ },
+ "slice": "OWNER-COMMENT-APPROVALS",
+ "source_rev": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d",
+ "verify_sha": "5326db9a867c12dcd2f07d10b48e8fc161d6d07d"
+}
