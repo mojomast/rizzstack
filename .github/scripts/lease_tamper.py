@@ -775,6 +775,99 @@ def review_carry_forward(repo, review_sha, base, head, timeout=60):
     )
 # --- END SHARED GATE POLICY -------------------------------------------------
 
+_RELAY_DISCLOSURE = re.compile(
+    r"^Relayed by the coordinator as rizzstack-reviewer\[bot\] on the "
+    r"owner's typed yes; original review (\d+) by mojomast\.\r?$",
+    re.MULTILINE,
+)
+
+_SHARED_APPROVALS_AT_HEAD = approvals_at_head
+_SHARED_APPROVAL_CHAIN = approval_chain
+
+_BOUNDED_ID = re.compile(r"[0-9]{1,20}")
+
+
+def _bounded_id(value):
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not _BOUNDED_ID.fullmatch(text):
+        return None
+    return int(text)
+
+
+def _review_id(review):
+    value = review.get("id") if isinstance(review, dict) else None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    return _bounded_id(value)
+
+
+def _review_uses_owner_form(review):
+    return bool(_POLICY_OWNER.search(_policy_first_line((review or {}).get("body"))))
+
+
+def _relay_disclosure_ok(reviews, review, kind):
+    body = _policy_text((review or {}).get("body"))
+    matches = list(_RELAY_DISCLOSURE.finditer(body))
+    if len(matches) != 1:
+        return False
+    match = matches[0]
+    if body[match.end():] not in ("", "\n", "\r\n"):
+        return False
+    prefix = body[:match.start()]
+    if not prefix.endswith("\n\n"):
+        return False
+    original_body = prefix[:-2]
+    if original_body.endswith("\n"):
+        return False
+    named_id = _bounded_id(match.group(1))
+    if named_id is None:
+        return False
+    at_head = _policy_text((review or {}).get("commit_id")).strip().lower()
+    if not at_head:
+        return False
+    for candidate in review_chronology(reviews):
+        if _review_id(candidate) != named_id:
+            continue
+        if _policy_text(candidate.get("commit_id")).strip().lower() != at_head:
+            return False
+        if not owner_identity_ok(candidate):
+            return False
+        candidate_form, candidate_named = review_form(candidate)
+        if candidate_form != kind:
+            return False
+        if not _review_uses_owner_form(candidate):
+            return False
+        if not review_names_commit(candidate_named, at_head):
+            return False
+        return _policy_text(candidate.get("body")) == original_body
+    return False
+
+
+def _relay_is_refused(reviews, review, kind):
+    return review_identity_ok(review) and _review_uses_owner_form(review) and not _relay_disclosure_ok(
+        reviews, review, kind
+    )
+
+
+def approvals_at_head(reviews, head, kind):
+    return [
+        review
+        for review in _SHARED_APPROVALS_AT_HEAD(reviews, head, kind)
+        if not _relay_is_refused(reviews, review, kind)
+    ]
+
+
+def approval_chain(reviews, head, kind, ancestor=None):
+    return [
+        (review, match)
+        for review, match in _SHARED_APPROVAL_CHAIN(reviews, head, kind, ancestor)
+        if not _relay_is_refused(reviews, review, kind)
+    ]
+
 
 class GateError(RuntimeError):
     """The lease/contract could not be resolved or applied (fail closed).
@@ -926,6 +1019,283 @@ def _next_page(link_header):
         if 'rel="next"' in part:
             return part.split(";")[0].strip().strip("<>")
     return ""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+
+def _approval_http(url, token):
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + token,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "lease-tamper-gate",
+        },
+    )
+    opener = urllib.request.build_opener(_NoRedirect())
+    with opener.open(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
+        return json.loads(response.read().decode("utf-8")), response.headers.get("Link") or ""
+
+
+def _approval_error(reason, detail):
+    return GateError("owner contract approval: " + detail, reason=reason)
+
+
+def _approval_get(url, token, http=None):
+    try:
+        return (http or _approval_http)(url, token)
+    except GateError:
+        raise
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise _approval_error(
+            "contract_approval_unreadable", "cannot read the approval evidence: %s" % exc
+        ) from exc
+
+
+def _approval_origin(parts):
+    if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
+        raise ValueError("invalid API origin")
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("API URLs may not carry user info")
+    port = parts.port
+    if port is None:
+        port = 443 if parts.scheme.lower() == "https" else 80
+    return parts.scheme.lower(), parts.hostname.lower(), port
+
+
+def _approval_api_location(api_url):
+    try:
+        parts = urllib.parse.urlsplit(api_url)
+        origin = _approval_origin(parts)
+        if parts.query or parts.fragment:
+            raise ValueError("invalid API base URL")
+        return origin, parts.path.rstrip("/")
+    except (TypeError, ValueError) as exc:
+        raise _approval_error("contract_approval_unreadable", "invalid API base URL") from exc
+
+
+def _approval_endpoint_ok(url, origin, expected_path, allow_query=True):
+    try:
+        parts = urllib.parse.urlsplit(url)
+        if _approval_origin(parts) != origin or parts.path != expected_path:
+            return False
+        if not allow_query and (parts.query or parts.fragment):
+            return False
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def _approval_next_url(url, origin, expected_path):
+    if not _approval_endpoint_ok(url, origin, expected_path):
+        raise _approval_error(
+            "contract_approval_unreadable",
+            "an approval file listing named a next page outside its original endpoint",
+        )
+    return url
+
+
+def _approval_comment_number(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 1 <= value < 10 ** 20 else None
+    if isinstance(value, str) and _BOUNDED_ID.fullmatch(value):
+        return int(value)
+    return None
+
+
+def _approval_pr_number(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 1 <= value < 10 ** 20 else None
+    if isinstance(value, str) and re.fullmatch(r"[1-9][0-9]{0,19}", value):
+        return int(value)
+    return None
+
+
+def _contract_file_added(files, contract_path):
+    return isinstance(files, list) and any(
+        isinstance(item, dict)
+        and item.get("filename") == contract_path
+        and item.get("status") == "added"
+        for item in files
+    )
+
+
+def _approval_pr_files(repo_name, approval_pr, contract_path, token, api_url, origin, base_path, http):
+    resource = "/repos/%s/pulls/%d/files" % (repo_name, approval_pr)
+    expected_path = base_path + resource
+    url = api_url + resource + "?per_page=100"
+    found = False
+    for _page in range(MAX_PAGES):
+        payload, link = _approval_get(url, token, http)
+        if not isinstance(payload, list):
+            raise _approval_error(
+                "contract_approval_mismatch", "the approval pull request file list is malformed"
+            )
+        found = _contract_file_added(payload, contract_path) or found
+        next_url = _next_page(link)
+        if not next_url:
+            return found
+        url = _approval_next_url(next_url, origin, expected_path)
+    raise _approval_error(
+        "contract_approval_unreadable", "the approval pull request file listing did not terminate"
+    )
+
+
+def _approval_merge_files(repo_name, merge_sha, contract_path, token, api_url, origin, base_path, http):
+    resource = "/repos/%s/commits/%s" % (repo_name, merge_sha)
+    expected_path = base_path + resource
+    url = api_url + resource + "?per_page=100"
+    found = False
+    for page in range(MAX_PAGES):
+        payload, link = _approval_get(url, token, http)
+        if not isinstance(payload, dict):
+            reason = "contract_approval_mismatch" if page == 0 else "contract_approval_unreadable"
+            raise _approval_error(reason, "the merge commit response is not an object")
+        if payload.get("sha") != merge_sha:
+            reason = "contract_approval_mismatch" if page == 0 else "contract_approval_unreadable"
+            raise _approval_error(reason, "a merge commit page names another commit")
+        parents = payload.get("parents")
+        first_parent = parents[0] if isinstance(parents, list) and parents else None
+        parent_sha = first_parent.get("sha") if isinstance(first_parent, dict) else None
+        files = payload.get("files")
+        if (
+            not isinstance(parent_sha, str)
+            or not re.fullmatch(r"[0-9a-f]{40}", parent_sha)
+            or not isinstance(files, list)
+        ):
+            raise _approval_error(
+                "contract_approval_mismatch", "the merge commit evidence is malformed"
+            )
+        found = _contract_file_added(files, contract_path) or found
+        next_url = _next_page(link)
+        if not next_url:
+            return found
+        url = _approval_next_url(next_url, origin, expected_path)
+    raise _approval_error(
+        "contract_approval_unreadable", "the merge commit file listing did not terminate"
+    )
+
+
+def verify_owner_approval(
+    repo_name,
+    document,
+    revision=None,
+    token=None,
+    api_url=DEFAULT_API_URL,
+    http=None,
+):
+    review = document.get("review") if isinstance(document, dict) else None
+    review = review if isinstance(review, dict) else {}
+    has_pr = "approval_pr" in review
+    has_comment = "approval_comment_id" in review
+    if not has_pr and not has_comment:
+        return None
+    if has_pr != has_comment:
+        raise _approval_error(
+            "contract_approval_missing", "approval_pr and approval_comment_id must be recorded together"
+        )
+    approval_pr = _approval_pr_number(review.get("approval_pr"))
+    comment_id = _approval_comment_number(review.get("approval_comment_id"))
+    if approval_pr is None or comment_id is None:
+        raise _approval_error(
+            "contract_approval_mismatch", "the recorded pull request or comment id is malformed"
+        )
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise _approval_error(
+            "contract_approval_mismatch", "a strict contract needs a 40-hex base revision"
+        )
+    if not isinstance(repo_name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_name):
+        raise _approval_error("contract_approval_unreadable", "the repository name is unavailable")
+    api_url = api_url.rstrip("/")
+    origin, base_path = _approval_api_location(api_url)
+    if not isinstance(token, str) or not token.strip():
+        raise _approval_error(
+            "contract_approval_unreadable", "a token is required to read the owner approval"
+        )
+    contract_sha = _contract_sha256(document)
+    contract_path = "%s/%s.json" % (CONTRACTS_DIR, contract_sha)
+    expected_body = "approved: %s %s" % (document.get("id"), contract_sha)
+    comment_resource = "/repos/%s/issues/comments/%d" % (repo_name, comment_id)
+    comment, _link = _approval_get(api_url + comment_resource, token, http)
+    if not isinstance(comment, dict):
+        raise _approval_error(
+            "contract_approval_unreadable", "the owner comment response is not an object"
+        )
+    user = comment.get("user")
+    login = user.get("login") if isinstance(user, dict) else None
+    body = comment.get("body").strip() if isinstance(comment.get("body"), str) else ""
+    approver = review.get("approved_by") if isinstance(review.get("approved_by"), str) else ""
+    issue_resource = "/repos/%s/issues/%d" % (repo_name, approval_pr)
+    if (
+        _approval_comment_number(comment.get("id")) != comment_id
+        or login != OWNER_LOGIN
+        or body != expected_body
+        or not approver.startswith("Kyle (owner) typed:")
+        or body not in approver
+        or not _approval_endpoint_ok(
+            comment.get("issue_url"), origin, base_path + issue_resource, allow_query=False
+        )
+    ):
+        raise _approval_error(
+            "contract_approval_mismatch", "the recorded comment is not this contract's owner approval"
+        )
+    issue, _link = _approval_get(api_url + issue_resource, token, http)
+    pull_resource = "/repos/%s/pulls/%d" % (repo_name, approval_pr)
+    pull_link = issue.get("pull_request") if isinstance(issue, dict) else None
+    if (
+        not isinstance(issue, dict)
+        or issue.get("number") != approval_pr
+        or not isinstance(pull_link, dict)
+        or not _approval_endpoint_ok(
+            pull_link.get("url"), origin, base_path + pull_resource, allow_query=False
+        )
+    ):
+        raise _approval_error(
+            "contract_approval_mismatch", "the recorded approval number is not that pull request"
+        )
+    if not _approval_pr_files(
+        repo_name, approval_pr, contract_path, token, api_url, origin, base_path, http
+    ):
+        raise _approval_error(
+            "contract_approval_mismatch", "the approval pull request did not add the contract"
+        )
+    pull, _link = _approval_get(api_url + pull_resource, token, http)
+    merge_sha = pull.get("merge_commit_sha") if isinstance(pull, dict) else None
+    if (
+        not isinstance(pull, dict)
+        or pull.get("number") != approval_pr
+        or pull.get("merged") is not True
+        or not isinstance(merge_sha, str)
+        or not re.fullmatch(r"[0-9a-f]{40}", merge_sha)
+    ):
+        raise _approval_error(
+            "contract_approval_mismatch", "the approval pull request has no valid merged result"
+        )
+    compare_resource = "/repos/%s/compare/%s...%s" % (repo_name, revision, merge_sha)
+    compare, _link = _approval_get(api_url + compare_resource, token, http)
+    if not isinstance(compare, dict) or compare.get("status") not in ("behind", "identical"):
+        raise _approval_error(
+            "contract_approval_mismatch", "the approval merge is not on the contract's base revision"
+        )
+    if not _approval_merge_files(
+        repo_name, merge_sha, contract_path, token, api_url, origin, base_path, http
+    ):
+        raise _approval_error(
+            "contract_approval_mismatch", "the merge did not introduce the contract against its first parent"
+        )
+    return comment
+
+
+def owner_approval_deferred(environ):
+    return (environ or {}).get("GITHUB_EVENT_NAME") == "pull_request"
 
 
 def _get_checked(url, token, http=None):
@@ -1462,7 +1832,16 @@ def _scope_lists(document):
     return out
 
 
-def approved_contract(repo, revision, lease_doc):
+def approved_contract(
+    repo,
+    revision,
+    lease_doc,
+    repo_name="mojomast/rizzstack",
+    token=None,
+    api_url=DEFAULT_API_URL,
+    http=None,
+    defer_owner_approval=False,
+):
     """The approved frozen contract a lease is derived from, or a hard failure.
 
     A lease is only usable when it names an approved contract that is already
@@ -1527,6 +1906,15 @@ def approved_contract(repo, revision, lease_doc):
                 % (key, path, lease_scope[key], contract_scope[key]),
                 reason="lease_contract_mismatch",
             )
+    if not defer_owner_approval:
+        verify_owner_approval(
+            repo_name,
+            document,
+            revision=revision,
+            token=token,
+            api_url=api_url,
+            http=http,
+        )
     return document, path
 
 
@@ -1701,7 +2089,7 @@ def metadata_changes(repo, target):
     return found
 
 
-def resolve_contract(repo, target, explicit_path=None):
+def resolve_contract(repo, target, explicit_path=None, environ=None, http=None):
     """Return (contract, contract_path, lease_doc, source_revision).
 
     The contract is the approved frozen contract named by a base-branch lease's
@@ -1737,7 +2125,17 @@ def resolve_contract(repo, target, explicit_path=None):
     if not isinstance(lease_doc, dict):
         raise GateError("contract %r is not a JSON object" % path)
 
-    contract, contract_path = approved_contract(repo, target.base, lease_doc)
+    environ = os.environ if environ is None else environ
+    contract, contract_path = approved_contract(
+        repo,
+        target.base,
+        lease_doc,
+        repo_name=(environ.get("GITHUB_REPOSITORY") or "mojomast/rizzstack").strip(),
+        token=(environ.get("GITHUB_TOKEN") or environ.get("GH_TOKEN") or "").strip(),
+        api_url=_api_url(environ),
+        http=http,
+        defer_owner_approval=owner_approval_deferred(environ),
+    )
     return contract, contract_path, lease_doc, target.base
 
 
@@ -2832,7 +3230,7 @@ def main(argv=None, environ=None):
 
         try:
             contract, contract_path, lease_doc, _revision = resolve_contract(
-                args.repo, target, args.contract
+                args.repo, target, args.contract, environ=environ
             )
         except NoSliceLease:
             return check_non_slice(args.repo, target, environ, quiet=args.quiet, tier=tier)

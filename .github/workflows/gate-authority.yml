@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 jobs:
   gate-authority:
@@ -26,6 +28,6 @@ jobs:
           git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
       - name: Run the base gate
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 .github/scripts/lease_tamper.py
