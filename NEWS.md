@@ -8,6 +8,13 @@ failures is worthless.
 
 ## 2026-12-03
 
+### Map
+
+- **Code map re-pinned to today's `main` in all six repos** (workflow `428674cb`, hyvv `d32a6c3f`, bundlebees `5dfb0c87`,
+  orbitdesktop `dc496ada`, orbit-control-plane `6d62b3c4`, uirizz `f48417d0`) and regenerated with Python 3.12;
+  `--verify-docs` passes with no narrative changes. `codemap/gaps.md` gains three entries: the gate's dependency on a
+  repository Actions policy, test manifests pinned outside git, and verify failing after the pre-PR base merge.
+
 ### Incidents
 
 - **`gate-authority` stopped starting at 02:04Z — 19 blocked runs by 12:13Z, PR #99 stuck; resolved at 22:38Z.** GitHub's default
