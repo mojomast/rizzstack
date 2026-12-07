@@ -469,11 +469,11 @@
   },
   "review": {
     "status": "approved",
-    "approved_by": "Kyle: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
-    "approved_at": "2026-12-07T15:39:30Z",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
+    "approved_at": "2026-12-07T15:44:06Z",
     "contract_sha256": "7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33",
     "test_collection": {
-      "manifest_sha256": "292dfff6b82b2a5933bab72ee2a081edf82b9abbfd7bf4072f2a03a70ad825e4",
+      "manifest_sha256": "30920d207ac09b39b818fccc66f8c331f7be2ce260ed1ac7df3bf7817ea8d485",
       "content_sha256": "47b6673331b129f90f33f9cb7ef64c3eb9979a964d58776508a89ccb58b5d93e",
       "source_rev": "8bb3a97bcf7597830f973c213e606e570cf617d2",
       "collected": 99

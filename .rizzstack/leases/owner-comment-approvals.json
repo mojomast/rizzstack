@@ -4,14 +4,14 @@
   "contract_sha256": "7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33",
   "derived_from": {
     "approved_at": "2026-12-07T15:39:30Z",
-    "approved_by": "Kyle: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
     "contract": ".rizzstack/contracts/7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33.json"
   },
   "id": "owner-comment-approvals",
   "lease_version": "rizzstack.lease/1",
   "review": {
     "approved_at": "2026-12-07T15:39:30Z",
-    "approved_by": "Kyle: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
     "note": "contract_sha256 names the owner-approved r6 contract, which supersedes 19f90591 (frozen and merged, then retired): the permission checks now read the parsed job permissions from the workflow YAML instead of matching text, and gate-authority caries pull-requests: read. source_rev 8bb3a97bcf7597830f973c213e606e570cf617d2 is the RED on red/owner-comment-approvals-r6, one tests-only commit whose parent is main 0f4e92d4, 99 collected ids. The slice branch is feat/owner-comment-approvals-r6, created at the RED; feat/owner-comment-approvals stays at 8ee1677e (r5's work) and is left untouched.",
     "status": "frozen"
   },
