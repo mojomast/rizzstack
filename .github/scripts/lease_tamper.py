@@ -220,6 +220,12 @@ FROZEN_STATUSES = ("approved", "frozen")
 QUEUE_REF = re.compile(r"/pr-(\d+)-([0-9a-fA-F]{7,64})")
 HTTP_TIMEOUT_SECONDS = 20
 MAX_PAGES = 10
+#: The file statuses GitHub's pull-request and commit file listings can report.
+#: Anything else is not a status this gate can read, so the evidence is refused
+#: rather than half-read.
+APPROVAL_FILE_STATUSES = frozenset(
+    {"added", "removed", "modified", "renamed", "copied", "changed", "unchanged"}
+)
 MAX_GROUP_ENTRIES = 100
 DEFAULT_API_URL = "https://api.github.com"
 LEASE_JOB_NAME = "lease-tamper"
@@ -1071,6 +1077,11 @@ def _approval_api_location(api_url):
         origin = _approval_origin(parts)
         if parts.query or parts.fragment:
             raise ValueError("invalid API base URL")
+        if origin[0] != "https":
+            # The bearer token rides on the very first request, before any
+            # origin or redirect check can run, so the transport itself has to
+            # be encrypted: a plain-HTTP API base is refused, never downgraded.
+            raise ValueError("the API base URL is not HTTPS")
         return origin, parts.path.rstrip("/")
     except (TypeError, ValueError) as exc:
         raise _approval_error("contract_approval_unreadable", "invalid API base URL") from exc
@@ -1125,17 +1136,27 @@ def _contract_file_added(files, contract_path):
         )
     found = False
     for item in files:
+        if not isinstance(item, dict):
+            raise _approval_error(
+                "contract_approval_unreadable",
+                "the approval file list holds a malformed entry, so the evidence "
+                "is unreadable even after a match",
+            )
+        name = item.get("filename")
+        status = item.get("status")
         if (
-            not isinstance(item, dict)
-            or not isinstance(item.get("filename"), str)
-            or not isinstance(item.get("status"), str)
+            not isinstance(name, str)
+            or not name.strip()
+            or not isinstance(status, str)
+            or status not in APPROVAL_FILE_STATUSES
         ):
             raise _approval_error(
                 "contract_approval_unreadable",
-                "the approval pull request file list holds a malformed entry, "
-                "so the evidence is unreadable even after a match",
+                "the approval file list holds an entry with an empty file name or an "
+                "unrecognized status (%r), so the evidence is unreadable even after a match"
+                % (status if isinstance(status, str) else item.get("status"),),
             )
-        if item["filename"] == contract_path and item["status"] == "added":
+        if name == contract_path and status == "added":
             found = True
     return found
 
