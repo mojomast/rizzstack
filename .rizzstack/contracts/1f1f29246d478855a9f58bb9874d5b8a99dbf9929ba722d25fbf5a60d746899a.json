@@ -345,6 +345,16 @@
         "tests/test_owner_approvals.py::TrustedOriginTest::test_approval_lookups_without_a_client_use_the_no_redirect_client"
       ],
       "verification": "test"
+    },
+    {
+      "id": "AC-038",
+      "regression": false,
+      "statement": "A next link on either paginated lookup must name the same endpoint, checked before it is fetched: for the approval pull request's files, the path /repos/<repo>/pulls/<approval_pr>/files under the API base; for the merge commit's files, /repos/<repo>/commits/<merge_commit_sha>. A same-origin next link to another pull request, another repository or another endpoint, or to another commit, is refused with contract_approval_unreadable and never fetched.",
+      "tests": [
+        "tests/test_owner_approvals.py::SameEndpointTest::test_a_pr_files_next_link_for_another_pull_request_is_never_fetched",
+        "tests/test_owner_approvals.py::SameEndpointTest::test_a_merge_files_next_link_for_another_commit_is_never_fetched"
+      ],
+      "verification": "test"
     }
   ],
   "assumptions": [
@@ -429,7 +439,7 @@
       "change": "add",
       "kind": "function",
       "name": "lease_tamper._approval_http / lease_tamper._NoRedirect",
-      "notes": "_approval_http(url, token) -> (payload, link): the same GitHub GET as _http_get_json, through an opener built with _NoRedirect, whose redirect_request raises urllib.error.HTTPError for every redirect. _approval_get uses it when no client is passed. Both paginators accept a next link only when its (scheme, host, port) equals the API base URL's, it has no user info, and its path is under the API base path; the check runs before the token is sent."
+      "notes": "_approval_http(url, token) -> (payload, link): the same GitHub GET as _http_get_json, through an opener built with _NoRedirect, whose redirect_request raises urllib.error.HTTPError for every redirect. _approval_get uses it when no client is passed. Both paginators accept a next link only when its (scheme, host, port) equals the API base URL's, it has no user info, and its path is under the API base path; the check runs before the token is sent. r7d: each paginator also requires the next link's path to equal its own endpoint under the API base path (the same pull request's files, or the same merge commit)."
     }
   ],
   "notes": [
@@ -448,12 +458,12 @@
     "Threat model (written before the RED, per the owner's review policy of 2026-12-07). Inputs the decision uses, and where each is trusted from: (1) the lease and the contract: read only from the base revision (the base branch's tree), never from the pull request head; (2) the owner comment, the approval PR, its files, its merge commit and the compare result: read from the GitHub API by the base-pinned gate-authority job; (3) GITHUB_EVENT_NAME: set by the Actions runner; in the PR-tree job it only selects deferral, which can only make that untrusted job check less, never make gate-authority check less.",
     "Threat model, tokens: gate-authority's token (contents, issues and pull-requests read) reaches only the base branch's script; the pull request head is fetched as objects and never executed there. The lease-tamper job's token (contents, pull-requests and checks read, unchanged from main) reaches the pull request's merge tree, which it executes: that job's verdict is advisory against a malicious head, and r7 gives it no new permission.",
     "Threat model, pull-request-controlled code: the lease-tamper job runs the PR's tests, gate drill and gate script; a malicious PR can make that job pass. Authority therefore rests on gate-authority (required check, base script, pull_request_target). r7 does not change which checks are required.",
-    "Threat model, network: every API URL the owner check fetches is built from the API base URL. Both paginated lookups (the approval pull request's files and the merge commit's files) follow a next link only when it is on the API base URL's exact origin (scheme, host and port, no user info) and under its path, at most MAX_PAGES pages, and every merge-commit page must name the merge commit. The approval client refuses every HTTP redirect. So no hostile Link header or redirect can send the token to another origin, loop, or splice in another commit's files. The pull-request files endpoint returns a bare list with no page-level sha, so its pages are bound by origin and pull-request number only.",
+    "Threat model, network: every API URL the owner check fetches is built from the API base URL. Both paginated lookups (the approval pull request's files and the merge commit's files) follow a next link only when it is on the API base URL's exact origin (scheme, host and port, no user info) and names the same endpoint (the same pull request's files, or the same merge commit), at most MAX_PAGES pages, and every merge-commit page must name the merge commit. The approval client refuses every HTTP redirect. So no hostile Link header or redirect can send the token to another origin, loop, or splice in another commit's files. The pull-request files endpoint returns a bare list with no page-level sha, so its pages are bound by origin and endpoint (repository and pull-request number).",
     "r7 answers the host review of the r6 slice (rizzstack#118 at 9eae15f7): (1) the lease-tamper job ran PR-controlled code with a token that r6 gave issues read; r7 keeps that job's grants as on main and defers the owner check there to gate-authority; (2) the merge commit's parent check accepted any well-formed parent; r7 requires the first parent; (3) the merge commit's file lookup ignored pagination; r7 follows it, bounded and host-pinned. The host's non-blocking relay-order note stays a follow-up card. r6 (7480a663) is superseded; its slice PR #118 closes once this lease merges.",
-    "Split at the RED a46513d5: tests/test_owner_approvals.py collects 49 ids; 45 fail (pytest; under unittest the cases calling not-yet-written functions are errors inside the test body, as in earlier REDs) and 4 pass (AC-022, AC-023, AC-033, AC-034, all regression); the cited tests/test_gate_authority.py id passes (AC-024, regression).",
-    "Prototype: the r6 slice's code with (a) gitleaks.yml unchanged from main, (b) owner_approval_deferred plus the defer keyword, (c) the first-parent check, (d) bounded, host-pinned, same-commit merge-file pagination (e) the same origin pin on the PR-files paginator and (f) the exact-origin check plus the no-redirect approval client passes all cited ids, tests.test_lease_tamper, the gate drill (57 cases, 0 unexpected, 0 lock problems), and unittest discovery of tests/ (665 run, 0 failures, 16 environment-only errors as on main). Slice branch: feat/owner-comment-approvals-r7c, created at this RED.",
+    "Split at the RED c53cea71: tests/test_owner_approvals.py collects 51 ids; 47 fail (pytest; under unittest the cases calling not-yet-written functions are errors inside the test body, as in earlier REDs) and 4 pass (AC-022, AC-023, AC-033, AC-034, all regression); the cited tests/test_gate_authority.py id passes (AC-024, regression).",
+    "Prototype: the r6 slice's code with (a) gitleaks.yml unchanged from main, (b) owner_approval_deferred plus the defer keyword, (c) the first-parent check, (d) bounded, host-pinned, same-commit merge-file pagination (e) the same origin pin on the PR-files paginator and (f) the exact-origin check plus the no-redirect approval client and (g) the same-endpoint check passes all cited ids, tests.test_lease_tamper, the gate drill (57 cases, 0 unexpected, 0 lock problems), and unittest discovery of tests/ (667 run, 0 failures, 16 environment-only errors as on main). Slice branch: feat/owner-comment-approvals-r7d, created at this RED.",
     "r7b answers the host design review of r7 (rizzstack#119 at 1b1f65be): the PR-files paginator now has the same host pin as the merge-file paginator, every merge-file page must name the merge commit, and the wiring case checks the token and repository reach the authoritative call. The design review accepted the trust split. Its third blocker (the carrier has no review block) is the carrier shape: review is excluded from the hash and is added at freeze. Non-blocking notes kept as follow-ups: a trusted cutover from the legacy path; review-order checking in the relay predicate.",
-    "r7c answers the lease review of r7b (rizzstack#120 at 1768679c): the frozen pagination checks pinned only an off-host link, so r7c freezes the exact-origin rule (scheme, host, port, no user info) for both paginators and the refusal of every redirect by the approval client. Under the owner's review policy this is round 2 for this contract (design review, then this lease review); from the next round a blocker must be a defect in the latest change or a concrete failure scenario.",
+    "History of this contract's review rounds: a host design review on the carrier (rizzstack#119) accepted the trust split; lease reviews then added a same-commit page rule and the PR-files host pin (r7b), the exact-origin rule and redirect refusal (r7c), and endpoint binding for both paginators (r7d, from the lease review of r7c on #120, folded in from follow-up card t_1e64dd94).",
     "Authored by the outside reviewer on the owner's direction typed 2026-12-07 (round 7 under the new review policy: threat model first, one host design review before the owner's line); approval is the owner's own line."
   ],
   "outcome": {
@@ -510,15 +520,15 @@
       "tests/test_gate_authority.py"
     ]
   },
-  "source_rev": "a46513d5986213b2a673f6f90489b838203f1c52",
+  "source_rev": "c53cea71cceef87b92aa620768277449a50f3162",
   "supersedes": [
     "7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33"
   ],
   "targets": [
     {
       "base": "44680cd3aaee1837895163451619cd7d80b51fe6",
-      "red": "a46513d5986213b2a673f6f90489b838203f1c52",
-      "red_branch": "red/owner-comment-approvals-r7c",
+      "red": "c53cea71cceef87b92aa620768277449a50f3162",
+      "red_branch": "red/owner-comment-approvals-r7d",
       "repo": "mojomast/rizzstack"
     }
   ],
@@ -536,14 +546,14 @@
   },
   "review": {
     "status": "approved",
-    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals c1d327fca7261610d5051f274fce6477cc7847afe012b705e3f0c84928ce5363 (RED a46513d5986213b2a673f6f90489b838203f1c52 on red/owner-comment-approvals-r7c).",
-    "approved_at": "2026-12-07T19:54:33Z",
-    "contract_sha256": "c1d327fca7261610d5051f274fce6477cc7847afe012b705e3f0c84928ce5363",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a (RED c53cea71cceef87b92aa620768277449a50f3162 on red/owner-comment-approvals-r7d).",
+    "approved_at": "2026-12-07T20:09:50Z",
+    "contract_sha256": "1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a",
     "test_collection": {
-      "manifest_sha256": "6fd0845451d59c8066d48f680817c5119ba5dfc4be27b9660315aaa6142364ab",
-      "content_sha256": "9592d4c514cc4e3f4cb9931004853bdcd7655bbefcc619d4645f52488d566a7c",
-      "source_rev": "a46513d5986213b2a673f6f90489b838203f1c52",
-      "collected": 113
+      "manifest_sha256": "eb42b3f27115ac2dfe87b9203271bf78ba543b4a8153f8e75613ad8d7c1fbf7f",
+      "content_sha256": "47a8ace4efe43e7f96b5f65c513f3e0d237f60df50ae562b015fa4556678d97a",
+      "source_rev": "c53cea71cceef87b92aa620768277449a50f3162",
+      "collected": 115
     }
   }
 }

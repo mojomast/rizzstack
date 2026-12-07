@@ -1,18 +1,18 @@
 {
-  "branch": "feat/owner-comment-approvals-r7c",
+  "branch": "feat/owner-comment-approvals-r7d",
   "contract_id": "owner-comment-approvals",
-  "contract_sha256": "c1d327fca7261610d5051f274fce6477cc7847afe012b705e3f0c84928ce5363",
+  "contract_sha256": "1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a",
   "derived_from": {
-    "approved_at": "2026-12-07T19:54:33Z",
-    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals c1d327fca7261610d5051f274fce6477cc7847afe012b705e3f0c84928ce5363 (RED a46513d5986213b2a673f6f90489b838203f1c52 on red/owner-comment-approvals-r7c).",
-    "contract": ".rizzstack/contracts/c1d327fca7261610d5051f274fce6477cc7847afe012b705e3f0c84928ce5363.json"
+    "approved_at": "2026-12-07T20:09:50Z",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a (RED c53cea71cceef87b92aa620768277449a50f3162 on red/owner-comment-approvals-r7d).",
+    "contract": ".rizzstack/contracts/1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a.json"
   },
   "id": "owner-comment-approvals",
   "lease_version": "rizzstack.lease/1",
   "review": {
-    "approved_at": "2026-12-07T19:54:33Z",
-    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals c1d327fca7261610d5051f274fce6477cc7847afe012b705e3f0c84928ce5363 (RED a46513d5986213b2a673f6f90489b838203f1c52 on red/owner-comment-approvals-r7c).",
-    "note": "contract_sha256 names the owner-approved r7c, which supersedes 7480a663 (r6, landed by #117 and to be closed as superseded once this lease merges). r7c answers the third lease blocker, and its claims are exactly what AC-036 and AC-037 require: the token is sent only to the API's EXACT origin - scheme, host and port - and an unchecked redirect is refused, with the check made before credentials go on any hop. It also keeps r7b's answers: the lease-tamper job holds main's grants and defers the owner check to gate-authority on pull_request; the merge-result check validates parents[0] before accepting the file evidence; and the merge-file pagination stays on the API host and binds each page by sha. The PR-files list binds by the origin check alone: that endpoint returns an array with no page-level commit sha, and requiring it to also bind each next link to the same repository and pull request is a FOLLOW-UP CARD, not a claim of this contract - the owner ruled that a wrong-PR same-origin link would need GitHub's own API to misbehave, and that API is already trusted for comment authorship. source_rev a46513d5986213b2a673f6f90489b838203f1c52 is the RED on red/owner-comment-approvals-r7c, one tests-only commit whose parent is main 44680cd3, 113 collected ids. The slice branch is feat/owner-comment-approvals-r7c, created at the RED.",
+    "approved_at": "2026-12-07T20:09:50Z",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a (RED c53cea71cceef87b92aa620768277449a50f3162 on red/owner-comment-approvals-r7d).",
+    "note": "contract_sha256 names the owner-approved r7d, which supersedes 7480a663 (r6, landed by #117 and to be closed as superseded once this lease merges). The lease claims exactly what r7d's ACs require, no more: the token goes only to the API's EXACT origin (scheme, host and port), an unchecked redirect is refused, the check runs before credentials go on any hop, A NEXT LINK MUST NAME THE SAME PULL REQUEST OR THE SAME COMMIT, the merge-result check validates parents[0], and the lease-tamper job holds main's grants and defers the owner check to gate-authority on pull_request. The PR-files endpoint returns an array with no page-level commit sha, so its binding is the pull-request number carried in each next link - which r7d now requires, so the earlier follow-up on PR-level binding is answered by this contract rather than by a later slice. source_rev c53cea71cceef87b92aa620768277449a50f3162 is the RED on red/owner-comment-approvals-r7d, one tests-only commit whose parent is main 44680cd3, 115 collected ids. The slice branch is feat/owner-comment-approvals-r7d, created at the RED.",
     "status": "frozen"
   },
   "scope": {
@@ -44,6 +44,6 @@
     ]
   },
   "slice": "OWNER-COMMENT-APPROVALS",
-  "source_rev": "a46513d5986213b2a673f6f90489b838203f1c52",
-  "verify_sha": "a46513d5986213b2a673f6f90489b838203f1c52"
+  "source_rev": "c53cea71cceef87b92aa620768277449a50f3162",
+  "verify_sha": "c53cea71cceef87b92aa620768277449a50f3162"
 }
