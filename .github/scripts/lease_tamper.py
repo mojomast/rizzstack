@@ -1581,7 +1581,14 @@ def verify_owner_approval(
     http=None,
     api_url=DEFAULT_API_URL,
 ):
-    review = document.get("review") if isinstance(document.get("review"), dict) else {}
+    review_block = document.get("review")
+    if not isinstance(review_block, dict):
+        raise GateError(
+            "the contract review block is not a JSON object; whether this contract "
+            "records owner-comment approval cannot be decided",
+            reason="contract_approval_unreadable",
+        )
+    review = review_block
     has_comment = "approval_comment_id" in review
     has_pull = "approval_pr" in review
     if has_comment != has_pull:
@@ -1719,8 +1726,8 @@ def verify_owner_approval(
         )
 
     merge_url = "%s/repos/%s/commits/%s" % (api_url, repo, merge_sha)
-    merge, _link = _approval_read(
-        merge_url, token, http, reason="contract_approval_mismatch"
+    merge, merge_link = _approval_read(
+        merge_url + "?per_page=100", token, http, reason="contract_approval_mismatch"
     )
     if not isinstance(merge, dict) or merge.get("sha") != merge_sha:
         raise GateError(
@@ -1739,7 +1746,42 @@ def verify_owner_approval(
             "the approval merge commit has no readable first parent",
             reason="contract_approval_mismatch",
         )
-    if not _contract_file_added(merge.get("files"), contract_path):
+    merge_files = merge.get("files")
+    if not isinstance(merge_files, list):
+        raise GateError(
+            "the approval merge commit has no readable file list",
+            reason="contract_approval_mismatch",
+        )
+    merge_files = list(merge_files)
+    # The commit payload pages its own file list; a contract added on a later
+    # page must not be read as never introduced.
+    next_merge_url = _next_page(merge_link)
+    for _page in range(MAX_PAGES - 1):
+        if not next_merge_url:
+            break
+        page, merge_link = _approval_read(
+            next_merge_url, token, http, reason="contract_approval_mismatch"
+        )
+        if not isinstance(page, dict) or page.get("sha") != merge_sha:
+            raise GateError(
+                "a later approval merge-commit page is unreadable or names another commit",
+                reason="contract_approval_mismatch",
+            )
+        page_files = page.get("files")
+        if not isinstance(page_files, list):
+            raise GateError(
+                "a later approval merge-commit page has no readable file list",
+                reason="contract_approval_mismatch",
+            )
+        merge_files.extend(page_files)
+        next_merge_url = _next_page(merge_link)
+    else:
+        if next_merge_url:
+            raise GateError(
+                "the approval merge-commit files lookup did not terminate",
+                reason="contract_approval_unreadable",
+            )
+    if not _contract_file_added(merge_files, contract_path):
         raise GateError(
             "the approval merge commit did not introduce %s against its first parent" % contract_path,
             reason="contract_approval_mismatch",
