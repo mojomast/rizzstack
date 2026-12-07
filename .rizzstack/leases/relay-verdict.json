@@ -1,18 +1,18 @@
 {
   "branch": "feat/relay-verdict-r4",
   "contract_id": "relay-verdict",
-  "contract_sha256": "fea7e2170a07684c8d558572f2c49640dbbdb18fdec08dae0b2017c70efece26",
+  "contract_sha256": "fcc2620eaabfca618c8c8fe46914a71c3e69f224c0cdeff9c0db288c57e0eb06",
   "derived_from": {
-    "approved_at": "2026-12-07T14:14:40Z",
-    "approved_by": "Kyle: approved: relay-verdict fea7e2170a07684c8d558572f2c49640dbbdb18fdec08dae0b2017c70efece26 (RED 5ef453cb0746c81954077e52f4632713b3b06fba on red/relay-verdict-r4).",
-    "contract": ".rizzstack/contracts/fea7e2170a07684c8d558572f2c49640dbbdb18fdec08dae0b2017c70efece26.json"
+    "approved_at": "2026-12-07T14:32:00Z",
+    "approved_by": "Kyle: approved: relay-verdict fcc2620eaabfca618c8c8fe46914a71c3e69f224c0cdeff9c0db288c57e0eb06 (RED 5ef453cb0746c81954077e52f4632713b3b06fba on red/relay-verdict-r4).",
+    "contract": ".rizzstack/contracts/fcc2620eaabfca618c8c8fe46914a71c3e69f224c0cdeff9c0db288c57e0eb06.json"
   },
   "id": "relay-verdict",
   "lease_version": "rizzstack.lease/1",
   "review": {
-    "approved_at": "2026-12-07T14:14:40Z",
-    "approved_by": "Kyle: approved: relay-verdict fea7e2170a07684c8d558572f2c49640dbbdb18fdec08dae0b2017c70efece26 (RED 5ef453cb0746c81954077e52f4632713b3b06fba on red/relay-verdict-r4).",
-    "note": "contract_sha256 names the owner-approved frozen contract (r4). source_rev 5ef453cb0746c81954077e52f4632713b3b06fba is the RED on red/relay-verdict-r4, one tests-only commit off main, 24 collected ids (freeze collection). r4 answers both r3 host blockers: the owner login is bound to the repository owner through the API before any credential is minted, and the gate-clean shape is reworded as a disclosure tied to the scanner card rather than as scanner avoidance. Slice branch feat/relay-verdict-r4 is created at that RED and carries nothing else; feat/relay-verdict-r3 is left where it is (r3 never dispatched). supersedes r2 6ce9c452 (merged).",
+    "approved_at": "2026-12-07T14:32:00Z",
+    "approved_by": "Kyle: approved: relay-verdict fcc2620eaabfca618c8c8fe46914a71c3e69f224c0cdeff9c0db288c57e0eb06 (RED 5ef453cb0746c81954077e52f4632713b3b06fba on red/relay-verdict-r4).",
+    "note": "contract_sha256 names the owner-approved frozen contract (r5). source_rev 5ef453cb0746c81954077e52f4632713b3b06fba is the RED on red/relay-verdict-r4, one tests-only commit off main, 24 collected ids. r5 fixes r4's host finding: the disclosure spelling is now one authoritative form across AC-001, AC-005 and the interfaces, with a case where the argument and API spellings differ. Slice branch feat/relay-verdict-r4 is at that RED and carries nothing else. supersedes r2 6ce9c452 (merged).",
     "status": "frozen"
   },
   "scope": {
