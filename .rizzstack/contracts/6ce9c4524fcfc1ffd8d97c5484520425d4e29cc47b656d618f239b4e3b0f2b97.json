@@ -25,6 +25,15 @@
     {
       "id": "AC-003",
       "regression": false,
+      "statement": "A source body that already carries a disclosure-shaped line (for this review, another review id, or another login), authored by the owner or by anyone else, is refused with exit 2 before any token is minted, and nothing is posted.",
+      "tests": [
+        "tests/test_relay_verdict.py::test_a_source_that_already_carries_a_disclosure_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "regression": false,
       "statement": "Without --confirm nothing is called (exit 2); a review at a commit other than the live head is refused (exit 2) with no token minted and nothing posted; a --expect-body-sha256 mismatch is refused (exit 2) with nothing posted; a failed post exits 4 and the last call is the token revocation; the token value never appears in the output.",
       "tests": [
         "tests/test_relay_verdict.py::test_without_confirm_nothing_is_called",
@@ -72,13 +81,14 @@
       "change": "add",
       "kind": "module",
       "name": "skills/codex-outside-review/scripts/relay-verdict.py",
-      "notes": "Standard library only; signs the app JWT with openssl as the coordinator's copy does. Adds the required --owner-login argument and relayed_body(body, author, owner, review_id) -> str. The posted body is relayed_body(...); the post is checked against the digest of the body sent. _call and _jwt stay module-level functions so they can be replaced in tests. No id, path, key or token is hard-coded; the usage text uses placeholders."
+      "notes": "Standard library only; signs the app JWT with openssl as the coordinator's copy does. Adds the required --owner-login argument and relayed_body(body, author, owner, review_id) -> str. The posted body is relayed_body(...); the post is checked against the digest of the body sent. _call and _jwt stay module-level functions so they can be replaced in tests. No id, path, key or token is hard-coded; the usage text uses placeholders. A source body matching DISCLOSURE_SHAPE (a relay disclosure for any review id and login) is refused with exit 2 after the head and digest checks and before the token is minted."
     }
   ],
   "notes": [
-    "11 collected ids at the RED from 11 test functions, none parametrized. Every id is cited exactly once.",
-    "Split at the RED: all 11 fail because the script is not in the repo; every AC is non-regression.",
-    "Source: the coordinator's local relay-verdict.py as pasted, scrubbed, on rizzstack#90 (OR-0190 reply). A prototype adding --owner-login, relayed_body and the sent-body digest check passes all 11; the merge lane's own regex is used in the tests so the two cannot drift apart.",
+    "17 collected ids at the RED from 12 test functions: one is parametrized 3 x 2 ways; 11 + 6 = 17. Every id is cited exactly once.",
+    "Split at the RED: all 17 fail because the script is not in the repo; every AC is non-regression.",
+    "r2 of relay-verdict. r1 (25052acc, RED 42f60b89) was approved and frozen on the lease PR rizzstack#111 but not merged, so it is not listed in supersedes. The host review on #111 found that AC-001 could not hold when the source body already carries a disclosure; r2 refuses that case before any token (AC-003).",
+    "Source: the coordinator's local relay-verdict.py as pasted, scrubbed, on rizzstack#90 (OR-0190 reply). A prototype adding --owner-login, relayed_body, the sent-body digest check and the existing-disclosure refusal passes all 17; the merge lane's own regex is used in the tests so the two cannot drift apart.",
     "The rizzstack CI runs no pytest job; the verification command is run by verify and by the outside reviewer.",
     "Authored by the outside reviewer on the owner's direction typed 2026-12-07 ('relay-verdict: land it with the disclosure line (option 1)'); approval is the owner's own line."
   ],
@@ -87,10 +97,23 @@
       "--owner-login is a required argument; without it the program exits 2 (argparse) before any call",
       "when the source review's author equals --owner-login (compared without regard to case, since GitHub logins are case-insensitive), the posted body is the source body byte for byte, one blank line, then exactly: Relayed by the coordinator as rizzstack-reviewer[bot] on the owner's typed yes; original review <review-id> by <owner-login>. That line matches scripts/merge_lane_v5.py _RELAY_DISCLOSURE exactly once",
       "a review by anyone else is posted unchanged",
+      "a source review whose body already carries a line shaped like a relay disclosure (any review id, any login), from any author, is refused (exit 2) before any token is minted and nothing is posted",
       "the body GitHub returns must equal the body that was sent, or the program exits 4",
       "every existing refusal holds: without --confirm nothing is called (exit 2); a review whose commit is not the live head, or whose body digest does not match --expect-body-sha256, is refused (exit 2) before any token is minted or anything is posted; the minted token is revoked in a finally even when the post fails, and its value is never printed"
     ],
     "summary": "Card t_7a18f3d6; the owner chose on 2026-12-07 to land the relay with the disclosure line. The coordinator relays a verdict as rizzstack-reviewer[bot] with skills/codex-outside-review/scripts/relay-verdict.py, which lived only on the Hermes host and posted the source body unchanged, so a relayed owner review carried no disclosure (the shape scripts/merge_lane_v5.py's relay-disclosure rule refuses). The script lands in the repo; an owner review is relayed with one blank line and the exact disclosure line the lane recognises."
+  },
+  "review": {
+    "approved_at": "2026-12-07T08:02:27Z",
+    "approved_by": "Kyle: approved: relay-verdict 6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97 (RED a6376d73773d6dcda385553a779e3f3d4ca848c4 on red/relay-verdict-r2).",
+    "contract_sha256": "6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97",
+    "status": "approved",
+    "test_collection": {
+      "collected": 17,
+      "content_sha256": "ecc5cddcc19b22da5290c5a030f71a04121be0f64a24a703ec1df562b3b513fd",
+      "manifest_sha256": "4bc9da906da99638804f2f9de3f9967db4ed737f1896f40838b0b5fcb9cb59be",
+      "source_rev": "a6376d73773d6dcda385553a779e3f3d4ca848c4"
+    }
   },
   "risk": {
     "blast_radius": "what the relay posts as rizzstack-reviewer[bot]: an owner review gains a disclosure line, which the merge lane then refuses to count as an independent approval; nothing else the bot posts changes",
@@ -122,13 +145,13 @@
       "tests/test_relay_verdict.py"
     ]
   },
-  "source_rev": "42f60b89c75795ca7447378bfe52c9d8a8bd431b",
+  "source_rev": "a6376d73773d6dcda385553a779e3f3d4ca848c4",
   "supersedes": [],
   "targets": [
     {
       "base": "749a6e4f23046cf6216cd42d51c1cf75fcfd5408",
-      "red": "42f60b89c75795ca7447378bfe52c9d8a8bd431b",
-      "red_branch": "red/relay-verdict-r1",
+      "red": "a6376d73773d6dcda385553a779e3f3d4ca848c4",
+      "red_branch": "red/relay-verdict-r2",
       "repo": "mojomast/rizzstack"
     }
   ],
@@ -142,17 +165,5 @@
       "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests/test_relay_verdict.py tests/test_merge_lane_v5.py"
     ],
     "independent": true
-  },
-  "review": {
-    "status": "approved",
-    "approved_by": "Kyle: approved: relay-verdict 25052acc5022281858c074a2138e5a3a7d96f346ce369484fb7422a95ed46299 (RED 42f60b89c75795ca7447378bfe52c9d8a8bd431b on red/relay-verdict-r1).",
-    "approved_at": "2026-12-07T07:24:12Z",
-    "contract_sha256": "25052acc5022281858c074a2138e5a3a7d96f346ce369484fb7422a95ed46299",
-    "test_collection": {
-      "manifest_sha256": "d1f6cbf2403f3114546684bad250c4264030c8ba104733a7d45ec4e7eb502dd9",
-      "content_sha256": "366dbeb536b30adb4a5e057f26727cd4a4157e9d4c7cb67028336eb3318821cc",
-      "source_rev": "42f60b89c75795ca7447378bfe52c9d8a8bd431b",
-      "collected": 11
-    }
   }
 }
