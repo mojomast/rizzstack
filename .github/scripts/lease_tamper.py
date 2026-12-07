@@ -1120,6 +1120,22 @@ def _pull_reviews(name, number, token, api_url=DEFAULT_API_URL, http=None):
     raise GateError("the pull-request review lookup did not terminate")
 
 
+INDEPENDENT_REVIEWER_LOGINS = frozenset(("rizzstack-reviewer[bot]", "mojomast"))
+
+
+def review_identity_ok(review):
+    user = review.get("user") if isinstance(review, dict) else None
+    return isinstance(user, dict) and user.get("login") in INDEPENDENT_REVIEWER_LOGINS
+
+
+def _independent_review_history(reviews):
+    return [
+        review
+        for review in (reviews or [])
+        if review_form(review)[0] != REVIEW_APPROVE_INDEPENDENT or review_identity_ok(review)
+    ]
+
+
 def _is_independent_approval(body, head):
     """A COMMENTED review in the repository's independent-review convention.
 
@@ -1141,7 +1157,9 @@ def independent_review_at_head(reviews, head, repo=None):
     carry-forward on top of it and is what a pull-request check uses.
     """
     ancestor = (lambda older, newer: _is_ancestor(repo, older, newer)) if repo else None
-    return newest_approval_at_head(reviews, head, REVIEW_APPROVE_INDEPENDENT, ancestor)
+    return newest_approval_at_head(
+        _independent_review_history(reviews), head, REVIEW_APPROVE_INDEPENDENT, ancestor
+    )
 
 
 def _review_commit(review):
@@ -1165,6 +1183,7 @@ def independent_review(repo, reviews, base, head):
     wanted = str(head or "").strip().lower()
     if not wanted:
         return None, None, None
+    reviews = _independent_review_history(reviews)
     ancestor = lambda older, newer: _is_ancestor(repo, older, newer)
     refusal = None
     for review, match in approval_chain(reviews, wanted, REVIEW_APPROVE_INDEPENDENT, ancestor):
