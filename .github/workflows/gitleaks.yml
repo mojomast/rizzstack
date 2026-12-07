@@ -95,6 +95,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      issues: read
       pull-requests: read
       # merge_group: prove each queued PR's head already passed this job by
       # reading its check runs (GET /commits/{sha}/check-runs).
