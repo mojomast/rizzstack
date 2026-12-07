@@ -1,0 +1,43 @@
+{
+  "branch": "feat/relay-verdict",
+  "contract_id": "relay-verdict",
+  "contract_sha256": "25052acc5022281858c074a2138e5a3a7d96f346ce369484fb7422a95ed46299",
+  "derived_from": {
+    "approved_at": "2026-12-07T07:24:12Z",
+    "approved_by": "Kyle: approved: relay-verdict 25052acc5022281858c074a2138e5a3a7d96f346ce369484fb7422a95ed46299 (RED 42f60b89c75795ca7447378bfe52c9d8a8bd431b on red/relay-verdict-r1).",
+    "contract": ".rizzstack/contracts/25052acc5022281858c074a2138e5a3a7d96f346ce369484fb7422a95ed46299.json"
+  },
+  "id": "relay-verdict",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-07T07:24:12Z",
+    "approved_by": "Kyle: approved: relay-verdict 25052acc5022281858c074a2138e5a3a7d96f346ce369484fb7422a95ed46299 (RED 42f60b89c75795ca7447378bfe52c9d8a8bd431b on red/relay-verdict-r1).",
+    "note": "contract_sha256 names the owner-approved frozen contract; scope and source_rev are its verbatim scope. source_rev 42f60b89c75795ca7447378bfe52c9d8a8bd431b is the RED on red/relay-verdict-r1, 11 collected ids at it (coordinator run: 11 tests, 11 failures, 0 errors - the script does not exist at the base). The timestamps record the FREEZE time. The umbrella repo's CI runs no pytest for this slice.",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "skills/codex-outside-review/scripts/relay-verdict.py"
+    ],
+    "prohibited": [
+      ".github/**",
+      "policy/**",
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "pyproject.toml",
+      "scripts/**"
+    ],
+    "read_only": [
+      "scripts/merge_lane_v5.py",
+      "policy/identities.md",
+      "tests/test_merge_lane_v5.py"
+    ],
+    "test_files": [
+      "tests/test_relay_verdict.py"
+    ]
+  },
+  "slice": "relay-verdict",
+  "source_rev": "42f60b89c75795ca7447378bfe52c9d8a8bd431b",
+  "verify_sha": "42f60b89c75795ca7447378bfe52c9d8a8bd431b"
+}
