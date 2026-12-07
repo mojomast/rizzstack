@@ -1,18 +1,18 @@
 {
-  "branch": "feat/owner-comment-approvals-r6",
+  "branch": "feat/owner-comment-approvals-r7d",
   "contract_id": "owner-comment-approvals",
-  "contract_sha256": "7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33",
+  "contract_sha256": "1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a",
   "derived_from": {
-    "approved_at": "2026-12-07T15:39:30Z",
-    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
-    "contract": ".rizzstack/contracts/7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33.json"
+    "approved_at": "2026-12-07T20:09:50Z",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a (RED c53cea71cceef87b92aa620768277449a50f3162 on red/owner-comment-approvals-r7d).",
+    "contract": ".rizzstack/contracts/1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a.json"
   },
   "id": "owner-comment-approvals",
   "lease_version": "rizzstack.lease/1",
   "review": {
-    "approved_at": "2026-12-07T15:39:30Z",
-    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 7480a6633f4c1d3f7dffe94428eb5a1e1f17431f9f6050dc0bf62731203f8f33 (RED 8bb3a97bcf7597830f973c213e606e570cf617d2 on red/owner-comment-approvals-r6).",
-    "note": "contract_sha256 names the owner-approved r6 contract, which supersedes 19f90591 (frozen and merged, then retired): the permission checks now read the parsed job permissions from the workflow YAML instead of matching text, and gate-authority caries pull-requests: read. source_rev 8bb3a97bcf7597830f973c213e606e570cf617d2 is the RED on red/owner-comment-approvals-r6, one tests-only commit whose parent is main 0f4e92d4, 99 collected ids. The slice branch is feat/owner-comment-approvals-r6, created at the RED; feat/owner-comment-approvals stays at 8ee1677e (r5's work) and is left untouched.",
+    "approved_at": "2026-12-07T20:09:50Z",
+    "approved_by": "Kyle (owner) typed: approved: owner-comment-approvals 1f1f29246d478855a9f58bb9874d5b8a99dbf9929ba722d25fbf5a60d746899a (RED c53cea71cceef87b92aa620768277449a50f3162 on red/owner-comment-approvals-r7d).",
+    "note": "contract_sha256 names the owner-approved r7d, which supersedes 7480a663 (r6, landed by #117 and to be closed as superseded once this lease merges). The lease claims exactly what r7d's ACs require, no more: the token goes only to the API's EXACT origin (scheme, host and port), an unchecked redirect is refused, the check runs before credentials go on any hop, A NEXT LINK MUST NAME THE SAME PULL REQUEST OR THE SAME COMMIT, the merge-result check validates parents[0], and the lease-tamper job holds main's grants and defers the owner check to gate-authority on pull_request. The PR-files endpoint returns an array with no page-level commit sha, so its binding is the pull-request number carried in each next link - which r7d now requires, so the earlier follow-up on PR-level binding is answered by this contract rather than by a later slice. source_rev c53cea71cceef87b92aa620768277449a50f3162 is the RED on red/owner-comment-approvals-r7d, one tests-only commit whose parent is main 44680cd3, 115 collected ids. The slice branch is feat/owner-comment-approvals-r7d, created at the RED.",
     "status": "frozen"
   },
   "scope": {
@@ -44,6 +44,6 @@
     ]
   },
   "slice": "OWNER-COMMENT-APPROVALS",
-  "source_rev": "8bb3a97bcf7597830f973c213e606e570cf617d2",
-  "verify_sha": "8bb3a97bcf7597830f973c213e606e570cf617d2"
+  "source_rev": "c53cea71cceef87b92aa620768277449a50f3162",
+  "verify_sha": "c53cea71cceef87b92aa620768277449a50f3162"
 }
