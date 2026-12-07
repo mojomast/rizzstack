@@ -1,0 +1,43 @@
+{
+  "branch": "feat/relay-verdict",
+  "contract_id": "relay-verdict",
+  "contract_sha256": "6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97",
+  "derived_from": {
+    "approved_at": "2026-12-07T08:02:27Z",
+    "approved_by": "Kyle: approved: relay-verdict 6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97 (RED a6376d73773d6dcda385553a779e3f3d4ca848c4 on red/relay-verdict-r2).",
+    "contract": ".rizzstack/contracts/6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97.json"
+  },
+  "id": "relay-verdict",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-07T08:02:27Z",
+    "approved_by": "Kyle: approved: relay-verdict 6ce9c4524fcfc1ffd8d97c5484520425d4e29cc47b656d618f239b4e3b0f2b97 (RED a6376d73773d6dcda385553a779e3f3d4ca848c4 on red/relay-verdict-r2).",
+    "note": "contract_sha256 names the owner-approved frozen contract (r2); scope and source_rev are its verbatim scope. source_rev a6376d73773d6dcda385553a779e3f3d4ca848c4 is the RED on red/relay-verdict-r2, 17 collected ids at it (coordinator run: 17 tests, 17 failures, 0 errors - the script does not exist at the base). r1 25052acc was dropped: it never merged. The timestamps record the FREEZE time. The umbrella repo's CI runs no pytest for this slice.",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "skills/codex-outside-review/scripts/relay-verdict.py"
+    ],
+    "prohibited": [
+      ".github/**",
+      "policy/**",
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "pyproject.toml",
+      "scripts/**"
+    ],
+    "read_only": [
+      "scripts/merge_lane_v5.py",
+      "policy/identities.md",
+      "tests/test_merge_lane_v5.py"
+    ],
+    "test_files": [
+      "tests/test_relay_verdict.py"
+    ]
+  },
+  "slice": "relay-verdict",
+  "source_rev": "a6376d73773d6dcda385553a779e3f3d4ca848c4",
+  "verify_sha": "a6376d73773d6dcda385553a779e3f3d4ca848c4"
+}
