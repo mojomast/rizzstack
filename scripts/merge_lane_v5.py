@@ -85,6 +85,12 @@ GATE_AUTHORITY_PATH = ".github/workflows/gate-authority.yml"
 GATE_AUTHORITY_REVIEW_RERUN_PATH = ".github/workflows/review-rerun.yml"
 GATE_AUTHORITY_APP = "github-actions"
 GATE_AUTHORITY_COMPARE_LIMIT = 300
+REASON_HINTS = {
+    "gate_authority_wrong_base": (
+        "merge the base branch into this pull request and push the new head; "
+        "a re-run does not refresh the base the event pinned"
+    ),
+}
 GATE_CODE_PREFIXES = (".github/scripts/",)
 GATE_CODE_PATHS = (GATE_AUTHORITY_PATH, GATE_AUTHORITY_REVIEW_RERUN_PATH)
 
@@ -1381,6 +1387,23 @@ def _paged(url, token, http=None):
     raise FetchError("the paginated lookup did not terminate: %s" % url)
 
 
+def _paged_list(url, token, http=None):
+    items = []
+    for _ in range(MAX_PAGES):
+        payload, link = _get(url, token, http)
+        if not isinstance(payload, list):
+            raise FetchError("%s did not return a list" % url)
+        items.extend(payload)
+        url = _next_page(link)
+        if not url:
+            return items
+    raise FetchError("the paginated lookup did not terminate: %s" % url)
+
+
+def _json_integer(value):
+    return not isinstance(value, bool) and isinstance(value, int)
+
+
 def fetch_pull_request(repo_slug, number, token, api_url=DEFAULT_API_URL, http=None, attempts=3):
     """The pull request object, retried while GitHub computes ``mergeable``."""
     url = "%s/repos/%s/pulls/%d" % (api_url, repo_slug, int(number))
@@ -1404,11 +1427,13 @@ def fetch_pull_request_files(repo_slug, number, token, api_url=DEFAULT_API_URL, 
     return _paged(url, token, http)
 
 
-def fetch_check_runs(repo_slug, sha, token, api_url=DEFAULT_API_URL, http=None):
-    url = "%s/repos/%s/commits/%s/check-runs?filter=latest&per_page=100" % (
+def fetch_check_runs(repo_slug, sha, token, api_url=DEFAULT_API_URL, http=None,
+                     check_filter="latest"):
+    url = "%s/repos/%s/commits/%s/check-runs?filter=%s&per_page=100" % (
         api_url,
         repo_slug,
         urllib.parse.quote(sha),
+        urllib.parse.quote(check_filter),
     )
     runs = []
     for _ in range(MAX_PAGES):
@@ -1418,7 +1443,7 @@ def fetch_check_runs(repo_slug, sha, token, api_url=DEFAULT_API_URL, http=None):
         page = payload.get("check_runs")
         if not isinstance(page, list):
             raise FetchError("%s did not return check runs" % url)
-        runs.extend(item for item in page if isinstance(item, dict))
+        runs.extend(page)
         url = _next_page(link)
         if not url:
             return runs
@@ -1454,7 +1479,7 @@ def fetch_gate_authority_runs(repo_slug, token, api_url=DEFAULT_API_URL, http=No
         page = payload.get("workflow_runs")
         if not isinstance(page, list):
             raise FetchError("%s did not return workflow runs" % url)
-        runs.extend(item for item in page if isinstance(item, dict))
+        runs.extend(page)
         url = _next_page(link)
         if not url:
             return runs
@@ -1481,47 +1506,130 @@ def fetch_ref_tip(repo_slug, branch, token, api_url=DEFAULT_API_URL, http=None):
     return payload
 
 
-def _run_pull_request_entry(run, number):
-    """The run's ``pull_requests[]`` entry for this PR number, or ``None``."""
-    entries = run.get("pull_requests")
-    if not isinstance(entries, list):
-        return None
-    for entry in entries:
-        if not isinstance(entry, dict):
-            continue
-        try:
-            if int(entry.get("number")) == int(number):
-                return entry
-        except (TypeError, ValueError):
-            continue
-    return None
-
-
 def _full_name(value):
     return _text((value or {}).get("full_name") if isinstance(value, dict) else value).strip().lower()
 
 
-def gate_authority_facts(repo_slug, number, pr, runs, token, api_url=DEFAULT_API_URL, http=None,
-                         demanded=False, head_check_present=False, error=False):
-    """The measured gate-authority run facts ``decide()`` consumes.
+def fetch_head_branch_pulls(repo_slug, head_ref, token, api_url=DEFAULT_API_URL, http=None):
+    owner = _text(repo_slug).split("/", 1)[0]
+    head = urllib.parse.quote("%s:%s" % (owner, head_ref), safe="")
+    url = "%s/repos/%s/pulls?state=all&head=%s&per_page=100" % (api_url, repo_slug, head)
+    items = []
+    for _ in range(MAX_PAGES):
+        payload, link = _get(url, token, http)
+        if isinstance(payload, dict) and _json_integer(payload.get("number")):
+            payload = [payload]
+        if not isinstance(payload, list):
+            raise FetchError("%s did not return a pull-request list" % url)
+        items.extend(payload)
+        url = _next_page(link)
+        if not url:
+            return items
+    raise FetchError("the branch pull-request lookup did not terminate: %s" % url)
 
-    Every candidate's check-suite app is read from the API (a same-named check
-    from another app is not the gate), and every run's commit is compared with
-    the pull request's current base tip so the decision can prove both its base
-    ref and its ancestry without trusting a caller-supplied fact.
+
+def fetch_commit_pulls(repo_slug, head, token, api_url=DEFAULT_API_URL, http=None):
+    url = "%s/repos/%s/commits/%s/pulls?state=all&per_page=100" % (
+        api_url, repo_slug, urllib.parse.quote(head)
+    )
+    return _paged_list(url, token, http)
+
+
+def fetch_issue_events(repo_slug, number, token, api_url=DEFAULT_API_URL, http=None):
+    url = "%s/repos/%s/issues/%d/events?per_page=100" % (api_url, repo_slug, int(number))
+    return _paged_list(url, token, http)
+
+
+def fetch_branch_activity(repo_slug, branch, token, api_url=DEFAULT_API_URL, http=None):
+    ref = urllib.parse.quote("refs/heads/" + _text(branch).strip(), safe="")
+    url = "%s/repos/%s/activity?ref=%s" % (api_url, repo_slug, ref)
+    payload, _link = _get(url, token, http)
+    if not isinstance(payload, list):
+        raise FetchError("%s did not return an activity list" % url)
+    return payload
+
+
+def newest_branch_activity(activity):
+    if not isinstance(activity, list) or not activity:
+        return None
+    ordered = []
+    for entry in activity:
+        if not isinstance(entry, dict):
+            return None
+        timestamp = _parse_stamp(entry.get("timestamp"))
+        entry_id = entry.get("id")
+        if timestamp is None or not _json_integer(entry_id):
+            return None
+        ordered.append((timestamp, entry_id, entry))
+    ordered.sort(key=lambda item: (item[0], item[1]))
+    if len(ordered) > 1 and (ordered[-1][0], ordered[-1][1]) == (ordered[-2][0], ordered[-2][1]):
+        return None
+    return ordered[-1][2]
+
+
+def gate_authority_facts(repo_slug, number, pr, runs, token, api_url=DEFAULT_API_URL, http=None,
+                         demanded=False, head_check_present=False, error=False,
+                         head_gate_checks=None):
+    """Measure ``head_gate_checks``, ``head_pulls``, ``head_branch_pulls``,
+    ``base_activity`` and ``base_ref_changes`` for the gate decision.
+
+    Check-suite apps bind head checks to workflow runs.  The current base tip
+    and its activity feed pin the event's base; no compare or commit date is
+    read for a gate run.
     """
     base_ref = _text((pr.get("base") or {}).get("ref")).strip()
+    head = _sha((pr.get("head") or {}).get("sha"))
+    head_ref = _text((pr.get("head") or {}).get("ref")).strip()
     base_tip = None
-    if demanded and base_ref:
-        try:
-            tip = fetch_ref_tip(repo_slug, base_ref, token, api_url, http)
-            base_tip = _sha(((tip.get("object") or {}).get("sha")))
-        except FetchError:
-            base_tip = None
+    base_activity = None
+    base_ref_changes = None
+    head_pulls = None
+    head_branch_pulls = None
+    if demanded:
+        if not base_ref:
             error = True
+        else:
+            try:
+                tip = fetch_ref_tip(repo_slug, base_ref, token, api_url, http)
+                obj = tip.get("object")
+                base_tip = _sha(obj.get("sha")) if isinstance(obj, dict) else None
+                if base_tip is None:
+                    error = True
+            except FetchError:
+                error = True
+            try:
+                base_activity = newest_branch_activity(
+                    fetch_branch_activity(repo_slug, base_ref, token, api_url, http)
+                )
+                if base_activity is None:
+                    error = True
+            except FetchError:
+                error = True
+        try:
+            base_ref_changes = fetch_issue_events(repo_slug, number, token, api_url, http)
+        except FetchError:
+            error = True
+        if head is None:
+            error = True
+        else:
+            try:
+                head_pulls = fetch_commit_pulls(repo_slug, head, token, api_url, http)
+            except FetchError:
+                error = True
+        if not head_ref:
+            error = True
+        else:
+            try:
+                head_branch_pulls = fetch_head_branch_pulls(
+                    repo_slug, head_ref, token, api_url, http
+                )
+            except FetchError:
+                error = True
     items = []
     for run in runs or []:
         if not isinstance(run, dict):
+            items.append(run)
+            error = True
             continue
         item = {
             "id": run.get("id"),
@@ -1530,46 +1638,37 @@ def gate_authority_facts(repo_slug, number, pr, runs, token, api_url=DEFAULT_API
             "status": _text(run.get("status")).strip().lower(),
             "conclusion": _text(run.get("conclusion")).strip().lower(),
             "head_sha": _sha(run.get("head_sha")) or "",
+            "head_branch": run.get("head_branch"),
+            "check_suite_id": run.get("check_suite_id"),
             "created_at": _text(run.get("created_at")).strip(),
             "run_started_at": _text(run.get("run_started_at")).strip(),
-            "pull_requests": run.get("pull_requests") if isinstance(run.get("pull_requests"), list) else None,
+            "pull_requests": run.get("pull_requests"),
             "repository": {"full_name": _full_name(run.get("repository"))},
             "head_repository": {"full_name": _full_name(run.get("head_repository"))},
             "app": None,
-            "compare_status": None,
-            "compare_files_present": False,
-            "compare_files": None,
         }
         suite_id = run.get("check_suite_id")
-        if suite_id is not None:
+        if _json_integer(suite_id):
             try:
                 suite = fetch_check_suite(repo_slug, suite_id, token, api_url, http)
-                item["app"] = _text((suite.get("app") or {}).get("slug")).strip()
+                app = suite.get("app")
+                item["app"] = _text(app.get("slug")).strip() if isinstance(app, dict) else ""
             except FetchError:
-                item["app"] = None
-                error = True
-        head_sha = item["head_sha"]
-        if base_tip and head_sha:
-            try:
-                document = fetch_compare(repo_slug, head_sha, base_tip, token, api_url, http)
-                item["compare_status"] = _text(document.get("status")).strip().lower()
-                if "files" in document:
-                    item["compare_files_present"] = True
-                    item["compare_files"] = document.get("files")
-                else:
-                    item["compare_files_present"] = False
-            except FetchError:
-                item["compare_status"] = None
-                item["compare_files_present"] = False
                 error = True
         items.append(item)
     return {
         "demanded": bool(demanded),
         "error": bool(error),
-        "number": int(number) if number is not None else 0,
+        "number": number,
         "repo": _text(repo_slug).strip().lower(),
         "base_ref": base_ref,
         "base_tip": base_tip or "",
+        "base_activity": base_activity,
+        "base_ref_changes": base_ref_changes,
+        "head_ref": head_ref,
+        "head_gate_checks": head_gate_checks,
+        "head_pulls": head_pulls,
+        "head_branch_pulls": head_branch_pulls,
         "head_check_present": bool(head_check_present),
         "runs": items,
     }
@@ -1610,72 +1709,168 @@ def _parse_stamp(value):
         return None
 
 
-def gate_authority_state(gate, head, reviews):
-    """``(ok, reason, run_id)`` for the base-pinned gate run.
+def _gate_run_identity(run, repo, head, head_ref):
+    if not isinstance(run, dict):
+        return False
+    if _text(run.get("path")).strip() != GATE_AUTHORITY_PATH:
+        return False
+    if _text(run.get("event")).strip() != GATE_AUTHORITY_EVENT:
+        return False
+    if _text(run.get("app")).strip() != GATE_AUTHORITY_APP:
+        return False
+    if _full_name(run.get("repository")) != repo or _full_name(run.get("head_repository")) != repo:
+        return False
+    if _sha(run.get("head_sha")) != head:
+        return False
+    if _text(run.get("head_branch")) != head_ref:
+        return False
+    return _json_integer(run.get("check_suite_id"))
 
-    The newest run whose ``pull_requests[]`` names this PR decides, even when it
-    judged an older head.  Its base ref, its ancestry on the current base, its
-    conclusion, its start time against every submitted review, and the gate code
-    on the base at the tip are all required; any unreadable fact fails closed.
-    """
+
+def _run_mentions_pr(run, number):
+    entries = run.get("pull_requests")
+    if not isinstance(entries, list):
+        return False
+    return any(
+        isinstance(entry, dict)
+        and _json_integer(entry.get("number"))
+        and entry.get("number") == number
+        for entry in entries
+    )
+
+
+def _pull_list_names_only(pulls, number):
+    if not isinstance(pulls, list):
+        return False
+    for entry in pulls:
+        if not isinstance(entry, dict) or not _json_integer(entry.get("number")):
+            return False
+        if entry.get("number") != number:
+            return False
+    return True
+
+
+def _trusted_suite_ids(runs, repo, number, head, head_ref, base_ref):
+    suites = set()
+    for run in runs:
+        if not _gate_run_identity(run, repo, head, head_ref):
+            continue
+        entries = run.get("pull_requests")
+        if not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict):
+            continue
+        entry = entries[0]
+        entry_head = entry.get("head")
+        entry_base = entry.get("base")
+        if not _json_integer(entry.get("number")) or entry.get("number") != number:
+            continue
+        if not isinstance(entry_head, dict) or _sha(entry_head.get("sha")) != head:
+            continue
+        if not isinstance(entry_base, dict) or _text(entry_base.get("ref")).strip() != base_ref:
+            continue
+        suites.add(run.get("check_suite_id"))
+    return suites
+
+
+def gate_authority_state(gate, head, reviews):
+    """``(ok, reason, run_id)`` for the newest gate run bound to this PR."""
     if not isinstance(gate, dict):
-        return True, None, None
-    if gate.get("head_check_present"):
-        return False, "gate_authority_unproven", None
-    if not gate.get("demanded"):
         return True, None, None
     if gate.get("error"):
         return False, "gate_authority_unproven", None
+    head_checks = gate.get("head_gate_checks")
+    if not gate.get("demanded"):
+        if head_checks is None:
+            head_checks = []
+        if not isinstance(head_checks, list) or head_checks:
+            return False, "gate_authority_unproven", None
+        return True, None, None
+
     wanted = _sha(head)
     repo = _text(gate.get("repo")).strip().lower()
     number = gate.get("number")
     base_ref = _text(gate.get("base_ref")).strip()
-    if wanted is None or not repo or not base_ref or not gate.get("base_tip"):
+    base_tip = _sha(gate.get("base_tip"))
+    head_ref = gate.get("head_ref")
+    runs = gate.get("runs")
+    if (wanted is None or not repo or not _json_integer(number) or not base_ref
+            or base_tip is None or not isinstance(head_ref, str) or not head_ref
+            or not isinstance(runs, list) or any(not isinstance(run, dict) for run in runs)):
         return False, "gate_authority_unproven", None
-    candidates = []
-    for run in gate.get("runs") or []:
-        if not isinstance(run, dict):
-            continue
-        if _text(run.get("path")).strip() != GATE_AUTHORITY_PATH:
-            continue
-        if _text(run.get("event")).strip() != GATE_AUTHORITY_EVENT:
-            continue
-        if _text(run.get("app")).strip() != GATE_AUTHORITY_APP:
-            continue
-        if _text((run.get("repository") or {}).get("full_name")).strip().lower() != repo:
-            continue
-        if _text((run.get("head_repository") or {}).get("full_name")).strip().lower() != repo:
-            continue
-        entry = _run_pull_request_entry(run, number)
-        if entry is None:
-            continue
-        candidates.append((run, entry))
+
+    activity = gate.get("base_activity")
+    if not isinstance(activity, dict) or not _json_integer(activity.get("id")):
+        return False, "gate_authority_unproven", None
+    activity_at = _parse_stamp(activity.get("timestamp"))
+    if (activity_at is None or _sha(activity.get("after")) != base_tip
+            or activity.get("activity_type") != "pr_merge"):
+        return False, "gate_authority_unproven", None
+
+    events = gate.get("base_ref_changes")
+    if not isinstance(events, list):
+        return False, "gate_authority_unproven", None
+    event_facts = []
+    for event in events:
+        if not isinstance(event, dict):
+            return False, "gate_authority_unproven", None
+        event_at = _parse_stamp(event.get("created_at"))
+        if event_at is None:
+            return False, "gate_authority_unproven", None
+        event_facts.append((event.get("event"), event_at))
+
+    if not isinstance(head_checks, list) or any(not isinstance(check, dict) for check in head_checks):
+        return False, "gate_authority_unproven", None
+
+    candidates = [
+        run for run in runs
+        if _gate_run_identity(run, repo, wanted, head_ref) and _run_mentions_pr(run, number)
+    ]
     if not candidates:
         return False, "gate_authority_unproven", None
+    ordered = []
+    for run in candidates:
+        created = _parse_stamp(run.get("created_at"))
+        run_id = run.get("id")
+        if created is None or not _json_integer(run_id):
+            return False, "gate_authority_unproven", run_id if _json_integer(run_id) else None
+        ordered.append((created, run_id, run))
+    ordered.sort(key=lambda item: (item[0], item[1]))
+    if len(ordered) > 1 and (ordered[-1][0], ordered[-1][1]) == (ordered[-2][0], ordered[-2][1]):
+        return False, "gate_authority_unproven", None
+    created, verdict_run, run = ordered[-1]
 
-    def order(item):
-        run = item[0]
-        try:
-            run_id = int(run.get("id"))
-        except (TypeError, ValueError):
-            run_id = 0
-        return (_text(run.get("created_at")), run_id)
-
-    run, entry = max(candidates, key=order)
-    verdict_run = run.get("id")
-    entry_head = _sha(((entry.get("head") or {}).get("sha")))
-    if entry_head != wanted:
+    if not _pull_list_names_only(gate.get("head_branch_pulls"), number):
         return False, "gate_authority_unproven", verdict_run
-    entry_base = _text(((entry.get("base") or {}).get("ref"))).strip()
-    if entry_base != base_ref:
-        return False, "gate_authority_wrong_base", verdict_run
-    if _text(run.get("compare_status")).strip().lower() not in ("ahead", "identical"):
-        return False, "gate_authority_wrong_base", verdict_run
-    if _text(run.get("status")).strip().lower() != "completed" or _text(
-        run.get("conclusion")
-    ).strip().lower() != "success":
-        return False, "gate_authority_not_green", verdict_run
+    if not _pull_list_names_only(gate.get("head_pulls"), number):
+        return False, "gate_authority_unproven", verdict_run
 
+    entries = run.get("pull_requests")
+    if not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict):
+        return False, "gate_authority_unproven", verdict_run
+    entry = entries[0]
+    if not _json_integer(entry.get("number")) or entry.get("number") != number:
+        return False, "gate_authority_unproven", verdict_run
+    entry_head = entry.get("head")
+    if not isinstance(entry_head, dict) or _sha(entry_head.get("sha")) != wanted:
+        return False, "gate_authority_unproven", verdict_run
+    entry_base = entry.get("base")
+    if not isinstance(entry_base, dict) or _text(entry_base.get("ref")).strip() != base_ref:
+        return False, "gate_authority_wrong_base", verdict_run
+
+    if created <= activity_at:
+        return False, "gate_authority_wrong_base", verdict_run
+    for event_name, event_at in event_facts:
+        if event_name == "base_ref_changed" and event_at > created:
+            return False, "gate_authority_wrong_base", verdict_run
+
+    trusted_suites = _trusted_suite_ids(runs, repo, number, wanted, head_ref, base_ref)
+    for check in head_checks:
+        suite_id = check.get("check_suite_id")
+        if not _json_integer(suite_id) or suite_id not in trusted_suites:
+            return False, "gate_authority_spoofed", verdict_run
+
+    if (_text(run.get("status")).strip().lower() != "completed"
+            or _text(run.get("conclusion")).strip().lower() != "success"):
+        return False, "gate_authority_not_green", verdict_run
     started = _parse_stamp(run.get("run_started_at"))
     if started is None:
         return False, "gate_authority_stale", verdict_run
@@ -1683,20 +1878,8 @@ def gate_authority_state(gate, head, reviews):
         if not isinstance(review, dict):
             continue
         submitted = _parse_stamp(review.get("submitted_at"))
-        if submitted is None:
-            continue
-        if started <= submitted:
+        if submitted is not None and started <= submitted:
             return False, "gate_authority_stale", verdict_run
-
-    if not run.get("compare_files_present"):
-        return False, "gate_authority_stale_gate", verdict_run
-    files = run.get("compare_files")
-    if not isinstance(files, list) or len(files) >= GATE_AUTHORITY_COMPARE_LIMIT:
-        return False, "gate_authority_stale_gate", verdict_run
-    for entry_file in files:
-        invalid, changed = _gate_code_changed(entry_file)
-        if invalid or changed:
-            return False, "gate_authority_stale_gate", verdict_run
     return True, None, verdict_run
 
 
@@ -1940,18 +2123,34 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
     reviews = fetch_reviews(repo_slug, number, token, api_url, http)
     files = fetch_pull_request_files(repo_slug, number, token, api_url, http)
     runs = fetch_check_runs(repo_slug, head, token, api_url, http)
-    head_gate_check = any(
-        isinstance(run, dict)
-        and _text(run.get("name")).strip() == GATE_AUTHORITY_NAME
-        and _sha(run.get("head_sha")) == head
-        for run in runs
-    )
+    gate_error = False
+    head_gate_checks = []
+    try:
+        all_head_runs = fetch_check_runs(
+            repo_slug, head, token, api_url, http, check_filter="all"
+        )
+    except FetchError:
+        all_head_runs = None
+        head_gate_checks = None
+        gate_error = True
+    for run in all_head_runs or []:
+        if not isinstance(run, dict):
+            gate_error = True
+            continue
+        if _text(run.get("name")).strip() != GATE_AUTHORITY_NAME:
+            continue
+        if _sha(run.get("head_sha")) != head:
+            gate_error = True
+            continue
+        suite = run.get("check_suite")
+        head_gate_checks.append({
+            "check_suite_id": suite.get("id") if isinstance(suite, dict) else None,
+        })
     required_list = list(
         required_checks if required_checks is not None
         else required_checks_from_rulesets(repo_slug, repo=repo)
     )
     demanded = gate_authority_demanded(repo, required_list)
-    gate_error = False
     gate_runs = []
     if demanded:
         try:
@@ -1968,8 +2167,9 @@ def collect_facts(repo_slug, number, repo, token, api_url=DEFAULT_API_URL, http=
         api_url,
         http,
         demanded=demanded,
-        head_check_present=head_gate_check,
+        head_check_present=bool(head_gate_checks),
         error=gate_error,
+        head_gate_checks=head_gate_checks,
     )
     records = load_verify_records(verify_dir)
     compare = collect_compare(repo_slug, head, records, token, api_url, http)
@@ -2478,6 +2678,8 @@ def decide(facts, ancestor=None):
 
     def refuse(reason):
         verdict["reason"] = reason
+        if reason in REASON_HINTS:
+            verdict["hint"] = REASON_HINTS[reason]
         return verdict
 
     if facts.get("owner_held") is not False:
