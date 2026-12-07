@@ -1,0 +1,146 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "regression": false,
+      "statement": "An owner review is posted as the source body plus one blank line plus exactly the disclosure line naming the review id and --owner-login; the merge lane's _RELAY_DISCLOSURE finds exactly one match naming that review id; an author login that differs from --owner-login only in case is still disclosed, and the line names --owner-login.",
+      "tests": [
+        "tests/test_relay_verdict.py::test_an_owner_review_is_relayed_with_exactly_one_disclosure_line",
+        "tests/test_relay_verdict.py::test_the_disclosure_line_is_the_one_the_merge_lane_recognises",
+        "tests/test_relay_verdict.py::test_the_owner_login_is_matched_without_regard_to_case"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "regression": false,
+      "statement": "A review by another author is posted unchanged; a returned body that differs from the body sent exits 4 and the token is still revoked; omitting --owner-login exits 2.",
+      "tests": [
+        "tests/test_relay_verdict.py::test_a_review_by_anyone_else_is_relayed_unchanged",
+        "tests/test_relay_verdict.py::test_a_returned_body_that_differs_from_the_disclosed_body_fails",
+        "tests/test_relay_verdict.py::test_the_owner_login_is_required"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "regression": false,
+      "statement": "Without --confirm nothing is called (exit 2); a review at a commit other than the live head is refused (exit 2) with no token minted and nothing posted; a --expect-body-sha256 mismatch is refused (exit 2) with nothing posted; a failed post exits 4 and the last call is the token revocation; the token value never appears in the output.",
+      "tests": [
+        "tests/test_relay_verdict.py::test_without_confirm_nothing_is_called",
+        "tests/test_relay_verdict.py::test_a_review_at_a_moved_head_is_refused_before_any_token",
+        "tests/test_relay_verdict.py::test_a_body_digest_mismatch_is_refused",
+        "tests/test_relay_verdict.py::test_the_token_is_revoked_even_when_the_post_fails",
+        "tests/test_relay_verdict.py::test_no_token_value_is_printed"
+      ],
+      "verification": "test"
+    }
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "post"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "force-push",
+      "branch deletion",
+      "edit approved tests",
+      "ruleset or settings changes",
+      "app or key changes",
+      "running the relay against a live pull request"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "evidence_required": [
+    "red",
+    "green",
+    "review",
+    "security"
+  ],
+  "id": "relay-verdict",
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "module",
+      "name": "skills/codex-outside-review/scripts/relay-verdict.py",
+      "notes": "Standard library only; signs the app JWT with openssl as the coordinator's copy does. Adds the required --owner-login argument and relayed_body(body, author, owner, review_id) -> str. The posted body is relayed_body(...); the post is checked against the digest of the body sent. _call and _jwt stay module-level functions so they can be replaced in tests. No id, path, key or token is hard-coded; the usage text uses placeholders."
+    }
+  ],
+  "notes": [
+    "11 collected ids at the RED from 11 test functions, none parametrized. Every id is cited exactly once.",
+    "Split at the RED: all 11 fail because the script is not in the repo; every AC is non-regression.",
+    "Source: the coordinator's local relay-verdict.py as pasted, scrubbed, on rizzstack#90 (OR-0190 reply). A prototype adding --owner-login, relayed_body and the sent-body digest check passes all 11; the merge lane's own regex is used in the tests so the two cannot drift apart.",
+    "The rizzstack CI runs no pytest job; the verification command is run by verify and by the outside reviewer.",
+    "Authored by the outside reviewer on the owner's direction typed 2026-12-07 ('relay-verdict: land it with the disclosure line (option 1)'); approval is the owner's own line."
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "--owner-login is a required argument; without it the program exits 2 (argparse) before any call",
+      "when the source review's author equals --owner-login (compared without regard to case, since GitHub logins are case-insensitive), the posted body is the source body byte for byte, one blank line, then exactly: Relayed by the coordinator as rizzstack-reviewer[bot] on the owner's typed yes; original review <review-id> by <owner-login>. That line matches scripts/merge_lane_v5.py _RELAY_DISCLOSURE exactly once",
+      "a review by anyone else is posted unchanged",
+      "the body GitHub returns must equal the body that was sent, or the program exits 4",
+      "every existing refusal holds: without --confirm nothing is called (exit 2); a review whose commit is not the live head, or whose body digest does not match --expect-body-sha256, is refused (exit 2) before any token is minted or anything is posted; the minted token is revoked in a finally even when the post fails, and its value is never printed"
+    ],
+    "summary": "Card t_7a18f3d6; the owner chose on 2026-12-07 to land the relay with the disclosure line. The coordinator relays a verdict as rizzstack-reviewer[bot] with skills/codex-outside-review/scripts/relay-verdict.py, which lived only on the Hermes host and posted the source body unchanged, so a relayed owner review carried no disclosure (the shape scripts/merge_lane_v5.py's relay-disclosure rule refuses). The script lands in the repo; an owner review is relayed with one blank line and the exact disclosure line the lane recognises."
+  },
+  "risk": {
+    "blast_radius": "what the relay posts as rizzstack-reviewer[bot]: an owner review gains a disclosure line, which the merge lane then refuses to count as an independent approval; nothing else the bot posts changes",
+    "reasons": [
+      "source path outside docs/ and tests/ (path floor medium)",
+      "the script acts as the reviewer identity; under-disclosure would let an owner review pass as independent, so the owner match fails toward disclosing"
+    ],
+    "tier": "medium"
+  },
+  "scope": {
+    "assigned_files": [
+      "skills/codex-outside-review/scripts/relay-verdict.py"
+    ],
+    "prohibited": [
+      ".github/**",
+      "policy/**",
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "pyproject.toml",
+      "scripts/**"
+    ],
+    "read_only": [
+      "scripts/merge_lane_v5.py",
+      "policy/identities.md",
+      "tests/test_merge_lane_v5.py"
+    ],
+    "test_files": [
+      "tests/test_relay_verdict.py"
+    ]
+  },
+  "source_rev": "42f60b89c75795ca7447378bfe52c9d8a8bd431b",
+  "supersedes": [],
+  "targets": [
+    {
+      "base": "749a6e4f23046cf6216cd42d51c1cf75fcfd5408",
+      "red": "42f60b89c75795ca7447378bfe52c9d8a8bd431b",
+      "red_branch": "red/relay-verdict-r1",
+      "repo": "mojomast/rizzstack"
+    }
+  ],
+  "tdd": {
+    "applicable": true,
+    "test_first": true
+  },
+  "title": "the verdict relay lands in the repo, and a relayed owner review carries the merge lane's disclosure line",
+  "verification": {
+    "commands": [
+      "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests/test_relay_verdict.py tests/test_merge_lane_v5.py"
+    ],
+    "independent": true
+  }
+}
