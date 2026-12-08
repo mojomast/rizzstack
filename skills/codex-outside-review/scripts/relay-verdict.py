@@ -159,8 +159,14 @@ def main(argv=None):
     except (OSError, subprocess.SubprocessError):
         return _fail("could not sign the app assertion")
 
+    # The reads below are unauthenticated on purpose. An App JWT is accepted only by
+    # the /app endpoints (GitHub answers 401 "Bad credentials" here), and an
+    # installation credential must not exist before validation has passed -- that is
+    # the invariant the frozen tests pin. The factory repositories are public, so the
+    # repository, review and pull-request reads need no credential; a repository this
+    # process cannot read refuses below, before anything is minted.
     repo_url = f"{_API}/repos/{args.repo}"
-    status, repository = _call(repo_url, cred=app_cred)
+    status, repository = _call(repo_url)
     if status != 200 or not isinstance(repository, dict):
         return _refuse("repository owner is unreadable")
     full_name = repository.get("full_name")
@@ -172,12 +178,12 @@ def main(argv=None):
     api_owner = owner_info.get("login")
     if not _valid_login(api_owner) or owner_info.get("type") != "User":
         return _refuse("repository owner is not a readable user")
-    if not hmac.compare_digest(args.owner_login.casefold(), api_owner.casefold()):
+    requested_owner = args.repo.split("/", 1)[0]
+    if (not hmac.compare_digest(requested_owner.casefold(), api_owner.casefold())
+            or not hmac.compare_digest(args.owner_login.casefold(), api_owner.casefold())):
         return _refuse("owner login does not match the repository owner")
 
-    status, review = _call(
-        f"{repo_url}/pulls/{args.pr}/reviews/{args.review_id}", cred=app_cred
-    )
+    status, review = _call(f"{repo_url}/pulls/{args.pr}/reviews/{args.review_id}")
     if status != 200 or not isinstance(review, dict) or review.get("id") != args.review_id:
         return _refuse("source review is unreadable")
     user = review.get("user")
@@ -199,7 +205,7 @@ def main(argv=None):
     if named is None or named.group(1).casefold() != commit.casefold():
         return _refuse("source review first line does not name its commit")
 
-    status, pull = _call(f"{repo_url}/pulls/{args.pr}", cred=app_cred)
+    status, pull = _call(f"{repo_url}/pulls/{args.pr}")
     head_info = pull.get("head") if isinstance(pull, dict) else None
     head = head_info.get("sha") if isinstance(head_info, dict) else None
     if status != 200 or not isinstance(head, str) or _SHA.fullmatch(head) is None:
